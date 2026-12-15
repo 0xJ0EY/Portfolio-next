@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import styles from './MenuBar.module.css';
 import { ApplicationManager, ApplicationManagerEvent, MenuEntry, MenuItem } from '@/applications/ApplicationManager';
 import { minimumDigits } from './util';
-import { useTranslation, I18n, TFunction } from 'next-i18next';
+import { useTranslation, I18n, TFunction } from 'next-i18next/pages';
 import React from 'react';
 
 function renderApplicationMenu(menuItems: MenuEntry[]) {  

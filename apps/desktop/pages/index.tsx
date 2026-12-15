@@ -4,7 +4,7 @@ import styles from '@/styles/Home.module.css'
 import { Analytics } from '@vercel/analytics/react';
 import { OperatingSystem } from '@/components/OperatingSystem'
 
-import { serverSideTranslations } from 'next-i18next/serverSideTranslations'
+import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations'
 
 export async function getStaticProps({ locale }: any) {
   return {
