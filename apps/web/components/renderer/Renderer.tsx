@@ -1,10 +1,10 @@
 import styles from './Renderer.module.css'
-import { MutableRefObject, RefObject, useEffect, useRef, useState } from "react";
+import { RefObject, useEffect, useRef, useState } from "react";
 import { DepthTexture, LinearFilter, PerspectiveCamera, RGBAFormat, Scene, VSMShadowMap, WebGLRenderer, WebGLRenderTarget } from "three";
-import { calculateAspectRatio, disableTouchInteraction, enableTouchInteraction, isSafari, sendMessageToIframe } from './util';
-import { CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer";
-import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer";
-import { SAOPass } from "three/examples/jsm/postprocessing/SAOPass";
+import { calculateAspectRatio, disableTouchInteraction, enableTouchInteraction, isFirefox, isSafari, sendMessageToIframe } from './util';
+import { CSS3DRenderer } from "three/examples/jsm/renderers/CSS3DRenderer.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { SAOPass } from "three/examples/jsm/postprocessing/SAOPass.js";
 import { CutOutRenderShaderPass } from './shaders/CutOutRenderShaderPass';
 import { FXAAShaderPass } from './shaders/FXAAShaderPass';
 import { CameraController } from './camera/Camera';
@@ -19,7 +19,7 @@ import { SoundService } from './sound/SoundService';
 import { BackgroundSounds } from './BackgroundSounds';
 import { UpdateAction } from '../scene-loader/AssetManager';
 import { getBrowserDimensions, isDebug } from '../scene-loader/util';
-import Stats from "three/examples/jsm/libs/stats.module";
+import Stats from "three/examples/jsm/libs/stats.module.js";
 import { setInitialCameraPosition } from './camera/states/CinematicCameraState';
 
 export interface RendererScenes {
@@ -37,7 +37,8 @@ const createCamera = (fov: number, aspectRatio: number): PerspectiveCamera => {
 }
 
 function createRenderers(width: number, height: number): [WebGLRenderer, CSS3DRenderer] {
-  const webglRenderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+  const powerPreference = isFirefox() ? 'default' : 'high-performance' // TODO: Check if Firefox fixed the bug and this can be removed
+  const webglRenderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference });
 
   webglRenderer.shadowMap.enabled = true;
   webglRenderer.shadowMap.type = VSMShadowMap;
@@ -177,8 +178,8 @@ export const Renderer = (props: RendererProps) => {
 
   const { loading, showMessage, scenes, actions } = props;
 
-  const cssOutputRef: RefObject<HTMLDivElement> = useRef(null);
-  const webglOutputRef: RefObject<HTMLDivElement> = useRef(null);
+  const cssOutputRef: RefObject<HTMLDivElement | null> = useRef(null);
+  const webglOutputRef: RefObject<HTMLDivElement | null> = useRef(null);
 
   const cameraHandlerRef = useRef<CameraHandler | null>(null);
 
@@ -190,7 +191,7 @@ export const Renderer = (props: RendererProps) => {
   const mouseProgressCircle = HandleMouseInteractionInformation(touchEvents);
   const touchProgressCircle = HandleTouchProgressCircle(touchEvents);
 
-  let then: MutableRefObject<number | null> = useRef(null);
+  let then: RefObject<number | null> = useRef(null);
 
   function handleCameraHandlerStateChange(state: CameraHandlerState): void {
     setCameraHandlerState(state);
