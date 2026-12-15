@@ -4,13 +4,13 @@
   "main": "index.js",
   "license": "MIT",
   "dependencies": {
-    "eslint-config-next": "^16.0.7",
-    "eslint-config-prettier": "^10.1.8",
+    "eslint-config-next": "^16.5.1",
+    "eslint-config-prettier": "^10.2.0",
     "eslint-config-turbo": "latest",
     "eslint-plugin-react": "^7.37.5"
   },
   "devDependencies": {
-    "typescript": "^5.9.3"
+    "typescript": "^6.0.3"
   },
   "publishConfig": {
     "access": "public"
