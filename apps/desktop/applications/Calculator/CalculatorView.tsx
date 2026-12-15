@@ -4,7 +4,7 @@ import { Queue } from "@/data/Queue";
 import styles from './CalculatorView.module.css';
 import { Stack } from "@/data/Stack";
 
-type NumberToken = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',';
+type NumberToken = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | '-';
 type Number = NumberToken[];
 
 type Operator = '/' | '*' | '+' | '-' | '(' | ')';
@@ -61,6 +61,42 @@ function isRightParenthesis(op: Operator): boolean {
   return op === ")";
 }
 
+function numberToJsNumber(num: Number): number {
+  return parseInt(num.join('').replaceAll(',', '.'));
+}
+
+// Vide coded mess of a function
+function jsNumberToNumber(num: number): Number {
+  if (!Number.isFinite(num)) {
+    throw new RangeError(`Cannot represent ${num} as a Number`);
+  }
+
+  // Format the magnitude, then prepend the sign as a leading '-' token
+  const sign = num < 0 ? '-' : '';
+
+  // toString() gives the shortest round-trippable form, but switches to
+  // exponent notation for very large/small values (e.g. "1e+21", "1.5e-7")
+  let str = Math.abs(num).toString();
+  const [mantissa, exponentPart] = str.split('e');
+
+  if (exponentPart !== undefined) {
+    const exponent = parseInt(exponentPart, 10);
+    const [intPart, fracPart = ''] = mantissa.split('.');
+    const digits = intPart + fracPart;
+    const pointIndex = intPart.length + exponent;
+
+    if (pointIndex <= 0) {
+      str = '0.' + '0'.repeat(-pointIndex) + digits;
+    } else if (pointIndex >= digits.length) {
+      str = digits + '0'.repeat(pointIndex - digits.length);
+    } else {
+      str = digits.slice(0, pointIndex) + '.' + digits.slice(pointIndex);
+    }
+  }
+
+  return (sign + str.replace('.', ',')).split('') as Number;
+}
+
 // Debug functions, TODO: Remove these
 function num(x: string): EquationPart {
   return { type: 'number', value: x.split('') as Number }
@@ -110,10 +146,10 @@ function convertInfixToRPN(equation: Equation): Equation {
       if (o2 === null) { break; }
 
       // there is an operator o2 at the top of the operator stack which is not a left parenthesis, 
-      let p1 = isLeftParenthesis(o2!);
+      let p1 = !isLeftParenthesis(o2!);
       // and (o2 has greater precedence than o1 or (o1 and o2 have the same precedence and o1 is left-associative))
       // TODO: same precedence is not impl for now
-      let p2 = precedencePower(o2) > precedencePower(o1);
+      let p2 = precedencePower(o2) >= precedencePower(o1);
       let p = p1 && p2;
 
       if (p) {
@@ -152,11 +188,77 @@ function convertInfixToRPN(equation: Equation): Equation {
     outputQueue.enqueue(x);
   }
 
-  return equation;
+  return outputQueue.toArray();
+}
+
+function computeRPN(input: Equation): Equation {
+  let stack: Stack<EquationPart> = new Stack();
+
+  function popNumber(): Number {
+    return stack.pop()!.value as Number
+  }
+
+  function popNum(): number {
+    return numberToJsNumber(popNumber());
+  }
+
+  for (const x of input) {
+    if (isNumber(x)) { stack.push(x); }
+    if (isOperator(x)) {
+      let operator = x.value as Operator;
+
+      switch (operator) {
+        case "/": {
+          const x = popNum();
+          const y = popNum();
+
+          const z = x / y;
+
+          stack.push({ type: "number", value: jsNumberToNumber(z) });
+
+          break;
+        }
+        case "*": {
+          const x = popNum();
+          const y = popNum();
+
+          const z = x * y;
+
+          stack.push({ type: "number", value: jsNumberToNumber(z) });
+
+          break;
+        }
+        case "+": {
+          const x = popNum();
+          const y = popNum();
+
+          const z = x + y;
+
+          stack.push({ type: "number", value: jsNumberToNumber(z) });
+
+          break;
+        }
+        case "-": {
+          const x = popNum();
+          const y = popNum();
+
+          const z = x - y;
+
+          stack.push({ type: "number", value: jsNumberToNumber(z) });
+
+          break;
+        }
+        
+        default: { console.error(`Unknown operator: ${operator}`); }
+      }
+    }
+  }
+
+  return [stack.pop()!];
 }
 
 export default function CalculatorApplicationView(props: WindowProps) {
-  let [current, setCurrent] = useState<Equation>([num("123"), op("+"), num("123")]);
+  let [current, setCurrent] = useState<Equation>([num("35"), op("+"), num("32")]);
   let [history, setHistory] = useState<Equation>([num("50"), op("+"), num("50")]);
 
   function enterNumber(char: NumberToken): void {
@@ -213,9 +315,13 @@ export default function CalculatorApplicationView(props: WindowProps) {
   function computeAnswer(): void {
     const infix = current;
     const rpn = convertInfixToRPN(infix);
+    console.log(rpn);
+
+    const result = computeRPN(rpn);
+    console.log(result);
 
     setHistory(current);
-    setCurrent([num("123")]);
+    setCurrent(result);
   }
 
   function enterOperand(operator: Operator): void {
