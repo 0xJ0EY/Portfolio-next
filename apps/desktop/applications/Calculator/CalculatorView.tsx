@@ -1,75 +1,237 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
-import styles from './CalculatorView.module.css';
 import { useState } from "react";
+import { Queue } from "@/data/Queue";
+import styles from './CalculatorView.module.css';
+import { Stack } from "@/data/Stack";
 
 type NumberToken = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',';
-type OperandToken = '/' | '*' | '+' | '-' | '=';
+type Number = NumberToken[];
+
+type Operator = '/' | '*' | '+' | '-' | '(' | ')';
+
+type EquationPart = { type: 'number', value: Number } | { type: 'operator', value: Operator };
+type Equation = (EquationPart)[];
+
+function precedencePower(op: Operator): number {
+  // Levels taken from the C programming language, the parenthesis get 16 for now, but should be filtered out by the shunting yard algorithm
+  switch (op) {
+    case "/": return 13;
+    case "*": return 13;
+    case "+": return 12;
+    case "-": return 12;
+    case "(": return 16;
+    case ")": return 16;
+  }
+
+  return -1;
+}
+
+function isNumber(token: EquationPart): boolean {
+  return token.type === 'number';
+}
+
+function isOperator(token: EquationPart): boolean {
+  return token.type === 'operator';
+}
+
+function serializeEquation(eq: Equation): string {
+  function serializeNumber(number: Number): string {
+    return number.join('');
+  }
+
+  function serializeOperator(operator: Operator): string {
+    return operator;
+  }
+
+  function serializePart(part: EquationPart): string {
+    switch (part.type) {
+      case "number": return serializeNumber(part.value);
+      case "operator": return serializeOperator(part.value);
+    }
+  }
+
+  return eq.map(serializePart).join(" ");
+}
+
+function isLeftParenthesis(op: Operator): boolean {
+  return op === "(";
+}
+
+function isRightParenthesis(op: Operator): boolean {
+  return op === ")";
+}
+
+// Debug functions, TODO: Remove these
+function num(x: string): EquationPart {
+  return { type: 'number', value: x.split('') as Number }
+}
+
+function op(x: string): EquationPart {
+  return { type: 'operator', value: x as Operator }
+}
+
+// Based on Dijkstra's shunting yard algo
+function convertInfixToRPN(equation: Equation): Equation {
+  let outputQueue: Queue<EquationPart> = new Queue();
+  let operatorStack: Stack<EquationPart> = new Stack();
+
+  function peekOperatorStack(): Operator | null {
+    const container = operatorStack.peek();
+
+    if (container === null || container.type !== "operator") { return null; }
+
+    return container.value
+  }
+
+  function handleLeftParenthesis(x: EquationPart): void {
+    operatorStack.push(x);
+  }
+
+  function handleRightParenthesis(x: EquationPart): void {
+    while (!isLeftParenthesis(peekOperatorStack()!)) {
+      // TODO: Asset if the operator stack is not empty, if it is there are mismatched parenthesis
+      outputQueue.enqueue(operatorStack.pop()!);
+    }
+
+    let leftParen = operatorStack.pop()!;
+
+    if (!isLeftParenthesis(leftParen.value as Operator)) {
+      console.error("mismatch of left paren");
+    }
+  }
+
+  function handleRegularOperator(x: EquationPart): void {
+    let cont = true;
+
+    while (cont) {
+      let o1 = x.value as Operator;
+      let o2: Operator | null = peekOperatorStack();
+
+      if (o2 === null) { break; }
+
+      // there is an operator o2 at the top of the operator stack which is not a left parenthesis, 
+      let p1 = isLeftParenthesis(o2!);
+      // and (o2 has greater precedence than o1 or (o1 and o2 have the same precedence and o1 is left-associative))
+      // TODO: same precedence is not impl for now
+      let p2 = precedencePower(o2) > precedencePower(o1);
+      let p = p1 && p2;
+
+      if (p) {
+        // pop o2 from the operator stack into the output queue    
+        outputQueue.enqueue(operatorStack.pop()!);
+      }
+
+      cont = p;
+    }
+    
+    // push o1 onto the operator stack
+    operatorStack.push(x);
+  }
+
+  for (let x of equation) { 
+    if (isNumber(x)) { outputQueue.enqueue(x); }
+    if (isOperator(x)) {
+      let operator = x.value as Operator;
+
+      if (isLeftParenthesis(operator)) {
+        handleLeftParenthesis(x);
+        continue;
+      }
+
+      if (isRightParenthesis(operator)) {
+        handleRightParenthesis(x);
+        continue;
+      }
+
+      handleRegularOperator(x);
+    }
+  }
+
+  while (operatorStack.size() > 0) {
+    const x = operatorStack.pop()!;
+    outputQueue.enqueue(x);
+  }
+
+  return equation;
+}
 
 export default function CalculatorApplicationView(props: WindowProps) {
-  let [current, setCurrent] = useState<String[]>(["0"]);
-  let [history, setHistory] = useState<String[]>(["50", "+", "50"]);
-
-  let stack = []  
+  let [current, setCurrent] = useState<Equation>([num("123"), op("+"), num("123")]);
+  let [history, setHistory] = useState<Equation>([num("50"), op("+"), num("50")]);
 
   function enterNumber(char: NumberToken): void {
-    let last = current[current.length - 1];
+    let last: EquationPart = current[current.length - 1];
     let slice = current.slice(0, current.length - 1) ?? [];
 
-    if (isOperand(last)) {
-      slice = slice.concat(last);
-      last = "0";
+    function isZero(part: EquationPart): boolean {
+      return (
+        part.type === "number" &&
+        part.value.length === 1 &&
+        part.value[0] === "0"
+      );
     }
 
-    let containsComma = last.indexOf(",") !== -1;
-    let isComma = char === ",";
+    function containsComma(x: EquationPart): boolean {
+      if (x.type !== "number") { return false; }
 
-    // Only allow 1 comma per digit
-    if (containsComma && isComma) { return; }
+      return x.value.indexOf(",") !== -1;
+    }
 
-    if (last === "0" && !isComma) {
-      setCurrent(slice.concat([char]));
+    function constructNumber(char: NumberToken): EquationPart {
+      return { type: 'number', value: [char] };
+    }
+
+    function appendNumber(last: EquationPart, char: NumberToken): EquationPart | null {
+      if (last.type !== "number") { return null; }
+      return { type: "number", value: last.value.concat(char) };
+    }
+
+    if (isOperator(last)) {
+      slice = current;
+      last = num("0");
+    }
+
+    const isComma = char === ",";
+
+    // // Only allow 1 comma per digit
+    if (containsComma(last) && isComma) { return; }
+
+    if (isZero(last) && !isComma) {
+      setCurrent(slice.concat(constructNumber(char)));
     } else {
-      setCurrent(slice.concat([last + char]));
-    }
-  }
+      const updated = appendNumber(last, char);
 
-  function isOperand(token: String): boolean {
-    switch (token) {
-      case '/':
-      case '*':
-      case '+':
-      case '-':
-      case '=':
-        return true;
-      default: return false;
-    }
-  }
+      if (!updated) {
+        console.error("Unable to construct a valid number");
+        return;
+      }
 
-  function isEqual(op: OperandToken): boolean {
-    return op === "=";
+      setCurrent(slice.concat(updated));
+    }
   }
 
   function computeAnswer(): void {
+    const infix = current;
+    const rpn = convertInfixToRPN(infix);
+
     setHistory(current);
-    setCurrent(["123"]);
+    setCurrent([num("123")]);
   }
 
-  function enterOperand(op: OperandToken): void {
-    if (isEqual(op)) { computeAnswer(); return; }
-
+  function enterOperand(operator: Operator): void {
     let last = current[current.length - 1];
     
-    if (isOperand(last)) {
+    if (isOperator(last)) {
       let slice = current.slice(0, current.length - 1) ?? [];
 
-      setCurrent(slice.concat([op]));
+      setCurrent(slice.concat(op(operator)));
     } else {
-      setCurrent(current.concat([op]));
+      setCurrent(current.concat(op(operator)));
     }
   }
 
-  let historyEquation = history.join(' ');
-  let currentEquation = current.join(' ');
+  let historyEquation = serializeEquation(history);
+  let currentEquation = serializeEquation(current);
 
   return (
     <div className={styles['calculator']}>
@@ -112,7 +274,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
         <button className={`system-button ${styles['button']}`}>inv</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("0")}>0</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterNumber(",")}>,</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("=")}>=</button>
+        <button className={`system-button ${styles['button']}`} onClick={() => computeAnswer()}>=</button>
       </div>
     </div>
     </div>
