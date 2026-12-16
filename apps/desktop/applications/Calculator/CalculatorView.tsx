@@ -4,7 +4,7 @@ import { Queue } from "@/data/Queue";
 import styles from './CalculatorView.module.css';
 import { Stack } from "@/data/Stack";
 
-type NumberToken = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | ',' | '-';
+type NumberToken = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | '-';
 type Number = NumberToken[];
 
 type Operator = '/' | '*' | '+' | '-' | '(' | ')';
@@ -62,7 +62,7 @@ function isRightParenthesis(op: Operator): boolean {
 }
 
 function numberToJsNumber(num: Number): number {
-  return parseInt(num.join('').replaceAll(',', '.'));
+  return parseFloat(num.join(''));
 }
 
 // Vide coded mess of a function
@@ -94,7 +94,7 @@ function jsNumberToNumber(num: number): Number {
     }
   }
 
-  return (sign + str.replace('.', ',')).split('') as Number;
+  return (sign + str).split('') as Number;
 }
 
 // Debug functions, TODO: Remove these
@@ -250,7 +250,7 @@ function computeRPN(input: Equation): Equation {
 }
 
 export default function CalculatorApplicationView(props: WindowProps) {
-  let [current, setCurrent] = useState<Equation>([num("100"), op("-"), num("50")]);
+  let [current, setCurrent] = useState<Equation>([num("1.25"), op("*"), num("4")]);
   let [history, setHistory] = useState<Equation>([num("50"), op("+"), num("50")]);
 
   function enterNumber(char: NumberToken): void {
@@ -265,10 +265,10 @@ export default function CalculatorApplicationView(props: WindowProps) {
       );
     }
 
-    function containsComma(x: EquationPart): boolean {
+    function containsDecimal(x: EquationPart): boolean {
       if (x.type !== "number") { return false; }
 
-      return x.value.indexOf(",") !== -1;
+      return x.value.indexOf(".") !== -1;
     }
 
     function constructNumber(char: NumberToken): EquationPart {
@@ -285,12 +285,12 @@ export default function CalculatorApplicationView(props: WindowProps) {
       last = num("0");
     }
 
-    const isComma = char === ",";
+    const isDecimalChar = char === ".";
 
     // // Only allow 1 comma per digit
-    if (containsComma(last) && isComma) { return; }
+    if (containsDecimal(last) && isDecimalChar) { return; }
 
-    if (isZero(last) && !isComma) {
+    if (isZero(last) && !isDecimalChar) {
       setCurrent(slice.concat(constructNumber(char)));
     } else {
       const updated = appendNumber(last, char);
@@ -328,6 +328,11 @@ export default function CalculatorApplicationView(props: WindowProps) {
     }
   }
 
+  function clickAllClear(): void {
+    setHistory([]);
+    setCurrent([num("0")]);
+  }
+
   let historyEquation = serializeEquation(history);
   let currentEquation = serializeEquation(current);
 
@@ -342,7 +347,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
     <div className={styles['keypad']}>
       <div className={styles['row']}>
         <button className={`system-button ${styles['button']}`}>&#8592;</button>
-        <button className={`system-button ${styles['button']}`}>AC</button>
+        <button className={`system-button ${styles['button']}`} onClick={() => clickAllClear()}>AC</button>
         <button className={`system-button ${styles['button']}`}>%</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("/")}>&#247;</button>
       </div>
@@ -371,7 +376,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
       <div className={styles['row']}>
         <button className={`system-button ${styles['button']}`}>inv</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("0")}>0</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber(",")}>,</button>
+        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber(".")}>.</button>
         <button className={`system-button ${styles['button']}`} onClick={() => computeAnswer()}>=</button>
       </div>
     </div>
