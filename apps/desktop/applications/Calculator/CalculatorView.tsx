@@ -7,9 +7,10 @@ import { Stack } from "@/data/Stack";
 type NumberToken = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9' | '.' | '-';
 type Number = NumberToken[];
 
-type Operator = '/' | '*' | '+' | '-' | '(' | ')';
+type Operator = '/' | '*' | '+' | '-';
+type GroupingSymbol = '(' | ')';
 
-type EquationPart = { type: 'number', value: Number } | { type: 'operator', value: Operator };
+type EquationPart = { type: 'number', value: Number } | { type: 'operator', value: Operator } | { type: 'grouping', value: GroupingSymbol };
 type Equation = (EquationPart)[];
 
 function precedencePower(op: Operator): number {
@@ -19,11 +20,7 @@ function precedencePower(op: Operator): number {
     case "*": return 13;
     case "+": return 12;
     case "-": return 12;
-    case "(": return 16;
-    case ")": return 16;
   }
-
-  return -1;
 }
 
 function isNumber(token: EquationPart): boolean {
@@ -43,22 +40,27 @@ function serializeEquation(eq: Equation): string {
     return operator;
   }
 
+  function serializeGroupingSymbol(symbol: GroupingSymbol): string {
+    return symbol;
+  }
+
   function serializePart(part: EquationPart): string {
     switch (part.type) {
       case "number": return serializeNumber(part.value);
       case "operator": return serializeOperator(part.value);
+      case "grouping": return serializeGroupingSymbol(part.value);
     }
   }
 
   return eq.map(serializePart).join(" ");
 }
 
-function isLeftParenthesis(op: Operator): boolean {
-  return op === "(";
+function isLeftParenthesis(eqp: EquationPart): boolean {
+  return eqp.type === "grouping" && eqp.value === "("
 }
 
-function isRightParenthesis(op: Operator): boolean {
-  return op === ")";
+function isRightParenthesis(eqp: EquationPart): boolean {
+  return eqp.type === "grouping" && eqp.value === ")";
 }
 
 function numberToJsNumber(num: Number): number {
@@ -106,6 +108,21 @@ function op(x: string): EquationPart {
   return { type: 'operator', value: x as Operator }
 }
 
+function stripLingeringOperators(equation: Equation): Equation {
+  var eq = equation;
+  let cont = false;
+  
+  do {
+    let last = eq[eq.length - 1];
+    
+
+
+  } while (false)
+
+
+  return eq;
+}
+
 // Based on Dijkstra's shunting yard algo
 function convertInfixToRPN(equation: Equation): Equation {
   let outputQueue: Queue<EquationPart> = new Queue();
@@ -124,14 +141,14 @@ function convertInfixToRPN(equation: Equation): Equation {
   }
 
   function handleRightParenthesis(x: EquationPart): void {
-    while (!isLeftParenthesis(peekOperatorStack()!)) {
+    while (!isLeftParenthesis(operatorStack.peek()!)) {
       // TODO: Asset if the operator stack is not empty, if it is there are mismatched parenthesis
       outputQueue.enqueue(operatorStack.pop()!);
     }
 
     let leftParen = operatorStack.pop()!;
 
-    if (!isLeftParenthesis(leftParen.value as Operator)) {
+    if (!isLeftParenthesis(leftParen)) {
       console.error("mismatch of left paren");
     }
   }
@@ -141,16 +158,18 @@ function convertInfixToRPN(equation: Equation): Equation {
 
     while (cont) {
       let o1 = x.value as Operator;
-      let o2: Operator | null = peekOperatorStack();
 
-      if (o2 === null) { break; }
+      let stackValue = operatorStack.peek();
+      if (stackValue === null) { break; }
 
       // there is an operator o2 at the top of the operator stack which is not a left parenthesis, 
-      let p1 = !isLeftParenthesis(o2!);
+      // Parentis are not operators but grouping symbols
+      if (stackValue.type !== "operator") { break; }
+      let o2 = stackValue.value;
+
       // and (o2 has greater precedence than o1 or (o1 and o2 have the same precedence and o1 is left-associative))
       // TODO: same precedence is not impl for now
-      let p2 = precedencePower(o2) >= precedencePower(o1);
-      let p = p1 && p2;
+      let p = precedencePower(o2) >= precedencePower(o1);
 
       if (p) {
         // pop o2 from the operator stack into the output queue    
@@ -167,14 +186,12 @@ function convertInfixToRPN(equation: Equation): Equation {
   for (let x of equation) { 
     if (isNumber(x)) { outputQueue.enqueue(x); }
     if (isOperator(x)) {
-      let operator = x.value as Operator;
-
-      if (isLeftParenthesis(operator)) {
+      if (isLeftParenthesis(x)) {
         handleLeftParenthesis(x);
         continue;
       }
 
-      if (isRightParenthesis(operator)) {
+      if (isRightParenthesis(x)) {
         handleRightParenthesis(x);
         continue;
       }
@@ -202,42 +219,34 @@ function computeRPN(input: Equation): Equation {
     return numberToJsNumber(popNumber());
   }
 
-  for (const x of input) {
-    if (isNumber(x)) { stack.push(x); }
-    if (isOperator(x)) {
-      let operator = x.value as Operator;
+  for (const i of input) {
+    if (isNumber(i)) { stack.push(i); }
+    if (isOperator(i)) {
+      // These operators all require at least 2 numbers on the stack
+      if (stack.size() < 2) { continue; }
+
+      let operator = i.value as Operator;
+      const [y, x] = [popNum(), popNum()];
 
       switch (operator) {
         case "/": {
-          const [y, x] = [popNum(), popNum()];
           const z = x / y;
-
           stack.push({ type: "number", value: jsNumberToNumber(z) });
-
           break;
         }
         case "*": {
-          const [y, x] = [popNum(), popNum()];
           const z = x * y;
-
           stack.push({ type: "number", value: jsNumberToNumber(z) });
-
           break;
         }
         case "+": {
-          const [y, x] = [popNum(), popNum()];
           const z = x + y;
-
           stack.push({ type: "number", value: jsNumberToNumber(z) });
-
           break;
         }
         case "-": {
-          const [y, x] = [popNum(), popNum()];
           const z = x - y;
-
           stack.push({ type: "number", value: jsNumberToNumber(z) });
-
           break;
         }
         
@@ -307,10 +316,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
   function computeAnswer(): void {
     const infix = current;
     const rpn = convertInfixToRPN(infix);
-    console.log(rpn);
-
     const result = computeRPN(rpn);
-    console.log(result);
 
     setHistory(current);
     setCurrent(result);
