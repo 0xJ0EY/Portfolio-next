@@ -113,12 +113,14 @@ function stripLingeringOperators(equation: Equation): Equation {
   let cont = false;
   
   do {
+    cont = false;
     let last = eq[eq.length - 1];
-    
 
-
-  } while (false)
-
+    if (last.type === "operator") {
+      eq.pop();
+      cont = true;
+    }
+  } while (cont)
 
   return eq;
 }
@@ -314,11 +316,11 @@ export default function CalculatorApplicationView(props: WindowProps) {
   }
 
   function computeAnswer(): void {
-    const infix = current;
+    const infix = stripLingeringOperators(current);
     const rpn = convertInfixToRPN(infix);
     const result = computeRPN(rpn);
 
-    setHistory(current);
+    setHistory(infix);
     setCurrent(result);
   }
 
