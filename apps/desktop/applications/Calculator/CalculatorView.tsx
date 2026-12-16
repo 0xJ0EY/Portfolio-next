@@ -209,9 +209,7 @@ function computeRPN(input: Equation): Equation {
 
       switch (operator) {
         case "/": {
-          const x = popNum();
-          const y = popNum();
-
+          const [y, x] = [popNum(), popNum()];
           const z = x / y;
 
           stack.push({ type: "number", value: jsNumberToNumber(z) });
@@ -219,9 +217,7 @@ function computeRPN(input: Equation): Equation {
           break;
         }
         case "*": {
-          const x = popNum();
-          const y = popNum();
-
+          const [y, x] = [popNum(), popNum()];
           const z = x * y;
 
           stack.push({ type: "number", value: jsNumberToNumber(z) });
@@ -229,9 +225,7 @@ function computeRPN(input: Equation): Equation {
           break;
         }
         case "+": {
-          const x = popNum();
-          const y = popNum();
-
+          const [y, x] = [popNum(), popNum()];
           const z = x + y;
 
           stack.push({ type: "number", value: jsNumberToNumber(z) });
@@ -239,9 +233,7 @@ function computeRPN(input: Equation): Equation {
           break;
         }
         case "-": {
-          const x = popNum();
-          const y = popNum();
-
+          const [y, x] = [popNum(), popNum()];
           const z = x - y;
 
           stack.push({ type: "number", value: jsNumberToNumber(z) });
@@ -258,7 +250,7 @@ function computeRPN(input: Equation): Equation {
 }
 
 export default function CalculatorApplicationView(props: WindowProps) {
-  let [current, setCurrent] = useState<Equation>([num("35"), op("+"), num("32")]);
+  let [current, setCurrent] = useState<Equation>([num("100"), op("-"), num("50")]);
   let [history, setHistory] = useState<Equation>([num("50"), op("+"), num("50")]);
 
   function enterNumber(char: NumberToken): void {
