@@ -476,6 +476,30 @@ export default function CalculatorApplicationView(props: WindowProps) {
     updateCurrent([num("0")]);
   }
 
+  function clickBackspace(): void {
+    const last = current[current.length - 1];
+
+    // Like macOS, an answer or a math error can't be edited, only replaced or cleared
+    if (!last || isAnswer || isError(last)) { return; }
+
+    const slice = current.slice(0, -1);
+    let eq: Equation = slice;
+
+    // A number loses its last character, every other part is removed as a whole
+    if (last.type === "number") {
+      const digits = last.value.slice(0, -1);
+
+      if (digits.length === 1 && digits[0] === "-") {
+        // Only the sign is left, keep it as a negation waiting for its number, e.g. "-5" -> "-"
+        eq = slice.concat(unary());
+      } else if (digits.length > 0) {
+        eq = slice.concat({ type: "number", value: digits });
+      }
+    }
+
+    updateCurrent(eq.length > 0 ? eq : [num("0")]);
+  }
+
   function clickPercent(): void {
     const last = current[current.length - 1];
 
@@ -532,7 +556,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
     </div>
     <div className={styles['keypad']}>
       <div className={styles['row']}>
-        <button className={`system-button ${styles['button']}`}>&#8592;</button>
+        <button className={`system-button ${styles['button']}`} onClick={() => clickBackspace()}>&#8592;</button>
         <button className={`system-button ${styles['button']}`} onClick={() => clickAllClear()}>AC</button>
         <button className={`system-button ${styles['button']}`} onClick={() => clickPercent()}>%</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("/")}>&#247;</button>
