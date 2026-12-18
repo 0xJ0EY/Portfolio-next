@@ -1,5 +1,5 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Queue } from "@/data/Queue";
 import styles from './CalculatorView.module.css';
 import { Stack } from "@/data/Stack";
@@ -187,11 +187,37 @@ function stripLingeringOperators(equation: Equation): Equation {
   // Copy, so we never mutate the array that lives in React state
   const eq = equation.slice();
 
-  while (eq.length > 0 && eq[eq.length - 1].type === "operator") {
+  while (eq.length > 0) {
+    const last = eq[eq.length - 1];
+    const isDangling = last.type === "operator" || last.type === "unary" || isLeftParenthesis(last);
+
+    if (!isDangling) { break; }
+
     eq.pop();
   }
 
   return eq;
+}
+
+function openParenthesisCount(eq: Equation): number {
+  return eq.reduce((depth, part) => {
+    if (isLeftParenthesis(part)) { return depth + 1; }
+    if (isRightParenthesis(part)) { return depth - 1; }
+    return depth;
+  }, 0);
+}
+
+function closeOpenParentheses(eq: Equation): Equation {
+  const missing = Math.max(0, openParenthesisCount(eq));
+  const closing: EquationPart[] = Array.from({ length: missing }, () => ({ type: "grouping", value: ")" }));
+
+  return eq.concat(closing);
+}
+
+function endsInOperand(eq: Equation): boolean {
+  const last = eq[eq.length - 1];
+
+  return !!last && (last.type === "number" || last.type === "postfix" || isRightParenthesis(last));
 }
 
 // Based on Dijkstra's shunting yard algo
@@ -360,7 +386,25 @@ function computeRPN(input: Equation): Equation {
   return [{ type: "number", value: jsNumberToNumber(resolve(result)) }];
 }
 
+const numberKeys: Record<string, NumberToken> = {
+  '0': '0', '1': '1', '2': '2', '3': '3', '4': '4',
+  '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
+  '.': '.', ',': '.'
+};
+
+const operatorKeys: Record<string, Operator> = {
+  '+': '+', '-': '-', '*': '*', '/': '/'
+};
+
+function isTypingInEditableElement(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) { return false; }
+
+  return target.isContentEditable || target.tagName === "INPUT" || target.tagName === "TEXTAREA";
+}
+
 export default function CalculatorApplicationView(props: WindowProps) {
+  const { application, windowContext } = props;
+
   let [current, setCurrent] = useState<Equation>([num("1.25"), op("*"), num("4")]);
   let [history, setHistory] = useState<Equation>([num("50"), op("+"), num("50")]);
   let [isAnswer, setIsAnswer] = useState<boolean>(false);
@@ -381,7 +425,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
     let slice = eq.slice(0, eq.length - 1) ?? [];
 
     // "10%" is a finished operand, an operator has to come next
-    if (isPostfixOperator(last)) { return; }
+    if (isPostfixOperator(last) || isRightParenthesis(last)) { return; }
 
     function isZero(part: EquationPart): boolean {
       return (
@@ -410,7 +454,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
       return { type: "number", value: last.value.concat(char) };
     }
 
-    if (isOperator(last)) {
+    if (isOperator(last) || isLeftParenthesis(last)) {
       slice = eq;
       last = num("0");
     }
@@ -438,7 +482,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
   }
 
   function computeAnswer(): void {
-    const infix = stripLingeringOperators(current);
+    const infix = closeOpenParentheses(stripLingeringOperators(current));
     const rpn = convertInfixToRPN(infix);
     const result = computeRPN(rpn);
 
@@ -462,13 +506,46 @@ export default function CalculatorApplicationView(props: WindowProps) {
       return;
     }
 
+    if (isLeftParenthesis(last)) {
+      if (operator === "-") { updateCurrent(current.concat(unary())); }
+      return;
+    }
+
     if (isOperator(last) || isUnaryOperator(last)) {
       let slice = current.slice(0, current.length - 1) ?? [];
+      const beforeLast = slice[slice.length - 1];
+
+      if (beforeLast && isLeftParenthesis(beforeLast)) {
+        if (operator !== "-") { updateCurrent(slice); }
+        return;
+      }
 
       updateCurrent(slice.concat(op(operator)));
     } else {
       updateCurrent(current.concat(op(operator)));
     }
+  }
+
+  function enterParenthesis(symbol: GroupingSymbol): void {
+    const last = current[current.length - 1];
+
+    if (!last || isError(last)) { return; }
+
+    if (symbol === "(") {
+      if (isAnswer || isBaseState(current)) {
+        updateCurrent([{ type: "grouping", value: "(" }]);
+        return;
+      }
+
+      const eq = endsInOperand(current) ? current.concat(op("*")) : current;
+
+      updateCurrent(eq.concat({ type: "grouping", value: "(" }));
+      return;
+    }
+
+    if (openParenthesisCount(current) <= 0 || !endsInOperand(current)) { return; }
+
+    updateCurrent(current.concat({ type: "grouping", value: ")" }));
   }
 
   function clickAllClear(): void {
@@ -542,6 +619,44 @@ export default function CalculatorApplicationView(props: WindowProps) {
       updateCurrent(before.concat({ type: "unary", value: "neg" }, current.slice(start)));
     }
   }
+
+  function onKeyDown(evt: KeyboardEvent): void {
+    if (!application.compositor.getById(windowContext.id)?.focused) { return; }
+    if (evt.metaKey || evt.ctrlKey || evt.altKey) { return; }
+    if (isTypingInEditableElement(evt.target)) { return; }
+
+    const key = evt.key;
+
+    if (key in numberKeys) {
+      enterNumber(numberKeys[key]);
+    } else if (key in operatorKeys) {
+      enterOperand(operatorKeys[key]);
+    } else if (key === "(" || key === ")") {
+      enterParenthesis(key);
+    } else if (key === "%") {
+      clickPercent();
+    } else if (key === "Backspace" || key === "Delete") {
+      clickBackspace();
+    } else if (key === "Escape") {
+      clickAllClear();
+    } else if (key === "Enter" || key === "=") {
+      computeAnswer();
+    } else {
+      return;
+    }
+
+    evt.preventDefault();
+  }
+
+  const latestKeyDownHandler = useRef(onKeyDown);
+  useEffect(() => { latestKeyDownHandler.current = onKeyDown; });
+
+  useEffect(() => {
+    const listener = (evt: KeyboardEvent) => latestKeyDownHandler.current(evt);
+
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
 
   let historyEquation = serializeEquation(history);
   let currentEquation = serializeEquation(current);
