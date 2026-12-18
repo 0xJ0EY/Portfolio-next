@@ -33,6 +33,7 @@ import { motdConfig } from "@/programs/MessageOfTheDay/MessageOfTheDay";
 import { helpConfig } from "@/programs/Help/Help";
 import { uwuConfig } from "@/programs/Uwufier/Uwufier";
 import { neofetchConfig } from "@/programs/Neofetch/Neofetch";
+import { calculatorConfig } from "@/applications/Calculator/Calculator";
 
 export type DirectorySettings = {
   alwaysOpenAsIconView: boolean,
@@ -294,6 +295,7 @@ export function createBaseFileSystem(): FileSystem {
   fileSystem.addApplication(aboutConfig);
   fileSystem.addApplication(notesConfig);
   fileSystem.addApplication(terminalConfig);
+  fileSystem.addApplication(calculatorConfig);
   const algoViz = fileSystem.addApplication(algorithmVisualizerConfig);
   const doom = fileSystem.addApplication(doomConfig);
   fileSystem.addApplication(imageViewerConfig);

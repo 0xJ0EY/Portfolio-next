@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, RefObject, useReducer, FormEvent } from 'react';
+import { useRef, useEffect, useState, useMemo, RefObject, useReducer, FormEvent } from 'react';
 import { Window, WindowAction, WindowActionAlert, WindowActionPrompt, WindowApplication, WindowCompositor, WindowContext } from "./WindowCompositor";
 import styles from '@/styles/WindowContainer.module.css';
 import { clamp } from '../util';
@@ -579,6 +579,14 @@ export default function WindowContainer(props: { window: Window, WindowApp: Wind
 
   const maximized = useRef(false);
 
+  const { id, application, args } = window;
+
+  const app = useMemo(() => {
+    const windowContext: WindowContext = { id };
+
+    return <WindowApp application={application} args={args} windowContext={windowContext} />;
+  }, [WindowApp, id, application, args]);
+
   if (props.parent === null) { return <></>; }
   const parent = props.parent;
 
@@ -589,10 +597,6 @@ export default function WindowContainer(props: { window: Window, WindowApp: Wind
 
   const focusedClass = window.focused ? styles.focused : '';
   const contentContainerClasses = `${styles['content-container']} ${focusedClass}`;
-
-  const windowContext: WindowContext = {
-    id: window.id
-  };
 
   return (
     <div style={style} data-window-root="true">
@@ -609,7 +613,7 @@ export default function WindowContainer(props: { window: Window, WindowApp: Wind
 
           <div className={styles.content}>
             <HandleWindowAction action={window.action} />
-            <WindowApp application={window.application} args={window.args} windowContext={windowContext} />
+            {app}
           </div>
         </div>
       </div>
