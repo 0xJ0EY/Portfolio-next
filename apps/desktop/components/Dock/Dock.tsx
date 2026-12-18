@@ -13,6 +13,7 @@ import { contactConfig } from '@/applications/Contract/Contact';
 import { skillsConfig } from '@/applications/Skills/Skills';
 import { algorithmVisualizerConfig } from '@/applications/AlgorithmVisualizer/AlgorithmVisualizer';
 import { terminalConfig } from '@/applications/Terminal/TerminalApplication';
+import { calculatorConfig } from '@/applications/Calculator/Calculator';
 
 const DockApplications = [
   finderConfig,
@@ -20,7 +21,8 @@ const DockApplications = [
   contactConfig,
   algorithmVisualizerConfig,
   skillsConfig,
-  terminalConfig
+  terminalConfig,
+  calculatorConfig
 ];
 
 const DebugDockApplications = [

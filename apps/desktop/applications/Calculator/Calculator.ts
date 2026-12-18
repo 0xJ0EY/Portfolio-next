@@ -13,7 +13,7 @@ export class CalculatorConfig implements ApplicationConfig {
   public readonly dockPriority = null;
   public readonly path = '/Applications/';
   public readonly appName = 'Calculator.app';
-  public readonly appIcon = { src: '/icons/file-icon.png', alt: 'Calculator application' };
+  public readonly appIcon = { src: '/icons/calculator-icon.png', alt: 'Calculator application' };
   public readonly entrypoint = (
     compositor: LocalWindowCompositor,
     manager: LocalApplicationManager,
