@@ -113,8 +113,6 @@ function isNegatedBaseState(eq: Equation): boolean {
   return eq.length === 1 && eq[0].type === "unary";
 }
 
-// Index where the last operand of the equation starts: either a trailing number,
-// or the '(' matching a trailing ')'. Null when the equation ends in an operator.
 function lastOperandStart(eq: Equation): number | null {
   const last = eq[eq.length - 1];
 
@@ -273,7 +271,6 @@ function convertInfixToRPN(equation: Equation): Equation {
       continue;
     }
 
-    // Prefix operators have no operand on their left yet, so they never pop anything
     if (isUnaryOperator(x)) {
       operatorStack.push(x);
       continue;
@@ -290,18 +287,12 @@ function convertInfixToRPN(equation: Equation): Equation {
   return outputQueue.toArray();
 }
 
-// A value on the evaluation stack. A percentage is kept unresolved until we know what it
-// is applied to, because like on macOS its meaning depends on the operator that consumes it:
-//   200 + 10%  -> 200 + (10% of 200) = 220
-//   200 × 10%  -> 200 × 0.1          = 20
-//   50%        -> 0.5
 type StackValue = { value: number, percent: boolean };
 
 function plain(value: number): StackValue {
   return { value, percent: false };
 }
 
-// The value of a percentage when it is not relative to anything, e.g. "50%" -> 0.5
 function resolve(x: StackValue): number {
   return x.percent ? x.value / 100 : x.value;
 }
@@ -319,9 +310,7 @@ function applyOperator(operator: Operator, left: StackValue, right: StackValue):
       case "-": return plain(x - y);
     }
   }
-
-  // Multiply before dividing by 100 to limit floating point noise, e.g. 200 × 7%
-  // gives 14 instead of 200 × 0.07 = 14.000000000000002
+  
   const p = right.value;
 
   switch (operator) {
