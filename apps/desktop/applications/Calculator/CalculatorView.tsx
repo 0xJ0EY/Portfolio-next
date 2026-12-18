@@ -109,18 +109,12 @@ function op(x: string): EquationPart {
 }
 
 function stripLingeringOperators(equation: Equation): Equation {
-  var eq = equation;
-  let cont = false;
-  
-  do {
-    cont = false;
-    let last = eq[eq.length - 1];
+  // Copy, so we never mutate the array that lives in React state
+  const eq = equation.slice();
 
-    if (last.type === "operator") {
-      eq.pop();
-      cont = true;
-    }
-  } while (cont)
+  while (eq.length > 0 && eq[eq.length - 1].type === "operator") {
+    eq.pop();
+  }
 
   return eq;
 }
@@ -187,19 +181,18 @@ function convertInfixToRPN(equation: Equation): Equation {
 
   for (let x of equation) { 
     if (isNumber(x)) { outputQueue.enqueue(x); }
-    if (isOperator(x)) {
-      if (isLeftParenthesis(x)) {
-        handleLeftParenthesis(x);
-        continue;
-      }
 
-      if (isRightParenthesis(x)) {
-        handleRightParenthesis(x);
-        continue;
-      }
-
-      handleRegularOperator(x);
+    if (isLeftParenthesis(x)) {
+      handleLeftParenthesis(x);
+      continue;
     }
+
+    if (isRightParenthesis(x)) {
+      handleRightParenthesis(x);
+      continue;
+    }
+
+    if (isOperator(x)) { handleRegularOperator(x); }
   }
 
   while (operatorStack.size() > 0) {
@@ -341,6 +334,40 @@ export default function CalculatorApplicationView(props: WindowProps) {
     setCurrent([num("0")]);
   }
 
+  function clickInverse(): void {
+    function isNegativeNumber(part: EquationPart): boolean {
+      return part?.type === "number" && part.value[0] === "-";
+    }
+
+    function endsWithNegative(eq: Equation): boolean {
+      if (isNegativeNumber(eq[eq.length - 1])) { return true; }
+
+      if (eq.length < 3) { return false; }
+      const [open, number, close] = eq.slice(-3);
+
+      return isLeftParenthesis(open) && isNegativeNumber(number) && isRightParenthesis(close);
+    }
+
+    let last = current[current.length - 1];
+
+    // Only inverse numbers
+    if (last.type !== "number") { return; }
+
+    // Zero has no sign, but 0.5 does
+    if (numberToJsNumber(last.value) === 0) { return; }
+
+    let isNegative = endsWithNegative(current);
+
+
+    if (isNegative) {
+
+    } else {
+      
+    }
+
+
+  }
+
   let historyEquation = serializeEquation(history);
   let currentEquation = serializeEquation(current);
 
@@ -382,7 +409,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
       </div>
 
       <div className={styles['row']}>
-        <button className={`system-button ${styles['button']}`}>inv</button>
+        <button className={`system-button ${styles['button']}`} onClick={() => clickInverse()}>inv</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("0")}>0</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterNumber(".")}>.</button>
         <button className={`system-button ${styles['button']}`} onClick={() => computeAnswer()}>=</button>
