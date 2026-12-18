@@ -10,11 +10,13 @@ type Number = NumberToken[];
 type Operator = '/' | '*' | '+' | '-';
 type GroupingSymbol = '(' | ')';
 type UnaryOperator = 'neg';
+type PostfixOperator = 'percent';
 
 type EquationPart =
   | { type: 'number', value: Number }
   | { type: 'operator', value: Operator }
   | { type: 'unary', value: UnaryOperator }
+  | { type: 'postfix', value: PostfixOperator }
   | { type: 'grouping', value: GroupingSymbol }
   | { type: 'error', value: 'error' };
 type Equation = (EquationPart)[];
@@ -41,6 +43,10 @@ function isUnaryOperator(token: EquationPart): boolean {
   return token.type === 'unary';
 }
 
+function isPostfixOperator(token: EquationPart): boolean {
+  return token.type === 'postfix';
+}
+
 function isError(token: EquationPart): boolean {
   return token.type === 'error';
 }
@@ -64,19 +70,28 @@ function serializeEquation(eq: Equation): string {
     }
   }
 
+  function serializePostfixOperator(operator: PostfixOperator): string {
+    switch (operator) {
+      case "percent": return "%";
+    }
+  }
+
   function serializePart(part: EquationPart): string {
     switch (part.type) {
       case "number": return serializeNumber(part.value);
       case "operator": return serializeOperator(part.value);
       case "unary": return serializeUnaryOperator(part.value);
+      case "postfix": return serializePostfixOperator(part.value);
       case "grouping": return serializeGroupingSymbol(part.value);
       case "error": return "Math error"
     }
   }
 
-  // A unary operator sticks to whatever follows it, e.g. "-(", everything else is space separated
+  // A unary operator sticks to whatever follows it, e.g. "-(", a postfix operator sticks
+  // to whatever precedes it, e.g. "10%", everything else is space separated
   return eq.reduce((acc, part, i) => {
-    const separator = (i === 0 || eq[i - 1].type === "unary") ? "" : " ";
+    const sticks = i === 0 || eq[i - 1].type === "unary" || part.type === "postfix";
+    const separator = sticks ? "" : " ";
 
     return acc + separator + serializePart(part);
   }, "");
@@ -105,6 +120,8 @@ function lastOperandStart(eq: Equation): number | null {
 
   if (!last) { return null; }
   if (last.type === "number") { return eq.length - 1; }
+  // A postfix operator belongs to the operand it follows, e.g. "10%" or "(1 + 2)%"
+  if (last.type === "postfix") { return lastOperandStart(eq.slice(0, -1)); }
   if (!isRightParenthesis(last)) { return null; }
 
   let depth = 0;
@@ -240,6 +257,12 @@ function convertInfixToRPN(equation: Equation): Equation {
   for (let x of equation) { 
     if (isNumber(x)) { outputQueue.enqueue(x); }
 
+    // A postfix operator applies to the operand that is already complete in the output queue
+    if (isPostfixOperator(x)) {
+      outputQueue.enqueue(x);
+      continue;
+    }
+
     if (isLeftParenthesis(x)) {
       handleLeftParenthesis(x);
       continue;
@@ -267,64 +290,85 @@ function convertInfixToRPN(equation: Equation): Equation {
   return outputQueue.toArray();
 }
 
+// A value on the evaluation stack. A percentage is kept unresolved until we know what it
+// is applied to, because like on macOS its meaning depends on the operator that consumes it:
+//   200 + 10%  -> 200 + (10% of 200) = 220
+//   200 × 10%  -> 200 × 0.1          = 20
+//   50%        -> 0.5
+type StackValue = { value: number, percent: boolean };
+
+function plain(value: number): StackValue {
+  return { value, percent: false };
+}
+
+// The value of a percentage when it is not relative to anything, e.g. "50%" -> 0.5
+function resolve(x: StackValue): number {
+  return x.percent ? x.value / 100 : x.value;
+}
+
+function applyOperator(operator: Operator, left: StackValue, right: StackValue): StackValue {
+  const x = resolve(left);
+
+  if (!right.percent) {
+    const y = right.value;
+
+    switch (operator) {
+      case "/": return plain(x / y);
+      case "*": return plain(x * y);
+      case "+": return plain(x + y);
+      case "-": return plain(x - y);
+    }
+  }
+
+  // Multiply before dividing by 100 to limit floating point noise, e.g. 200 × 7%
+  // gives 14 instead of 200 × 0.07 = 14.000000000000002
+  const p = right.value;
+
+  switch (operator) {
+    case "/": return plain(x * 100 / p);
+    case "*": return plain(x * p / 100);
+    case "+": return plain(x + x * p / 100);
+    case "-": return plain(x - x * p / 100);
+  }
+}
+
 function computeRPN(input: Equation): Equation {
-  let stack: Stack<EquationPart> = new Stack();
-
-  function popNumber(): Number {
-    return stack.pop()!.value as Number
-  }
-
-  function popNum(): number {
-    return numberToJsNumber(popNumber());
-  }
+  let stack: Stack<StackValue> = new Stack();
 
   for (const i of input) {
-    if (isNumber(i)) { stack.push(i); }
+    if (i.type === "number") { stack.push(plain(numberToJsNumber(i.value))); }
 
     if (isUnaryOperator(i)) {
       if (stack.size() < 1) { continue; }
 
-      const x = popNum();
-      stack.push({ type: "number", value: jsNumberToNumber(-x) });
+      // Negating keeps a percentage a percentage: -(10)% is still relative to its left operand
+      const x = stack.pop()!;
+      stack.push({ value: -x.value, percent: x.percent });
     }
 
-    if (isOperator(i)) {
+    if (isPostfixOperator(i)) {
+      if (stack.size() < 1) { continue; }
+
+      const x = stack.pop()!;
+
+      // "10%%" is not something we allow entering, but resolve the inner one just in case
+      stack.push({ value: resolve(x), percent: true });
+    }
+
+    if (i.type === "operator") {
       // These operators all require at least 2 numbers on the stack
       if (stack.size() < 2) { continue; }
 
-      let operator = i.value as Operator;
-      const [y, x] = [popNum(), popNum()];
-
-      switch (operator) {
-        case "/": {
-          const z = x / y;
-          stack.push({ type: "number", value: jsNumberToNumber(z) });
-          break;
-        }
-        case "*": {
-          const z = x * y;
-          stack.push({ type: "number", value: jsNumberToNumber(z) });
-          break;
-        }
-        case "+": {
-          const z = x + y;
-          stack.push({ type: "number", value: jsNumberToNumber(z) });
-          break;
-        }
-        case "-": {
-          const z = x - y;
-          stack.push({ type: "number", value: jsNumberToNumber(z) });
-          break;
-        }
-        
-        default: { console.error(`Unknown operator: ${operator}`); }
-      }
+      const [y, x] = [stack.pop()!, stack.pop()!];
+      stack.push(applyOperator(i.value, x, y));
     }
   }
 
-  if (stack.peek()?.type !== "number") { return [{ type: 'error', value: 'error' }]; }
+  const result = stack.pop();
 
-  return [stack.pop()!];
+  if (!result) { return [{ type: 'error', value: 'error' }]; }
+
+  return [{ type: "number", value: jsNumberToNumber(resolve(result)) }];
 }
 
 export default function CalculatorApplicationView(props: WindowProps) {
@@ -336,6 +380,9 @@ export default function CalculatorApplicationView(props: WindowProps) {
     let slice = current.slice(0, current.length - 1) ?? [];
 
     if (isError(last)) { return; }
+
+    // "10%" is a finished operand, an operator has to come next
+    if (isPostfixOperator(last)) { return; }
 
     function isZero(part: EquationPart): boolean {
       return (
@@ -429,6 +476,18 @@ export default function CalculatorApplicationView(props: WindowProps) {
     setCurrent([num("0")]);
   }
 
+  function clickPercent(): void {
+    const last = current[current.length - 1];
+
+    // Only one percent per operand
+    if (!last || isError(last) || isPostfixOperator(last)) { return; }
+
+    // Nothing to take a percentage of, e.g. the equation ends in an operator
+    if (lastOperandStart(current) === null) { return; }
+
+    setCurrent(current.concat({ type: "postfix", value: "percent" }));
+  }
+
   function clickInverse(): void {
     const start = lastOperandStart(current);
 
@@ -475,7 +534,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
       <div className={styles['row']}>
         <button className={`system-button ${styles['button']}`}>&#8592;</button>
         <button className={`system-button ${styles['button']}`} onClick={() => clickAllClear()}>AC</button>
-        <button className={`system-button ${styles['button']}`}>%</button>
+        <button className={`system-button ${styles['button']}`} onClick={() => clickPercent()}>%</button>
         <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("/")}>&#247;</button>
       </div>
 
