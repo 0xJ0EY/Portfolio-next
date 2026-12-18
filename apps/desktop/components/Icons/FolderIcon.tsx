@@ -188,6 +188,7 @@ export default function FolderIcon(props: { folderIconEntry: FolderIconEntry, in
         <div className={styles.imageContainerInner}>
           <Image
             quality={100}
+            loading="eager"
             draggable="false"
             className={styles.image}
             src={icon.src}
