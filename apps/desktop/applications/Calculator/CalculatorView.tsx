@@ -78,7 +78,6 @@ function serializeEquation(eq: Equation): string {
   return eq.reduce((acc, part, i) => {
     const separator = (i === 0 || eq[i - 1].type === "unary") ? "" : " ";
 
-    console.log(part);
     return acc + separator + serializePart(part);
   }, "");
 }
