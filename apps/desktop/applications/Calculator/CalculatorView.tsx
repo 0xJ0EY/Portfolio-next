@@ -15,7 +15,8 @@ type EquationPart =
   | { type: 'number', value: Number }
   | { type: 'operator', value: Operator }
   | { type: 'unary', value: UnaryOperator }
-  | { type: 'grouping', value: GroupingSymbol };
+  | { type: 'grouping', value: GroupingSymbol }
+  | { type: 'error', value: 'error' };
 type Equation = (EquationPart)[];
 
 function precedencePower(op: Operator): number {
@@ -38,6 +39,10 @@ function isOperator(token: EquationPart): boolean {
 
 function isUnaryOperator(token: EquationPart): boolean {
   return token.type === 'unary';
+}
+
+function isError(token: EquationPart): boolean {
+  return token.type === 'error';
 }
 
 function serializeEquation(eq: Equation): string {
@@ -65,12 +70,15 @@ function serializeEquation(eq: Equation): string {
       case "operator": return serializeOperator(part.value);
       case "unary": return serializeUnaryOperator(part.value);
       case "grouping": return serializeGroupingSymbol(part.value);
+      case "error": return "Math error"
     }
   }
 
   // A unary operator sticks to whatever follows it, e.g. "-(", everything else is space separated
   return eq.reduce((acc, part, i) => {
     const separator = (i === 0 || eq[i - 1].type === "unary") ? "" : " ";
+
+    console.log(part);
     return acc + separator + serializePart(part);
   }, "");
 }
@@ -81,6 +89,14 @@ function isLeftParenthesis(eqp: EquationPart): boolean {
 
 function isRightParenthesis(eqp: EquationPart): boolean {
   return eqp.type === "grouping" && eqp.value === ")";
+}
+
+function isBaseState(eq: Equation): boolean {
+  return eq.length === 1 && eq[0].type === "number" && eq[0].value[0] === "0";
+}
+
+function isNegatedBaseState(eq: Equation): boolean {
+  return eq.length === 1 && eq[0].type === "unary";
 }
 
 // Index where the last operand of the equation starts: either a trailing number,
@@ -140,13 +156,17 @@ function jsNumberToNumber(num: number): Number {
   return (sign + str).split('') as Number;
 }
 
-// Debug functions, TODO: Remove these
+// Unverified constructors, use with caution, never accept unverified user input with these
 function num(x: string): EquationPart {
-  return { type: 'number', value: x.split('') as Number }
+  return { type: 'number', value: x.split('') as Number };
 }
 
 function op(x: string): EquationPart {
-  return { type: 'operator', value: x as Operator }
+  return { type: 'operator', value: x as Operator };
+}
+
+function unary(): EquationPart {
+  return { type: 'unary', value: 'neg' };
 }
 
 function stripLingeringOperators(equation: Equation): Equation {
@@ -164,14 +184,6 @@ function stripLingeringOperators(equation: Equation): Equation {
 function convertInfixToRPN(equation: Equation): Equation {
   let outputQueue: Queue<EquationPart> = new Queue();
   let operatorStack: Stack<EquationPart> = new Stack();
-
-  function peekOperatorStack(): Operator | null {
-    const container = operatorStack.peek();
-
-    if (container === null || container.type !== "operator") { return null; }
-
-    return container.value
-  }
 
   function handleLeftParenthesis(x: EquationPart): void {
     operatorStack.push(x);
@@ -311,6 +323,8 @@ function computeRPN(input: Equation): Equation {
     }
   }
 
+  if (stack.peek()?.type !== "number") { return [{ type: 'error', value: 'error' }]; }
+
   return [stack.pop()!];
 }
 
@@ -322,12 +336,18 @@ export default function CalculatorApplicationView(props: WindowProps) {
     let last: EquationPart = current[current.length - 1];
     let slice = current.slice(0, current.length - 1) ?? [];
 
+    if (isError(last)) { return; }
+
     function isZero(part: EquationPart): boolean {
       return (
         part.type === "number" &&
         part.value.length === 1 &&
         part.value[0] === "0"
       );
+    }
+
+    function isUnary(part: EquationPart): boolean {
+      return part.type === "unary";
     }
 
     function containsDecimal(x: EquationPart): boolean {
@@ -357,6 +377,9 @@ export default function CalculatorApplicationView(props: WindowProps) {
 
     if (isZero(last) && !isDecimalChar) {
       setCurrent(slice.concat(constructNumber(char)));
+    } else 
+    if (isUnary(last)) {
+      setCurrent(slice.concat(last).concat(constructNumber(char)));
     } else {
       const updated = appendNumber(last, char);
 
@@ -380,8 +403,20 @@ export default function CalculatorApplicationView(props: WindowProps) {
 
   function enterOperand(operator: Operator): void {
     let last = current[current.length - 1];
-    
-    if (isOperator(last)) {
+
+    if (isError(last)) { return; }
+
+    if (operator === "-" && (isBaseState(current) || isNegatedBaseState(current))) {
+      if (isBaseState(current)) {
+        setCurrent([unary()]);
+      } else {
+        setCurrent([num("0")]);
+      }
+      
+      return;
+    }
+
+    if (isOperator(last) || isUnaryOperator(last)) {
       let slice = current.slice(0, current.length - 1) ?? [];
 
       setCurrent(slice.concat(op(operator)));
