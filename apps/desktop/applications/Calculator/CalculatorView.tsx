@@ -9,8 +9,13 @@ type Number = NumberToken[];
 
 type Operator = '/' | '*' | '+' | '-';
 type GroupingSymbol = '(' | ')';
+type UnaryOperator = 'neg';
 
-type EquationPart = { type: 'number', value: Number } | { type: 'operator', value: Operator } | { type: 'grouping', value: GroupingSymbol };
+type EquationPart =
+  | { type: 'number', value: Number }
+  | { type: 'operator', value: Operator }
+  | { type: 'unary', value: UnaryOperator }
+  | { type: 'grouping', value: GroupingSymbol };
 type Equation = (EquationPart)[];
 
 function precedencePower(op: Operator): number {
@@ -31,6 +36,10 @@ function isOperator(token: EquationPart): boolean {
   return token.type === 'operator';
 }
 
+function isUnaryOperator(token: EquationPart): boolean {
+  return token.type === 'unary';
+}
+
 function serializeEquation(eq: Equation): string {
   function serializeNumber(number: Number): string {
     return number.join('');
@@ -44,15 +53,26 @@ function serializeEquation(eq: Equation): string {
     return symbol;
   }
 
+  function serializeUnaryOperator(operator: UnaryOperator): string {
+    switch (operator) {
+      case "neg": return "-";
+    }
+  }
+
   function serializePart(part: EquationPart): string {
     switch (part.type) {
       case "number": return serializeNumber(part.value);
       case "operator": return serializeOperator(part.value);
+      case "unary": return serializeUnaryOperator(part.value);
       case "grouping": return serializeGroupingSymbol(part.value);
     }
   }
 
-  return eq.map(serializePart).join(" ");
+  // A unary operator sticks to whatever follows it, e.g. "-(", everything else is space separated
+  return eq.reduce((acc, part, i) => {
+    const separator = (i === 0 || eq[i - 1].type === "unary") ? "" : " ";
+    return acc + separator + serializePart(part);
+  }, "");
 }
 
 function isLeftParenthesis(eqp: EquationPart): boolean {
@@ -61,6 +81,27 @@ function isLeftParenthesis(eqp: EquationPart): boolean {
 
 function isRightParenthesis(eqp: EquationPart): boolean {
   return eqp.type === "grouping" && eqp.value === ")";
+}
+
+// Index where the last operand of the equation starts: either a trailing number,
+// or the '(' matching a trailing ')'. Null when the equation ends in an operator.
+function lastOperandStart(eq: Equation): number | null {
+  const last = eq[eq.length - 1];
+
+  if (!last) { return null; }
+  if (last.type === "number") { return eq.length - 1; }
+  if (!isRightParenthesis(last)) { return null; }
+
+  let depth = 0;
+
+  for (let i = eq.length - 1; i >= 0; i--) {
+    if (isRightParenthesis(eq[i])) { depth++; }
+    if (isLeftParenthesis(eq[i])) { depth--; }
+    if (depth === 0) { return i; }
+  }
+
+  // Mismatched parenthesis
+  return null;
 }
 
 function numberToJsNumber(num: Number): number {
@@ -158,6 +199,12 @@ function convertInfixToRPN(equation: Equation): Equation {
       let stackValue = operatorStack.peek();
       if (stackValue === null) { break; }
 
+      // A prefix unary operator binds tighter than any binary operator, so it always goes first
+      if (stackValue.type === "unary") {
+        outputQueue.enqueue(operatorStack.pop()!);
+        continue;
+      }
+
       // there is an operator o2 at the top of the operator stack which is not a left parenthesis, 
       // Parentis are not operators but grouping symbols
       if (stackValue.type !== "operator") { break; }
@@ -192,6 +239,12 @@ function convertInfixToRPN(equation: Equation): Equation {
       continue;
     }
 
+    // Prefix operators have no operand on their left yet, so they never pop anything
+    if (isUnaryOperator(x)) {
+      operatorStack.push(x);
+      continue;
+    }
+
     if (isOperator(x)) { handleRegularOperator(x); }
   }
 
@@ -216,6 +269,14 @@ function computeRPN(input: Equation): Equation {
 
   for (const i of input) {
     if (isNumber(i)) { stack.push(i); }
+
+    if (isUnaryOperator(i)) {
+      if (stack.size() < 1) { continue; }
+
+      const x = popNum();
+      stack.push({ type: "number", value: jsNumberToNumber(-x) });
+    }
+
     if (isOperator(i)) {
       // These operators all require at least 2 numbers on the stack
       if (stack.size() < 2) { continue; }
@@ -335,37 +396,34 @@ export default function CalculatorApplicationView(props: WindowProps) {
   }
 
   function clickInverse(): void {
-    function isNegativeNumber(part: EquationPart): boolean {
-      return part?.type === "number" && part.value[0] === "-";
+    const start = lastOperandStart(current);
+
+    // Nothing to invert, e.g. the equation ends in an operator
+    if (start === null) { return; }
+
+    const before = current.slice(0, start);
+    const operand = current[start];
+
+    // A plain number: flip its own sign
+    if (operand.type === "number") {
+      // Zero has no sign, but 0.5 does
+      if (numberToJsNumber(operand.value) === 0) { return; }
+
+      const isNegative = operand.value[0] === "-";
+      const negated: Number = isNegative ? operand.value.slice(1) : ['-' as NumberToken].concat(operand.value);
+
+      setCurrent(before.concat({ type: "number", value: negated }, current.slice(start + 1)));
+      return;
     }
 
-    function endsWithNegative(eq: Equation): boolean {
-      if (isNegativeNumber(eq[eq.length - 1])) { return true; }
+    // A group: toggle a 'neg' operator in front of its '('
+    const previous = before[before.length - 1];
 
-      if (eq.length < 3) { return false; }
-      const [open, number, close] = eq.slice(-3);
-
-      return isLeftParenthesis(open) && isNegativeNumber(number) && isRightParenthesis(close);
-    }
-
-    let last = current[current.length - 1];
-
-    // Only inverse numbers
-    if (last.type !== "number") { return; }
-
-    // Zero has no sign, but 0.5 does
-    if (numberToJsNumber(last.value) === 0) { return; }
-
-    let isNegative = endsWithNegative(current);
-
-
-    if (isNegative) {
-
+    if (previous?.type === "unary" && previous.value === "neg") {
+      setCurrent(before.slice(0, -1).concat(current.slice(start)));
     } else {
-      
+      setCurrent(before.concat({ type: "unary", value: "neg" }, current.slice(start)));
     }
-
-
   }
 
   let historyEquation = serializeEquation(history);
