@@ -13,6 +13,11 @@
   align-items: center;
   justify-content: flex-end;
   padding-right: 8px;
+  font-size: 1.2rem;
+}
+
+.result-history {
+  color: #727272;
 }
 
 .calculator {

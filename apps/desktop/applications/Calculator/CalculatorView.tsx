@@ -405,8 +405,8 @@ function isTypingInEditableElement(target: EventTarget | null): boolean {
 export default function CalculatorApplicationView(props: WindowProps) {
   const { application, windowContext } = props;
 
-  let [current, setCurrent] = useState<Equation>([num("1.25"), op("*"), num("4")]);
-  let [history, setHistory] = useState<Equation>([num("50"), op("+"), num("50")]);
+  let [current, setCurrent] = useState<Equation>([num("0")]);
+  let [history, setHistory] = useState<Equation>([]);
   let [isAnswer, setIsAnswer] = useState<boolean>(false);
 
   function updateCurrent(eq: Equation): void {
