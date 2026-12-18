@@ -191,9 +191,6 @@ export const OperatingSystem = () => {
     applicationManager.open('/Applications/Finder.app');
     applicationManager.open('/Applications/About.app');
 
-    // TODO: Remove this
-    applicationManager.open('/Applications/Calculator.app');
-
     if (ref.current) {
       disableBrowserZoomTouchInteraction(ref.current)
     }
