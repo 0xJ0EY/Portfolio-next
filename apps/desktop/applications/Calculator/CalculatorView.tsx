@@ -363,12 +363,22 @@ function computeRPN(input: Equation): Equation {
 export default function CalculatorApplicationView(props: WindowProps) {
   let [current, setCurrent] = useState<Equation>([num("1.25"), op("*"), num("4")]);
   let [history, setHistory] = useState<Equation>([num("50"), op("+"), num("50")]);
+  let [isAnswer, setIsAnswer] = useState<boolean>(false);
+
+  function updateCurrent(eq: Equation): void {
+    setIsAnswer(false);
+    setCurrent(eq);
+  }
 
   function enterNumber(char: NumberToken): void {
-    let last: EquationPart = current[current.length - 1];
-    let slice = current.slice(0, current.length - 1) ?? [];
+    // A math error stays until AC clears it
+    if (isError(current[current.length - 1])) { return; }
 
-    if (isError(last)) { return; }
+    // A computed answer is replaced by the new number, rather than appended to
+    const eq: Equation = isAnswer ? [num("0")] : current;
+
+    let last: EquationPart = eq[eq.length - 1];
+    let slice = eq.slice(0, eq.length - 1) ?? [];
 
     // "10%" is a finished operand, an operator has to come next
     if (isPostfixOperator(last)) { return; }
@@ -401,7 +411,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
     }
 
     if (isOperator(last)) {
-      slice = current;
+      slice = eq;
       last = num("0");
     }
 
@@ -411,10 +421,10 @@ export default function CalculatorApplicationView(props: WindowProps) {
     if (containsDecimal(last) && isDecimalChar) { return; }
 
     if (isZero(last) && !isDecimalChar) {
-      setCurrent(slice.concat(constructNumber(char)));
+      updateCurrent(slice.concat(constructNumber(char)));
     } else 
     if (isUnary(last)) {
-      setCurrent(slice.concat(last).concat(constructNumber(char)));
+      updateCurrent(slice.concat(last).concat(constructNumber(char)));
     } else {
       const updated = appendNumber(last, char);
 
@@ -423,7 +433,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
         return;
       }
 
-      setCurrent(slice.concat(updated));
+      updateCurrent(slice.concat(updated));
     }
   }
 
@@ -434,6 +444,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
 
     setHistory(infix);
     setCurrent(result);
+    setIsAnswer(true);
   }
 
   function enterOperand(operator: Operator): void {
@@ -443,9 +454,9 @@ export default function CalculatorApplicationView(props: WindowProps) {
 
     if (operator === "-" && (isBaseState(current) || isNegatedBaseState(current))) {
       if (isBaseState(current)) {
-        setCurrent([unary()]);
+        updateCurrent([unary()]);
       } else {
-        setCurrent([num("0")]);
+        updateCurrent([num("0")]);
       }
       
       return;
@@ -454,15 +465,15 @@ export default function CalculatorApplicationView(props: WindowProps) {
     if (isOperator(last) || isUnaryOperator(last)) {
       let slice = current.slice(0, current.length - 1) ?? [];
 
-      setCurrent(slice.concat(op(operator)));
+      updateCurrent(slice.concat(op(operator)));
     } else {
-      setCurrent(current.concat(op(operator)));
+      updateCurrent(current.concat(op(operator)));
     }
   }
 
   function clickAllClear(): void {
     setHistory([]);
-    setCurrent([num("0")]);
+    updateCurrent([num("0")]);
   }
 
   function clickPercent(): void {
@@ -474,7 +485,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
     // Nothing to take a percentage of, e.g. the equation ends in an operator
     if (lastOperandStart(current) === null) { return; }
 
-    setCurrent(current.concat({ type: "postfix", value: "percent" }));
+    updateCurrent(current.concat({ type: "postfix", value: "percent" }));
   }
 
   function clickInverse(): void {
@@ -494,7 +505,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
       const isNegative = operand.value[0] === "-";
       const negated: Number = isNegative ? operand.value.slice(1) : ['-' as NumberToken].concat(operand.value);
 
-      setCurrent(before.concat({ type: "number", value: negated }, current.slice(start + 1)));
+      updateCurrent(before.concat({ type: "number", value: negated }, current.slice(start + 1)));
       return;
     }
 
@@ -502,9 +513,9 @@ export default function CalculatorApplicationView(props: WindowProps) {
     const previous = before[before.length - 1];
 
     if (previous?.type === "unary" && previous.value === "neg") {
-      setCurrent(before.slice(0, -1).concat(current.slice(start)));
+      updateCurrent(before.slice(0, -1).concat(current.slice(start)));
     } else {
-      setCurrent(before.concat({ type: "unary", value: "neg" }, current.slice(start)));
+      updateCurrent(before.concat({ type: "unary", value: "neg" }, current.slice(start)));
     }
   }
 
