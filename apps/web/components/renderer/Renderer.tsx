@@ -79,6 +79,7 @@ const createComposerTarget = (renderer: WebGLRenderer, width: number, height: nu
 
 const createComposer = (renderer: WebGLRenderer, width: number, height: number): EffectComposer => {
   const composer = new EffectComposer(renderer, createComposerTarget(renderer, width, height));
+  composer.setSize(width, height);
 
   return composer;
 }

@@ -1,11 +1,9 @@
 import { isSafari } from "../renderer/util";
 
-export function detectWebGL(): boolean {
-  var canvas = document.createElement('canvas');
+export function detectWebGL2(): boolean {
+  const canvas = document.createElement('canvas');
 
-  const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-
-  return !!gl && gl instanceof WebGLRenderingContext;
+  return canvas.getContext('webgl2') !== null;
 }
 
 export function isDebug(): boolean {
