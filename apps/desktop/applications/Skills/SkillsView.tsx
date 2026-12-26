@@ -69,6 +69,7 @@ export default function SkillsView(props: WindowProps) {
             <ul>
               <li><SkillEntry language="Git" icon={{src: '/icons/skills/git.svg', alt: 'Git' }} /></li>
               <li><SkillEntry language="Vim" icon={{src: '/icons/skills/vim.svg', alt: 'Vim' }} /></li>
+              <li><SkillEntry language="Claude Code" icon={{src: '/icons/skills/claude-code.svg', alt: 'Claude Code' }} /></li>
             </ul>
           </div>
         </div>
