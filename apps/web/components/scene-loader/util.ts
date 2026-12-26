@@ -1,5 +1,7 @@
 import { isSafari } from "../renderer/util";
 
+const MAX_TOUCH_DEVICE_PIXEL_RATIO = 2;
+
 export function detectWebGL2(): boolean {
   const canvas = document.createElement('canvas');
 
@@ -15,6 +17,16 @@ export function isDebug(): boolean {
 
 export function isMobileDevice(): boolean {
   return window.innerWidth < 500;
+}
+
+export function isTouchFirstDevice(): boolean {
+  return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+}
+
+export function getRenderPixelRatio(): number {
+  if (!isTouchFirstDevice()) { return window.devicePixelRatio; }
+
+  return Math.min(window.devicePixelRatio, MAX_TOUCH_DEVICE_PIXEL_RATIO);
 }
 
 export function getBrowserDimensions(): [number, number] {

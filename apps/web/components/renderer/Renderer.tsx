@@ -18,7 +18,7 @@ import { RendererUI } from './RendererUI';
 import { SoundService } from './sound/SoundService';
 import { BackgroundSounds } from './BackgroundSounds';
 import { UpdateAction } from '../scene-loader/AssetManager';
-import { getBrowserDimensions, isDebug } from '../scene-loader/util';
+import { getBrowserDimensions, getRenderPixelRatio, isDebug } from '../scene-loader/util';
 import Stats from "three/examples/jsm/libs/stats.module.js";
 import { setInitialCameraPosition } from './camera/states/CinematicCameraState';
 
@@ -215,7 +215,7 @@ export const Renderer = (props: RendererProps) => {
     const camera = createCamera(75, calculateAspectRatio(width, height));
     const [renderer, cssRenderer] = createRenderers(width, height);
 
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(getRenderPixelRatio());
     
     disableTouchInteraction(cssRenderNode);
     disableTouchInteraction(webglRenderNode);
