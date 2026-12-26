@@ -14,7 +14,17 @@
 }
 
 .toolbar-button {
-  min-width: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 25px;
+  height: 25px;
+  padding: 0 5px;
+}
+
+.italic {
+  font-style: italic;
+  padding-right: 7px;
 }
 
 .active {
@@ -26,9 +36,6 @@
   font-weight: bold;
 }
 
-.italic {
-  font-style: italic;
-}
 
 .underline {
   text-decoration: underline;

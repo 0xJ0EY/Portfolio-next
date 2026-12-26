@@ -8,7 +8,7 @@ import { DocumentExtension, DocumentMedia, createMediaFigure, documentToPlainTex
 import { FileSystemItemDragDrop, FileSystemItemDragEvent } from "@/apis/DragAndDrop/DragAndDrop";
 import { HomeDirectory } from "@/applications/Terminal/Shell";
 import { EditorHistory, EditorSnapshot, captureSnapshot, restoreSelection } from "./History";
-import { isMacPlatform } from "@/components/util";
+import { isPrimaryShortcut } from "@/components/util";
 import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertText, isRangeFormatted, removeInline, replaceTopLevelDivs, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
 
 type PendingFormats = {
@@ -601,25 +601,27 @@ export default function EditTextView(props: WindowProps) {
     restoreRange(range);
   }
 
+  function onWindowKeyDown(evt: KeyboardEvent<HTMLDivElement>): void {
+    if (!isPrimaryShortcut(evt, 's')) { return; }
+
+    evt.preventDefault();
+    onSave();
+  }
+
   function onShortcut(evt: KeyboardEvent<HTMLDivElement>): boolean {
-    const usesPrimaryModifier = isMacPlatform() ? evt.metaKey && !evt.ctrlKey : evt.ctrlKey && !evt.metaKey;
-    if (!usesPrimaryModifier || evt.altKey) { return false; }
-
-    const key = evt.key.toLowerCase();
-
-    if (key === 'z' && !evt.shiftKey) {
+    if (isPrimaryShortcut(evt, 'z') && !evt.shiftKey) {
       evt.preventDefault();
       undo();
       return true;
     }
 
-    if (key === 'y' || (key === 'z' && evt.shiftKey)) {
+    if (isPrimaryShortcut(evt, 'y') || (isPrimaryShortcut(evt, 'z') && evt.shiftKey)) {
       evt.preventDefault();
       redo();
       return true;
     }
 
-    if (key === 'x' && selectedFigureRef.current) {
+    if (isPrimaryShortcut(evt, 'x') && selectedFigureRef.current) {
       selectFigureForCut(selectedFigureRef.current);
       return true;
     }
@@ -992,7 +994,7 @@ export default function EditTextView(props: WindowProps) {
   }, []);
 
   return (
-    <div className={styles.container}>
+    <div className={styles.container} onKeyDown={onWindowKeyDown}>
       <div className={styles.toolbar}>
         <ToolbarButton label={t('edit_text.save')} title={t('edit_text.save')} onPress={onSave} />
 

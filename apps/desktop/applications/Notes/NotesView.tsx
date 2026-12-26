@@ -1,11 +1,12 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import styles from './NotesView.module.css';
-import { useEffect, useRef, useState } from "react";
+import { KeyboardEvent, useEffect, useRef, useState } from "react";
 import { Application } from "../ApplicationManager";
 import { Err, Ok, Result } from "result";
 import { FileSystemTextFile } from "@/apis/FileSystem/FileSystem";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
 import { useTranslation } from "react-i18next";
+import { isPrimaryShortcut } from "@/components/util";
 
 function getFileSystemTextNodeByPath(application: Application, path: string): Result<FileSystemTextFile, Error> {
   const node = application.apis.fileSystem.getNode(path);
@@ -57,6 +58,13 @@ export default function NotesApplicationView(props: WindowProps) {
     textFileRef.current.content = content;
   }
 
+  function onKeyDown(evt: KeyboardEvent<HTMLTextAreaElement>) {
+    if (!isPrimaryShortcut(evt, 's')) { return; }
+
+    evt.preventDefault();
+    onSave();
+  }
+
   function loadFile(path: string): Result<FileSystemTextFile, Error> {
     const file = getFileSystemTextNodeByPath(application, path);
 
@@ -100,6 +108,7 @@ export default function NotesApplicationView(props: WindowProps) {
         <button className="system-button" onClick={onSave}>Save</button>
       </div>
       <textarea
+        onKeyDown={onKeyDown}
         className={['system-text-input', styles['textarea']].join(' ')}
         value={content}
         onChange={(evt) => { setContent(evt.target.value); }}
