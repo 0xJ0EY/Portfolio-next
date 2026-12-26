@@ -8,6 +8,7 @@ import { Err, Ok, Result } from "result";
 import { FileSystem } from "@/apis/FileSystem/FileSystem";
 import { isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
 import { stripAnsi } from "./TerminalManager";
+import { DocumentExtension, plainTextToDocument } from "@/apis/FileSystem/Document";
 
 export const HomeDirectory = '/Users/joey/'
 
@@ -198,7 +199,7 @@ export class Shell {
       shell.getTerminal().writeResponse(`jsh: command not found: ${applicationName}`);
     }
 
-    function createNewOutputFile(fs: FileSystem, path: string, content: string): Result<null, string> {
+    function createNewOutputFile(fs: FileSystem, path: string, lines: string[]): Result<null, string> {
       const rootPath = pathPop(path);
       const fileName = pathLastEntry(path);
 
@@ -219,20 +220,35 @@ export class Shell {
 
       const { base, extension } = getFileNameParts(fileName);
 
-      fs.addTextFile(root, base, content, true, extension);
+      if (extension === DocumentExtension) {
+        fs.addDocument(root, base, plainTextToDocument(lines), true);
+      } else {
+        fs.addTextFile(root, base, lines.join('\r\n'), true, extension);
+      }
 
       return Ok(null);
     }
 
-    function appendToExistingOutputFile(fs: FileSystem, path: string, content: string): Result<null, string> {
+    function appendToExistingOutputFile(fs: FileSystem, path: string, lines: string[]): Result<null, string> {
       const nodeResult = fs.getNode(path);
       if (!nodeResult.ok) { return Err('output redirection: Invalid file to append content to'); }
 
       const node = nodeResult.value;
 
-      if(node.kind !== 'textfile') { return Err('output redirection: Invalid file or directory it needs to be a text file')}
+      if (node.kind !== 'textfile' && node.kind !== 'document') {
+        return Err('output redirection: Invalid file or directory it needs to be a text file or document');
+      }
 
-      node.content += content;
+      if (!node.editable) { return Err(`output redirection: ${path}: Permission denied`); }
+
+      if (node.kind === 'document') {
+        node.content += plainTextToDocument(lines);
+      } else {
+        const separator = node.content.length > 0 && !node.content.endsWith('\n') ? '\r\n' : '';
+        node.content += separator + lines.join('\r\n');
+      }
+
+      fs.propagateNodeEvent(node, { kind: 'update' });
 
       return Ok(null);
     }
@@ -241,12 +257,12 @@ export class Shell {
       const path = getAbsolutePathFromArgs(fileName, shell);
       const nodeResult = fs.getNode(path);
 
-      const content = output.map(stripAnsi).join('\r\n');
+      const lines = output.flatMap(line => stripAnsi(line).split('\n'));
 
       if (!nodeResult.ok) {
-        return createNewOutputFile(fs, path, content);
+        return createNewOutputFile(fs, path, lines);
       } else {
-        return appendToExistingOutputFile(fs, path, content);
+        return appendToExistingOutputFile(fs, path, lines);
       }
     }
 

@@ -2,7 +2,8 @@ import { Shell } from "@/applications/Terminal/Shell";
 import { FileSystem, FileSystemDirectory } from "@/apis/FileSystem/FileSystem";
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig, getAbsolutePathFromArgs, getFileNameParts } from "../Programs";
-import { isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
+import { constructPath, isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
+import { DocumentExtension } from "@/apis/FileSystem/Document";
 
 function createFile(shell: Shell, fs: FileSystem, root: FileSystemDirectory, fileName: string, path: string): boolean {
   if (!root.editableContent) {
@@ -10,14 +11,18 @@ function createFile(shell: Shell, fs: FileSystem, root: FileSystemDirectory, fil
     return false;
   }
 
-  if (!isUniqueFile(root, fileName)) {
+  if (!isUniqueFile(root, fileName) || fs.getNode(constructPath(root) + fileName).ok) {
     shell.getTerminal().writeResponse(`touch: ${fileName}: File exists`);
     return false;
   }
 
   const { base, extension } = getFileNameParts(fileName);
 
-  fs.addTextFile(root, base, "", true, extension);
+  if (extension === DocumentExtension) {
+    fs.addDocument(root, base, "", true);
+  } else {
+    fs.addTextFile(root, base, "", true, extension);
+  }
 
   return true;
 }

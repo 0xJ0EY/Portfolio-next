@@ -21,6 +21,11 @@ export function serializeFileName(name: string): string {
   return name.trim().replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 }
 
+export function plainTextToDocument(lines: string[]): string {
+  const escape = (line: string) => line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return lines.map(line => `<p>${line.length > 0 ? escape(line) : '<br>'}</p>`).join('');
+}
+
 export function isSafeLink(href: string): boolean {
   return /^(https?:|mailto:)/i.test(href.trim());
 }
