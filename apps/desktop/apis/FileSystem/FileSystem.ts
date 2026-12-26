@@ -367,9 +367,10 @@ export function createBaseFileSystem(): FileSystem {
   const trashCanIcon = { src: '/icons/trash-icon.png', alt: 'Trash can icon' };
   const trash = fileSystem.addDirectory(joey, 'Trash', false, true, trashCanIcon);
 
-  addProjectsToFileSystem(fileSystem, joey);
+  const projects = addProjectsToFileSystem(fileSystem, joey);
 
   fileSystem.addHyperLink(desktop, applications, 'Applications', applicationFolderIcon, true);
+  fileSystem.addHyperLink(desktop, projects, 'Projects', { src: '/icons/folder-icon.png', alt: 'Projects folder' }, true);
 
   if (doom.ok) {
     const doomShortcutIcon = { src: '/icons/doom-icon.png', alt: 'Play Doom' };

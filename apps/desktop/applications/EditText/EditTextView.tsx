@@ -9,8 +9,13 @@ import { FileSystemItemDragDrop, FileSystemItemDragEvent } from "@/apis/DragAndD
 import { HomeDirectory } from "@/applications/Terminal/Shell";
 import { EditorHistory, EditorSnapshot, captureSnapshot, restoreSelection } from "./History";
 import { isMacPlatform } from "@/components/util";
+import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertText, isRangeFormatted, removeInline, replaceTopLevelDivs, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
 
-type BlockFormat = 'p' | 'h1' | 'h2' | 'h3';
+type PendingFormats = {
+  formats: Map<InlineTag, boolean>,
+  node: Node,
+  offset: number
+};
 
 type ToolbarState = {
   block: string,
@@ -31,8 +36,6 @@ const EmptyToolbarState: ToolbarState = {
 };
 
 const EmptyDocument = '<p><br></p>';
-const SplittableBlocks = ['p', 'h1', 'h2', 'h3'];
-const BlockCommands = ['formatBlock', 'insertUnorderedList', 'insertOrderedList'];
 const ModifierKeys = ['Shift', 'Meta', 'Control', 'Alt'];
 const SelectedFigureAttribute = 'data-selected';
 
@@ -97,6 +100,20 @@ function wrapInlineRuns(container: HTMLElement): Element[] {
   }
 
   return blocks.filter(block => block.tagName.toLowerCase() !== 'p' || !isBlank(block));
+}
+
+function escapeHtml(text: string): string {
+  const element = document.createElement('div');
+  element.textContent = text;
+
+  return element.innerHTML;
+}
+
+function plainTextToHtml(text: string): string {
+  const lines = text.split(/\r?\n/);
+  if (lines.length === 1) { return escapeHtml(text); }
+
+  return lines.map(line => `<p>${escapeHtml(line)}</p>`).join('');
 }
 
 function historyGroup(inputType: string): string | null {
@@ -178,7 +195,7 @@ export default function EditTextView(props: WindowProps) {
   const unsubscribeRef = useRef<(() => void) | null>(null);
   const selectedFigureRef = useRef<HTMLElement | null>(null);
   const historyRef = useRef(new EditorHistory());
-  const pausedHistoryRef = useRef(false);
+  const pendingFormatsRef = useRef<PendingFormats | null>(null);
 
   const [toolbar, setToolbar] = useState<ToolbarState>(EmptyToolbarState);
 
@@ -225,29 +242,130 @@ export default function EditTextView(props: WindowProps) {
     selection?.addRange(range);
   }
 
+  function pendingFormatsAt(range: Range): PendingFormats | null {
+    const pending = pendingFormatsRef.current;
+    if (!pending) { return null; }
+
+    const isSamePosition = range.collapsed && range.startContainer === pending.node && range.startOffset === pending.offset;
+    if (isSamePosition) { return pending; }
+
+    pendingFormatsRef.current = null;
+    return null;
+  }
+
+  function formatState(editor: HTMLElement, range: Range, tag: InlineTag): boolean {
+    const pending = pendingFormatsAt(range)?.formats.get(tag);
+    return pending ?? isRangeFormatted(editor, range, tag);
+  }
+
   function updateToolbar(): void {
-    if (!editorRange()) { return; }
+    const editor = editorRef.current;
+    const range = editorRange();
+    if (!editor || !range) { return; }
+
+    const block = blockTypeAt(editor, range);
 
     setToolbar({
-      block: document.queryCommandValue('formatBlock').toLowerCase(),
-      bold: document.queryCommandState('bold'),
-      italic: document.queryCommandState('italic'),
-      underline: document.queryCommandState('underline'),
-      unorderedList: document.queryCommandState('insertUnorderedList'),
-      orderedList: document.queryCommandState('insertOrderedList'),
+      block,
+      bold: formatState(editor, range, 'b'),
+      italic: formatState(editor, range, 'i'),
+      underline: formatState(editor, range, 'u'),
+      unorderedList: block === 'ul',
+      orderedList: block === 'ol',
     });
   }
 
-  function execute(command: string, value?: string): void {
-    if (BlockCommands.includes(command) && captionAtSelection()) { return; }
+  function applyRangeChange(change: (editor: HTMLElement, range: Range) => Range): void {
+    const editor = editorRef.current;
+    const range = editorRange();
+    if (!editor || !range) { return; }
 
-    restoreRange(editorRange());
-    document.execCommand(command, false, value);
+    selectFigure(null);
+    restoreRange(change(editor, range));
+    recordHistory();
     updateToolbar();
   }
 
-  function formatBlock(block: BlockFormat): void {
-    execute('formatBlock', `<${block}>`);
+  function formatBlock(tag: BlockTag): void {
+    if (captionAtSelection()) { return; }
+    applyRangeChange((editor, range) => setBlockType(editor, range, tag));
+  }
+
+  function formatList(tag: ListTag): void {
+    if (captionAtSelection()) { return; }
+    applyRangeChange((editor, range) => toggleList(editor, range, tag));
+  }
+
+  function toggleFormat(tag: Exclude<InlineTag, 'a'>): void {
+    const editor = editorRef.current;
+    const range = editorRange();
+    if (!editor || !range) { return; }
+
+    if (!range.collapsed) {
+      applyRangeChange((editor, range) => toggleInline(editor, range, tag));
+      return;
+    }
+
+    const formats = pendingFormatsAt(range)?.formats ?? new Map<InlineTag, boolean>();
+    formats.set(tag, !formatState(editor, range, tag));
+
+    pendingFormatsRef.current = { formats, node: range.startContainer, offset: range.startOffset };
+    updateToolbar();
+  }
+
+  function typeWithPendingFormats(text: string): boolean {
+    const editor = editorRef.current;
+    const range = editorRange();
+    const pending = range ? pendingFormatsAt(range) : null;
+    if (!editor || !range || !pending) { return false; }
+
+    pendingFormatsRef.current = null;
+
+    const node = insertText(editor, range, text.replace(/^ | $/g, '\u00A0'));
+    let selection = document.createRange();
+    selection.selectNodeContents(node);
+
+    for (const [tag, enabled] of pending.formats) {
+      selection = enabled ? applyInline(editor, selection, tag) : removeInline(editor, selection, tag);
+    }
+
+    selection.collapse(false);
+    restoreRange(selection);
+    recordHistory('insert');
+    updateToolbar();
+
+    return true;
+  }
+
+  function insertPlainText(text: string): void {
+    const editor = editorRef.current;
+    const range = editorRange();
+    if (!editor || !range) { return; }
+
+    const node = insertText(editor, range, text);
+    const caret = document.createRange();
+    caret.setStart(node, node.length);
+    caret.collapse(true);
+
+    restoreRange(caret);
+    recordHistory();
+  }
+
+  function deleteSelection(): void {
+    const editor = editorRef.current;
+    const range = editorRange();
+    if (!editor || !range || range.collapsed) { return; }
+
+    const caret = deleteRange(editor, range);
+
+    if (!editor.firstElementChild) {
+      const paragraph = emptyParagraph();
+      editor.appendChild(paragraph);
+      placeCaretAtStart(paragraph);
+      return;
+    }
+
+    restoreRange(caret);
   }
 
   function updateWindowTitle(): void {
@@ -298,12 +416,7 @@ export default function EditTextView(props: WindowProps) {
 
   function topLevelBlock(node: Node | null): Element | null {
     const editor = editorRef.current;
-    if (!editor || !node || !editor.contains(node) || node === editor) { return null; }
-
-    let current: Node = node;
-    while (current.parentNode && current.parentNode !== editor) { current = current.parentNode; }
-
-    return current instanceof Element ? current : null;
+    return editor ? topLevelBlockOf(editor, node) : null;
   }
 
   function insertAtEditorLevel(range: Range | null, nodes: Node[]): boolean {
@@ -472,7 +585,10 @@ export default function EditTextView(props: WindowProps) {
 
   function onInput(evt: FormEvent<HTMLDivElement>): void {
     const input = evt.nativeEvent as InputEvent;
-    if (input.isComposing || pausedHistoryRef.current) { return; }
+    if (input.isComposing) { return; }
+
+    const editor = editorRef.current;
+    if (editor && input.inputType === 'insertParagraph') { replaceTopLevelDivs(editor); }
 
     recordHistory(historyGroup(input.inputType));
   }
@@ -616,7 +732,7 @@ export default function EditTextView(props: WindowProps) {
         const url = href.trim();
 
         if (url.length === 0) {
-          execute('unlink');
+          applyRangeChange((editor, range) => removeInline(editor, range, 'a'));
           return;
         }
 
@@ -625,7 +741,7 @@ export default function EditTextView(props: WindowProps) {
           return;
         }
 
-        execute('createLink', url);
+        applyRangeChange((editor, range) => setLink(editor, range, url));
       }).catch(() => { restoreRange(range); });
   }
 
@@ -774,10 +890,7 @@ export default function EditTextView(props: WindowProps) {
     const container = parsePastedContent(html);
     if (isBlank(container)) { return false; }
 
-    pausedHistoryRef.current = true;
-
-    const selection = editorRange();
-    if (selection && !selection.collapsed) { document.execCommand('delete'); }
+    deleteSelection();
 
     const range = editorRange();
     const marker = document.createElement('span');
@@ -788,7 +901,6 @@ export default function EditTextView(props: WindowProps) {
 
     placeCaretAfterPaste(marker, lastBlock);
 
-    pausedHistoryRef.current = false;
     recordHistory();
     updateToolbar();
 
@@ -818,10 +930,7 @@ export default function EditTextView(props: WindowProps) {
   function onCut(evt: ClipboardEvent<HTMLDivElement>): void {
     if (!writeSelectionToClipboard(evt)) { return; }
 
-    pausedHistoryRef.current = true;
-    document.execCommand('delete');
-    pausedHistoryRef.current = false;
-
+    deleteSelection();
     recordHistory();
   }
 
@@ -832,9 +941,14 @@ export default function EditTextView(props: WindowProps) {
     const html = editTextClipboardContent(evt.clipboardData.getData('text/html'));
     const text = evt.clipboardData.getData('text/plain');
 
-    if (html && !captionAtSelection() && pasteRichContent(html)) { return; }
+    if (captionAtSelection()) {
+      insertPlainText(text.replace(/\s*\r?\n\s*/g, ' '));
+      return;
+    }
 
-    document.execCommand('insertText', false, text);
+    if (pasteRichContent(html ?? plainTextToHtml(text))) { return; }
+
+    insertPlainText(text);
   }
 
   function onNativeDrag(evt: DragEvent<HTMLDivElement>): void {
@@ -842,17 +956,27 @@ export default function EditTextView(props: WindowProps) {
   }
 
   useEffect(() => {
-    document.execCommand('defaultParagraphSeparator', false, 'p');
-
     const result = args ? fs.getDocument(args) : null;
     loadDocument(result?.ok ? result.value : null);
 
     const editor = editorRef.current;
     const dropListener = onFileDrop as EventListener;
 
+    const formatShortcuts: Record<string, Exclude<InlineTag, 'a'>> = { formatBold: 'b', formatItalic: 'i', formatUnderline: 'u' };
+
     function onBeforeInput(evt: InputEvent): void {
-      if (evt.inputType === 'historyUndo') { evt.preventDefault(); undo(); }
-      if (evt.inputType === 'historyRedo') { evt.preventDefault(); redo(); }
+      const type = evt.inputType;
+
+      if (type === 'historyUndo') { evt.preventDefault(); undo(); return; }
+      if (type === 'historyRedo') { evt.preventDefault(); redo(); return; }
+
+      if (type.startsWith('format')) {
+        evt.preventDefault();
+        if (formatShortcuts[type]) { toggleFormat(formatShortcuts[type]); }
+        return;
+      }
+
+      if (type === 'insertText' && evt.data && typeWithPendingFormats(evt.data)) { evt.preventDefault(); }
     }
 
     editor?.addEventListener(FileSystemItemDragDrop, dropListener);
@@ -881,14 +1005,14 @@ export default function EditTextView(props: WindowProps) {
 
         <span className={styles.separator} />
 
-        <ToolbarButton label="B" title={t('edit_text.bold')} active={toolbar.bold} className={styles.bold} onPress={() => execute('bold')} />
-        <ToolbarButton label="I" title={t('edit_text.italic')} active={toolbar.italic} className={styles.italic} onPress={() => execute('italic')} />
-        <ToolbarButton label="U" title={t('edit_text.underline')} active={toolbar.underline} className={styles.underline} onPress={() => execute('underline')} />
+        <ToolbarButton label="B" title={t('edit_text.bold')} active={toolbar.bold} className={styles.bold} onPress={() => toggleFormat('b')} />
+        <ToolbarButton label="I" title={t('edit_text.italic')} active={toolbar.italic} className={styles.italic} onPress={() => toggleFormat('i')} />
+        <ToolbarButton label="U" title={t('edit_text.underline')} active={toolbar.underline} className={styles.underline} onPress={() => toggleFormat('u')} />
 
         <span className={styles.separator} />
 
-        <ToolbarButton label="•" title={t('edit_text.bullet_list')} active={toolbar.unorderedList} onPress={() => execute('insertUnorderedList')} />
-        <ToolbarButton label="1." title={t('edit_text.numbered_list')} active={toolbar.orderedList} onPress={() => execute('insertOrderedList')} />
+        <ToolbarButton label="•" title={t('edit_text.bullet_list')} active={toolbar.unorderedList} onPress={() => formatList('ul')} />
+        <ToolbarButton label="1." title={t('edit_text.numbered_list')} active={toolbar.orderedList} onPress={() => formatList('ol')} />
 
         <span className={styles.separator} />
 

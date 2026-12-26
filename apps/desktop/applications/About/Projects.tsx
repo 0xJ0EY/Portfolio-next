@@ -56,12 +56,13 @@ export function ProjectPage(props: { project: Project, params: SubViewParams }) 
     <div data-subpage className={styles['subpage']}>
       { SubViewNavigation(params) }
       <div data-subpage-content className={styles['subpage-content']}>
-        <h1>{project.title}</h1>
+        <div className={styles['project-header']}>
+          <h1>{project.title}</h1>
+          { documentNode && <button onClick={openDocument} className={styles['button-link']}>{t('about.open_in_edit_text')}</button> }
+        </div>
         <button onClick={() => params.changeParent('projects')} className={styles['button-link']}>{backToProjects}</button>
 
         { documentContent }
-
-        { documentNode && <button onClick={openDocument} className={styles['button-link']}>{t('about.open_in_edit_text')}</button> }
 
         <h3>Contact</h3>
         { content.contact }

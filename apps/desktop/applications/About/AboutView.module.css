@@ -198,3 +198,14 @@
   text-align: center;
   display: block;
 }
+
+.project-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.project-header button {
+  flex-shrink: 0;
+}
