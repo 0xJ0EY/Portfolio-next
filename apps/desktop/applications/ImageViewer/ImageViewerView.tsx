@@ -1,4 +1,4 @@
-import { FileSystemImage } from "@/apis/FileSystem/FileSystem";
+import { DocumentMedia, isDocumentMedia } from "@/apis/FileSystem/Document";
 import { constructPath } from "@/apis/FileSystem/util";
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import Image from 'next/image'
@@ -18,14 +18,14 @@ function ErrorMessage(message: string) {
 
 export default function ImageViewerView(props: WindowProps) {
   const { application, args, windowContext } = props;
-  const [image, setImage] = useState<FileSystemImage>();
+  const [image, setImage] = useState<DocumentMedia>();
 
   const { t } = useTranslation('common');
 
   const fs = application.apis.fileSystem;
   const path = args;
 
-  function updateWindowTitle(image: FileSystemImage) {
+  function updateWindowTitle(image: DocumentMedia) {
     const window = application.compositor.getById(windowContext.id);
     if (!window) { return; }
 
@@ -37,8 +37,8 @@ export default function ImageViewerView(props: WindowProps) {
   }
 
   useEffect(() => {
-    const imageNode = fs.getImage(path);
-    if (!imageNode.ok) { return; }
+    const imageNode = fs.getNode(path);
+    if (!imageNode.ok || !isDocumentMedia(imageNode.value)) { return; }
     const image = imageNode.value;
     
     const unsubscribe = fs.subscribe(image, (evt) => {
@@ -58,7 +58,18 @@ export default function ImageViewerView(props: WindowProps) {
     <div className={styles.container}>
       <div className="content">
         <div className={styles.image}>
-          <Image
+          {image.kind === 'video' ? (
+            <video
+              className={styles.video}
+              src={image.source}
+              title={image.description}
+              autoPlay
+              muted
+              loop
+              controls
+              playsInline
+            />
+          ) : <Image
             draggable={false}
             src={image.source}
             fill
@@ -68,7 +79,7 @@ export default function ImageViewerView(props: WindowProps) {
             }}
             sizes="400px, 800px, 1024px"
             alt={image.description}
-          />
+          />}
         </div>
       </div>
     </div>

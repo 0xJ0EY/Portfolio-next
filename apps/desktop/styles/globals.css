@@ -172,3 +172,66 @@ h6 {
   background-repeat: no-repeat;
   background-image: url('/icons/icon-spritesheet.png');
 }
+
+div.document-content figure {
+  margin: 0.75rem 0;
+}
+
+div.document-content img,
+div.document-content video {
+  display: block;
+  margin: 0 auto;
+  max-width: 100%;
+}
+
+div.document-content figcaption {
+  margin-top: 0.35rem;
+  min-height: 1.2em;
+  text-align: center;
+  font-size: 0.85em;
+  color: #333;
+}
+
+div.document-content figcaption[contenteditable="true"] {
+  outline: none;
+  cursor: text;
+}
+
+div.document-content figcaption:empty::before {
+  content: attr(data-placeholder);
+  color: #999;
+  font-style: italic;
+  cursor: text;
+}
+
+div.document-content img {
+  max-height: 400px;
+  object-fit: contain;
+}
+
+div.document-content video {
+  width: 100%;
+}
+
+div.document-content [data-missing] {
+  min-width: 8rem;
+  min-height: 2rem;
+  padding: 0.5rem;
+  border: 1px dashed grey;
+  color: grey;
+  font-size: 0.8rem;
+}
+
+div.document-content ul,
+div.document-content ol {
+  margin: 0.5rem 0;
+  padding-left: 1.5rem;
+}
+
+div.document-content ul {
+  list-style: disc;
+}
+
+div.document-content ol {
+  list-style: decimal;
+}

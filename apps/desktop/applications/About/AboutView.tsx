@@ -1,10 +1,12 @@
 import { WindowProps } from '@/components/WindowManagement/WindowCompositor';
-import { JSX, useEffect, useRef, useState } from 'react';
+import { Fragment, JSX, useEffect, useRef, useState } from 'react';
 import styles from './AboutView.module.css';
 import { BaseApplicationManager } from '../ApplicationManager';
 import { useTranslation } from 'react-i18next';
 import { TFunction } from 'i18next';
-import { ProjectAdventOfCode, ProjectAlbert, ProjectJScript, ProjectPCParts, ProjectPaintboy, ProjectPortfolio2021, ProjectPortfolio2024, ProjectRedisClone, ProjectTBot, ProjectYoui } from './Projects';
+import { ProjectPage } from './Projects';
+import { Projects, findProject } from '@/apis/FileSystem/Projects';
+import { FileSystem } from '@/apis/FileSystem/FileSystem';
 import { ScreenResolution } from '@/apis/Screen/ScreenService';
 
 type SubView = (
@@ -12,16 +14,7 @@ type SubView = (
   'about' |
   'experience' |
   'projects' |
-  'project-redis' |
-  'project-portfolio-2024' |
-  'project-j-script' |
-  'project-advent-of-code' |
-  'project-portfolio-2021' |
-  'project-t-bot' |
-  'project-youi' |
-  'project-pcparts' |
-  'project-albert' |
-  'project-paintboy' |
+  `project-${string}` |
   'contact'
 );
 
@@ -30,7 +23,8 @@ export type SubViewParams = {
   manager: BaseApplicationManager,
   changeParent: (view: SubView) => void,
   translate: TFunction,
-  language: string
+  language: string,
+  fileSystem: FileSystem
 }
 
 function Contact(props: { manager: BaseApplicationManager, language: string }) {
@@ -386,45 +380,24 @@ function ProjectsSubView(params: SubViewParams) {
     </>);
   }
 
+  const years = Array.from(new Set(Projects.map(project => project.year))).sort((a, b) => b - a);
+
   return (<>
     <div data-subpage className={styles['subpage']}>
       { SubViewNavigation(params) }
       <div data-subpage-content className={styles['subpage-content']}>
         <h1 className={styles['page-h1']}>{t("about.navigation.projects")}</h1>
 
-        <h2>2024</h2>
-        <ul>
-          <li>{ProjectButton('Redis clone', 'project-redis', '/icons/project-redis.png')}</li>
-          <li>{ProjectButton('Portfolio 2024', 'project-portfolio-2024', '/icons/project-portfolio-2024.png')}</li>
-        </ul>
-
-        <h2>2022</h2>
-        <ul>
-          <li>{ProjectButton('J-Script', 'project-j-script', '/icons/project-j-script.png')}</li>
-          <li>{ProjectButton('Advent of Code', 'project-advent-of-code', '/icons/project-advent-of-code.png')}</li>
-        </ul>
-
-        <h2>2021</h2>
-        <ul>
-          <li>{ProjectButton('Portfolio 2021', 'project-portfolio-2021', '/icons/project-portfolio-2021.png')}</li>
-        </ul>
-
-        <h2>2020</h2>
-        <ul>
-          <li>{ProjectButton('T-Bot', 'project-t-bot', '/icons/project-t-bot.png')}</li>
-        </ul>
-
-        <h2>2019</h2>
-        <ul>
-          <li>{ProjectButton('Youi', 'project-youi', '/icons/project-youi.png')}</li>
-          <li>{ProjectButton('PCParts', 'project-pcparts', '/icons/project-pcparts.png')}</li>
-          <li>{ProjectButton('Albert', 'project-albert', '/icons/project-albert.png')}</li>
-        </ul>
-
-        <h2>2016</h2>
-        <ul>
-          <li>{ProjectButton('Paintboy', 'project-paintboy', '/icons/project-paintboy.png')}</li>
-        </ul>
+        {years.map(year => (
+          <Fragment key={year}>
+            <h2>{year}</h2>
+            <ul>
+              {Projects.filter(project => project.year === year).map(project => (
+                <li key={project.id}>{ProjectButton(project.title, `project-${project.id}`, project.thumbnail)}</li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
       </div>
     </div>
   </>);
@@ -436,17 +409,10 @@ function RenderSubView(view: SubView, params: SubViewParams): JSX.Element {
     case 'about': return AboutSubView(params);
     case 'experience': return ExperienceSubView(params);
     case 'projects': return ProjectsSubView(params);
-    case 'project-redis': return ProjectRedisClone(params);
-    case 'project-portfolio-2024': return ProjectPortfolio2024(params);
-    case 'project-j-script': return ProjectJScript(params);
-    case 'project-advent-of-code': return ProjectAdventOfCode(params);
-    case 'project-portfolio-2021': return ProjectPortfolio2021(params);
-    case 'project-t-bot': return ProjectTBot(params);
-    case 'project-youi': return ProjectYoui(params);
-    case 'project-pcparts': return ProjectPCParts(params);
-    case 'project-albert': return ProjectAlbert(params);
-    case 'project-paintboy': return ProjectPaintboy(params);
   }
+
+  const project = view.startsWith('project-') ? findProject(view.slice('project-'.length)) : null;
+  if (project) { return <ProjectPage key={project.id} project={project} params={params} />; }
   
   return <></>;
 }
@@ -517,7 +483,8 @@ export default function AboutApplicationView(props: WindowProps) {
               manager: application.manager,
               changeParent,
               translate: t,
-              language: i18n.language
+              language: i18n.language,
+              fileSystem: apis.fileSystem
             }
           ) }
         </div>

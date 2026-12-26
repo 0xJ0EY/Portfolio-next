@@ -34,6 +34,8 @@ import { helpConfig } from "@/programs/Help/Help";
 import { uwuConfig } from "@/programs/Uwufier/Uwufier";
 import { neofetchConfig } from "@/programs/Neofetch/Neofetch";
 import { calculatorConfig } from "@/applications/Calculator/Calculator";
+import { editTextConfig } from "@/applications/EditText/EditText";
+import { addProjectsToFileSystem } from "./Projects";
 
 export type DirectorySettings = {
   alwaysOpenAsIconView: boolean,
@@ -58,6 +60,8 @@ export type FileSystemNode = (
   FileSystemDirectory |
   FileSystemImage |
   FileSystemTextFile |
+  FileSystemDocument |
+  FileSystemVideo |
   FileSystemApplication |
   FileSystemHyperLink |
   FileSystemProgram
@@ -103,6 +107,28 @@ export type FileSystemTextFile = {
   content: string,
   editable: boolean
 };
+
+export type FileSystemDocument = {
+  id: number,
+  parent: FileSystemDirectory
+  kind: 'document',
+  filenameExtension: '.doc',
+  name: string,
+  content: string,
+  editable: boolean
+};
+
+export type FileSystemVideoExtension = '.mp4';
+export type FileSystemVideo = {
+  id: number,
+  parent: FileSystemDirectory
+  kind: 'video',
+  filenameExtension: FileSystemVideoExtension,
+  name: string,
+  source: string,
+  description: string,
+  editable: boolean
+}
 
 export type FileSystemImageExtension = '.png' | '.jpg' | '.gif';
 export type FileSystemImage = {
@@ -236,6 +262,31 @@ function createTextFile(id: number, parent: FileSystemDirectory, name: string, c
   }
 }
 
+function createDocument(id: number, parent: FileSystemDirectory, name: string, content: string, editable: boolean): FileSystemDocument {
+  return {
+    id,
+    parent,
+    kind: 'document',
+    name,
+    filenameExtension: '.doc',
+    content,
+    editable,
+  }
+}
+
+function createVideo(id: number, parent: FileSystemDirectory, name: string, filenameExtension: FileSystemVideoExtension, source: string, description: string, editable: boolean): FileSystemVideo {
+  return {
+    id,
+    parent,
+    kind: 'video',
+    name,
+    filenameExtension,
+    source,
+    description,
+    editable
+  }
+}
+
 function createImage(id: number, parent: FileSystemDirectory, name: string, filenameExtension: FileSystemImageExtension, source: string, description: string, editable: boolean): FileSystemImage {
   return {
     id,
@@ -272,6 +323,8 @@ export function getIconFromNode(node: FileSystemNode): ApplicationIcon {
     }
     case "hyperlink": return { src: '/icons/folder-icon.png', alt: 'Hyperlink icon' };
     case "textfile": return { src: '/icons/file-icon.png', alt: 'File icon' }
+    case "document": return { src: '/icons/file-icon.png', alt: 'Document icon' }
+    case "video": return { src: '/icons/file-icon.png', alt: 'Video icon' }
     case "image": return { src: '/icons/file-icon.png', alt: 'Image icon' }
     case "program":  return { src: '/icons/file-icon.png', alt: 'Program icon' }
   }
@@ -296,6 +349,7 @@ export function createBaseFileSystem(): FileSystem {
   fileSystem.addApplication(notesConfig);
   fileSystem.addApplication(terminalConfig);
   fileSystem.addApplication(calculatorConfig);
+  fileSystem.addApplication(editTextConfig);
   const algoViz = fileSystem.addApplication(algorithmVisualizerConfig);
   const doom = fileSystem.addApplication(doomConfig);
   fileSystem.addApplication(imageViewerConfig);
@@ -312,6 +366,8 @@ export function createBaseFileSystem(): FileSystem {
   const documents = fileSystem.addDirectory(joey, 'Documents', false, true, documentsFolderIcon);
   const trashCanIcon = { src: '/icons/trash-icon.png', alt: 'Trash can icon' };
   const trash = fileSystem.addDirectory(joey, 'Trash', false, true, trashCanIcon);
+
+  addProjectsToFileSystem(fileSystem, joey);
 
   fileSystem.addHyperLink(desktop, applications, 'Applications', applicationFolderIcon, true);
 
@@ -789,6 +845,18 @@ export class FileSystem {
     return Ok(node.value);
   }
 
+  public getDocument(path: string): Result<FileSystemDocument, Error> {
+    const node = this.getNode(path);
+
+    if (!node.ok) { return node; }
+
+    if (node.value.kind !== 'document') {
+      return Err(Error("Node is not a document"))
+    }
+
+    return Ok(node.value);
+  }
+
   public addApplication(config: ApplicationConfig): Result<FileSystemApplication, Error> {
     const parent = this.lookupTable[config.path];
     if (parent.kind !== 'directory') { return Err(Error("Parent is not a directory")); }
@@ -850,6 +918,30 @@ export class FileSystem {
     this.propagateNodeEvent(parent, { kind: 'update' });
 
     return image;
+  }
+
+  public addDocument(parent: FileSystemDirectory, name: string, content: string, editable: boolean): FileSystemDocument {
+    const document = createDocument(++this.id, parent, name, content, editable);
+
+    this.addNodeToDirectory(parent, document);
+
+    this.lookupTable[constructPath(document)] = document;
+
+    this.propagateNodeEvent(parent, { kind: 'update' });
+
+    return document;
+  }
+
+  public addVideo(parent: FileSystemDirectory, name: string, extension: FileSystemVideoExtension, source: string, description: string, editable: boolean): FileSystemVideo {
+    const video = createVideo(++this.id, parent, name, extension, source, description, editable);
+
+    this.addNodeToDirectory(parent, video);
+
+    this.lookupTable[constructPath(video)] = video;
+
+    this.propagateNodeEvent(parent, { kind: 'update' });
+
+    return video;
   }
 
   public addHyperLink(parent: FileSystemDirectory, target: FileSystemNode, name: string, icon: ApplicationIcon, editable: boolean) {

@@ -225,12 +225,18 @@ export class ApplicationManager implements BaseApplicationManager {
     return this.open(`/Applications/Image.app ${path}`);
   }
 
+  private openDocument(path: string): Result<number, Error> {
+    return this.open(`/Applications/EditText.app ${path}`);
+  }
+
   private openFileSystemNode(node: FileSystemNode, path: string, args: string): Result<number, Error> {
     switch (node.kind) {
       case 'application': return this.openApplication(node, path, args);
       case 'directory': return this.openDirectory(path);
       case 'textfile': return this.openTextFile(path);
-      case 'image': return this.openImage(path);
+      case 'image':
+      case 'video': return this.openImage(path);
+      case 'document': return this.openDocument(path);
       case 'hyperlink': {
 
         // Hyperlink content is only editable by me, so we don't have to be very rigorous with the safety checks

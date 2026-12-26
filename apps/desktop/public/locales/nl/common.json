@@ -81,7 +81,9 @@
       "title": "Opzoek naar mijn CV?",
       "instruction": "Klik hier om hem te downloaden!",
       "download_link": "/cv/Joey_de_Ruiter_resume.pdf"
-    }
+    },
+    "project_document_missing": "Het document van dit project kon niet worden gevonden op {{path}}",
+    "open_in_edit_text": "Openen in EditText"
   },
   "date": {
     "weekdays": {
@@ -130,5 +132,25 @@
       "10": "nov",
       "11": "dec"
     }
+  },
+  "edit_text": {
+    "save": "Opslaan",
+    "paragraph": "Alinea",
+    "heading": "Kop {{level}}",
+    "bold": "Vet",
+    "italic": "Cursief",
+    "underline": "Onderstrepen",
+    "bullet_list": "Opsomming",
+    "numbered_list": "Genummerde lijst",
+    "link": "Link",
+    "insert_file": "Bestand invoegen",
+    "create_file_instructions": "Voer de naam van het nieuwe document in",
+    "create_file_duplicated_name": "Deze naam is al in gebruik. Kies een andere naam",
+    "select_text_for_link": "Selecteer eerst de tekst die je een link wilt maken",
+    "link_instructions": "Voer het adres van de link in (laat leeg om de link te verwijderen)",
+    "invalid_link": "Alleen links die beginnen met http://, https:// of mailto: zijn toegestaan",
+    "insert_file_instructions": "Voer het pad in van de afbeelding of video om in te voegen",
+    "invalid_file": "Alleen afbeeldingen en video's uit het bestandssysteem kunnen worden ingevoegd",
+    "caption_placeholder": "Voeg een bijschrift toe"
   }
 }

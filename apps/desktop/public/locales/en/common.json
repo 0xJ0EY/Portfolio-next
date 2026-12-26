@@ -83,7 +83,9 @@
       "title": "Looking for my resume?",
       "instruction": "Click here to download it!",
       "download_link": "/cv/Joey_de_Ruiter_resume.pdf"
-    }
+    },
+    "project_document_missing": "The document of this project could not be found at {{path}}",
+    "open_in_edit_text": "Open in EditText"
   },
   "date": {
     "weekdays": {
@@ -132,5 +134,25 @@
       "10": "nov",
       "11": "dec"
     }
+  },
+  "edit_text": {
+    "save": "Save",
+    "paragraph": "Paragraph",
+    "heading": "Heading {{level}}",
+    "bold": "Bold",
+    "italic": "Italic",
+    "underline": "Underline",
+    "bullet_list": "Bulleted list",
+    "numbered_list": "Numbered list",
+    "link": "Link",
+    "insert_file": "Insert file",
+    "create_file_instructions": "Enter the name of the new document",
+    "create_file_duplicated_name": "The given name is already taken. Please choose a different name",
+    "select_text_for_link": "Select the text you want to turn into a link first",
+    "link_instructions": "Enter the address of the link (leave empty to remove the link)",
+    "invalid_link": "Only links starting with http://, https:// or mailto: are allowed",
+    "insert_file_instructions": "Enter the path of the image or video to insert",
+    "invalid_file": "Only images and videos from the file system can be inserted",
+    "caption_placeholder": "Add a caption"
   }
 }
