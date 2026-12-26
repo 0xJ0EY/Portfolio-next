@@ -38,7 +38,7 @@ const createCamera = (fov: number, aspectRatio: number): PerspectiveCamera => {
 
 function createRenderers(width: number, height: number): [WebGLRenderer, CSS3DRenderer] {
   const powerPreference = isFirefox() ? 'default' : 'high-performance' // TODO: Check if Firefox fixed the bug and this can be removed
-  const webglRenderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference });
+  const webglRenderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference });
 
   webglRenderer.shadowMap.enabled = true;
   webglRenderer.shadowMap.type = VSMShadowMap;
