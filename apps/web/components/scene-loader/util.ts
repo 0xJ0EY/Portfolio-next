@@ -24,7 +24,9 @@ export function isTouchFirstDevice(): boolean {
 }
 
 export function getRenderPixelRatio(): number {
-  if (!isTouchFirstDevice()) { return window.devicePixelRatio; }
+  // The only known devices non-touch devices with a pixel-ratio > 1 are retina macs, so keep them at 1. As it looks perfectly fine on those displays
+  // without having to stress the GPU
+  if (!isTouchFirstDevice()) { return 1; }
 
   return Math.min(window.devicePixelRatio, MAX_TOUCH_DEVICE_PIXEL_RATIO);
 }
