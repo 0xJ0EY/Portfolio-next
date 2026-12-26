@@ -1,12 +1,14 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
-import { ClipboardEvent, DragEvent, KeyboardEvent, MouseEvent, useEffect, useRef, useState } from "react";
+import { ClipboardEvent, DragEvent, FormEvent, KeyboardEvent, MouseEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styles from './EditTextView.module.css';
 import { FileSystemDocument, getAbsolutePath } from "@/apis/FileSystem/FileSystem";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
-import { DocumentExtension, DocumentMedia, createMediaFigure, isDocumentMedia, isSafeLink, renderDocument, resolveDocumentMedia, sanitizeDocument } from "@/apis/FileSystem/Document";
+import { DocumentExtension, DocumentMedia, createMediaFigure, documentToPlainText, isDocumentMedia, isSafeLink, prepareFigureForEditing, renderDocument, resolveDocumentMedia, sanitizeDocument } from "@/apis/FileSystem/Document";
 import { FileSystemItemDragDrop, FileSystemItemDragEvent } from "@/apis/DragAndDrop/DragAndDrop";
 import { HomeDirectory } from "@/applications/Terminal/Shell";
+import { EditorHistory, EditorSnapshot, captureSnapshot, restoreSelection } from "./History";
+import { isMacPlatform } from "@/components/util";
 
 type BlockFormat = 'p' | 'h1' | 'h2' | 'h3';
 
@@ -37,6 +39,71 @@ const SelectedFigureAttribute = 'data-selected';
 function isBlank(node: Node): boolean {
   if (node instanceof Element && node.querySelector('img, video')) { return false; }
   return (node.textContent ?? '').trim().length === 0;
+}
+
+const InlineTagNames = ['b', 'i', 'u', 'a', 'br'];
+const ClipboardMarkerAttribute = 'data-edittext-clipboard';
+
+function editTextClipboardContent(html: string): string | null {
+  const marker = new DOMParser().parseFromString(html, 'text/html').querySelector(`[${ClipboardMarkerAttribute}]`);
+  return marker ? marker.innerHTML : null;
+}
+
+function isInlineNode(node: Node): boolean {
+  if (node.nodeType === Node.TEXT_NODE) { return true; }
+  return node instanceof Element && InlineTagNames.includes(node.tagName.toLowerCase());
+}
+
+function hoistMediaIntoFigures(container: HTMLElement, captionPlaceholder: string): void {
+  for (const media of Array.from(container.querySelectorAll('img, video'))) {
+    if (media.closest('figure')) { continue; }
+
+    let ancestor: Node = media;
+    while (ancestor.parentNode && ancestor.parentNode !== container) { ancestor = ancestor.parentNode; }
+
+    const figure = document.createElement('figure');
+    figure.appendChild(media);
+    prepareFigureForEditing(figure, captionPlaceholder);
+
+    if (ancestor === media) {
+      container.appendChild(figure);
+      continue;
+    }
+
+    (ancestor as ChildNode).after(figure);
+    if (isBlank(ancestor)) { ancestor.parentNode?.removeChild(ancestor); }
+  }
+}
+
+function wrapInlineRuns(container: HTMLElement): Element[] {
+  const blocks: Element[] = [];
+  let run: HTMLElement | null = null;
+
+  for (const node of Array.from(container.childNodes)) {
+    if (!isInlineNode(node)) {
+      run = null;
+      if (node instanceof Element) { blocks.push(node); }
+      continue;
+    }
+
+    if (!run) {
+      if (node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length === 0) { continue; }
+
+      run = document.createElement('p');
+      blocks.push(run);
+    }
+
+    run.appendChild(node);
+  }
+
+  return blocks.filter(block => block.tagName.toLowerCase() !== 'p' || !isBlank(block));
+}
+
+function historyGroup(inputType: string): string | null {
+  if (inputType === 'insertText') { return 'insert'; }
+  if (inputType === 'deleteContentBackward' || inputType === 'deleteContentForward') { return 'delete'; }
+
+  return null;
 }
 
 function emptyParagraph(): HTMLElement {
@@ -110,6 +177,8 @@ export default function EditTextView(props: WindowProps) {
   const documentRef = useRef<FileSystemDocument | null>(null);
   const unsubscribeRef = useRef<(() => void) | null>(null);
   const selectedFigureRef = useRef<HTMLElement | null>(null);
+  const historyRef = useRef(new EditorHistory());
+  const pausedHistoryRef = useRef(false);
 
   const [toolbar, setToolbar] = useState<ToolbarState>(EmptyToolbarState);
 
@@ -210,6 +279,7 @@ export default function EditTextView(props: WindowProps) {
 
     const content = node ? renderDocument(node.content, fs, 'edit', { captionPlaceholder: t('edit_text.caption_placeholder') }) : '';
     editor.innerHTML = content.trim().length > 0 ? content : EmptyDocument;
+    historyRef.current.reset(captureSnapshot(editor));
 
     trackDocument(node);
   }
@@ -236,12 +306,56 @@ export default function EditTextView(props: WindowProps) {
     return current instanceof Element ? current : null;
   }
 
+  function insertAtEditorLevel(range: Range | null, nodes: Node[]): boolean {
+    const editor = editorRef.current;
+    if (!editor || !range || range.startContainer !== editor) { return false; }
+
+    const reference = editor.childNodes[range.startOffset] ?? null;
+    for (const node of nodes) { editor.insertBefore(node, reference); }
+
+    return true;
+  }
+
   function placeCaretAtStart(element: Element): void {
     const range = document.createRange();
     range.selectNodeContents(element);
     range.collapse(true);
 
     restoreRange(range);
+  }
+
+  function placeFigures(figures: HTMLElement[], range: Range | null): void {
+    const editor = editorRef.current;
+    if (!editor || insertAtEditorLevel(range, figures)) { return; }
+
+    const block = topLevelBlock(range?.startContainer ?? null);
+
+    if (!range || !block) {
+      editor.append(...figures);
+      return;
+    }
+
+    if (!SplittableBlocks.includes(block.tagName.toLowerCase())) {
+      block.after(...figures);
+      return;
+    }
+
+    if (!range.collapsed) { range.deleteContents(); }
+
+    const tail = document.createRange();
+    tail.setStart(range.startContainer, range.startOffset);
+    tail.setEnd(block, block.childNodes.length);
+
+    const rest = document.createElement(block.tagName.toLowerCase());
+    rest.appendChild(tail.extractContents());
+
+    const leadingText = rest.firstChild;
+    if (leadingText?.nodeType === Node.TEXT_NODE) { leadingText.textContent = (leadingText.textContent ?? '').replace(/^\s+/, ''); }
+
+    block.after(...figures);
+
+    if (!isBlank(rest)) { figures[figures.length - 1].after(rest); }
+    if (isBlank(block)) { block.remove(); }
   }
 
   function insertMedia(media: DocumentMedia[], range: Range | null): void {
@@ -252,35 +366,14 @@ export default function EditTextView(props: WindowProps) {
     const lastFigure = figures[figures.length - 1];
     if (!lastFigure) { return; }
 
-    const block = topLevelBlock(range?.startContainer ?? null);
-
-    if (!range || !block) {
-      editor.append(...figures);
-    } else if (SplittableBlocks.includes(block.tagName.toLowerCase())) {
-      if (!range.collapsed) { range.deleteContents(); }
-
-      const tail = document.createRange();
-      tail.setStart(range.startContainer, range.startOffset);
-      tail.setEnd(block, block.childNodes.length);
-
-      const rest = document.createElement(block.tagName.toLowerCase());
-      rest.appendChild(tail.extractContents());
-
-      const leadingText = rest.firstChild;
-      if (leadingText?.nodeType === Node.TEXT_NODE) { leadingText.textContent = (leadingText.textContent ?? '').replace(/^\s+/, ''); }
-
-      block.after(...figures);
-
-      if (!isBlank(rest)) { lastFigure.after(rest); }
-      if (isBlank(block)) { block.remove(); }
-    } else {
-      block.after(...figures);
-    }
+    placeFigures(figures, range);
 
     if (!lastFigure.nextElementSibling) { lastFigure.after(emptyParagraph()); }
 
     const caption = lastFigure.querySelector('figcaption');
     if (caption) { placeCaretAtStart(caption); }
+
+    recordHistory();
   }
 
   function captionAtSelection(): HTMLElement | null {
@@ -311,12 +404,14 @@ export default function EditTextView(props: WindowProps) {
 
     if (target) {
       placeCaretAtStart(target);
+      recordHistory();
       return;
     }
 
     const paragraph = emptyParagraph();
     editor.appendChild(paragraph);
     placeCaretAtStart(paragraph);
+    recordHistory();
   }
 
   function adjacentFigure(direction: 'previous' | 'next'): HTMLElement | null {
@@ -349,7 +444,76 @@ export default function EditTextView(props: WindowProps) {
     selectFigure(figure && !target?.closest('figcaption') ? figure : null);
   }
 
+  function recordHistory(group: string | null = null): void {
+    const editor = editorRef.current;
+    if (!editor) { return; }
+
+    historyRef.current.record(captureSnapshot(editor), group);
+  }
+
+  function applySnapshot(snapshot: EditorSnapshot | null): void {
+    const editor = editorRef.current;
+    if (!editor || !snapshot) { return; }
+
+    selectedFigureRef.current = null;
+    editor.innerHTML = snapshot.html;
+
+    restoreRange(restoreSelection(editor, snapshot.selection));
+    updateToolbar();
+  }
+
+  function undo(): void {
+    applySnapshot(historyRef.current.undo());
+  }
+
+  function redo(): void {
+    applySnapshot(historyRef.current.redo());
+  }
+
+  function onInput(evt: FormEvent<HTMLDivElement>): void {
+    const input = evt.nativeEvent as InputEvent;
+    if (input.isComposing || pausedHistoryRef.current) { return; }
+
+    recordHistory(historyGroup(input.inputType));
+  }
+
+  function selectFigureForCut(figure: HTMLElement): void {
+    const range = document.createRange();
+    range.selectNode(figure);
+
+    selectFigure(null);
+    restoreRange(range);
+  }
+
+  function onShortcut(evt: KeyboardEvent<HTMLDivElement>): boolean {
+    const usesPrimaryModifier = isMacPlatform() ? evt.metaKey && !evt.ctrlKey : evt.ctrlKey && !evt.metaKey;
+    if (!usesPrimaryModifier || evt.altKey) { return false; }
+
+    const key = evt.key.toLowerCase();
+
+    if (key === 'z' && !evt.shiftKey) {
+      evt.preventDefault();
+      undo();
+      return true;
+    }
+
+    if (key === 'y' || (key === 'z' && evt.shiftKey)) {
+      evt.preventDefault();
+      redo();
+      return true;
+    }
+
+    if (key === 'x' && selectedFigureRef.current) {
+      selectFigureForCut(selectedFigureRef.current);
+      return true;
+    }
+
+    return false;
+  }
+
   function onKeyDown(evt: KeyboardEvent<HTMLDivElement>): void {
+    if (onShortcut(evt)) { return; }
+
     const isDeletion = evt.key === 'Backspace' || evt.key === 'Delete';
 
     if (selectedFigureRef.current) {
@@ -387,6 +551,7 @@ export default function EditTextView(props: WindowProps) {
       }
 
       placeCaretAtStart(next);
+      recordHistory();
       return;
     }
 
@@ -501,10 +666,174 @@ export default function EditTextView(props: WindowProps) {
     insertMedia(media, rangeFromPointWithin(editor, x, y));
   }
 
+  function parsePastedContent(html: string): HTMLElement {
+    const captionPlaceholder = t('edit_text.caption_placeholder');
+    const container = document.createElement('div');
+
+    container.innerHTML = renderDocument(html, fs, 'edit', { captionPlaceholder });
+    hoistMediaIntoFigures(container, captionPlaceholder);
+
+    return container;
+  }
+
+  function insertPastedInline(container: HTMLElement, range: Range | null, marker: HTMLElement): void {
+    const editor = editorRef.current;
+    if (!editor) { return; }
+
+    const fragment = document.createDocumentFragment();
+    fragment.append(...Array.from(container.childNodes), marker);
+
+    if (range) {
+      range.insertNode(fragment);
+      return;
+    }
+
+    const paragraph = document.createElement('p');
+    paragraph.appendChild(fragment);
+    editor.appendChild(paragraph);
+  }
+
+  function insertPastedBlocks(container: HTMLElement, range: Range | null, marker: HTMLElement): Element | null {
+    const editor = editorRef.current;
+    if (!editor) { return null; }
+
+    const blocks = wrapInlineRuns(container);
+    const lastBlock = blocks[blocks.length - 1];
+    if (!lastBlock) { return null; }
+
+    const lastTag = lastBlock.tagName.toLowerCase();
+    if (SplittableBlocks.includes(lastTag)) { lastBlock.appendChild(marker); }
+    if (lastTag === 'ul' || lastTag === 'ol') { lastBlock.lastElementChild?.appendChild(marker); }
+
+    if (insertAtEditorLevel(range, blocks)) { return lastBlock; }
+
+    const block = topLevelBlock(range?.startContainer ?? null);
+
+    if (!range || !block) {
+      editor.append(...blocks);
+      return lastBlock;
+    }
+
+    if (!SplittableBlocks.includes(block.tagName.toLowerCase())) {
+      block.after(...blocks);
+      return lastBlock;
+    }
+
+    const tail = document.createRange();
+    tail.setStart(range.startContainer, range.startOffset);
+    tail.setEnd(block, block.childNodes.length);
+
+    const rest = document.createElement(block.tagName.toLowerCase());
+    rest.appendChild(tail.extractContents());
+
+    if (blocks[0]?.tagName.toLowerCase() === 'p') {
+      block.append(...Array.from(blocks[0].childNodes));
+      blocks.shift();
+    }
+
+    block.after(...blocks);
+
+    const end = blocks[blocks.length - 1] ?? block;
+
+    if (!isBlank(rest)) {
+      if (SplittableBlocks.includes(end.tagName.toLowerCase())) {
+        end.append(...Array.from(rest.childNodes));
+      } else {
+        end.after(rest);
+      }
+    }
+
+    if (isBlank(block) && !block.contains(marker) && blocks.length > 0) { block.remove(); }
+
+    return end;
+  }
+
+  function placeCaretAfterPaste(marker: HTMLElement, lastBlock: Element | null): void {
+    if (marker.isConnected) {
+      const range = document.createRange();
+      range.setStartBefore(marker);
+      range.collapse(true);
+      marker.remove();
+      restoreRange(range);
+      return;
+    }
+
+    if (!lastBlock) { return; }
+
+    let next = lastBlock.nextElementSibling;
+
+    if (!next) {
+      next = emptyParagraph();
+      lastBlock.after(next);
+    }
+
+    placeCaretAtStart(next);
+  }
+
+  function pasteRichContent(html: string): boolean {
+    const container = parsePastedContent(html);
+    if (isBlank(container)) { return false; }
+
+    pausedHistoryRef.current = true;
+
+    const selection = editorRange();
+    if (selection && !selection.collapsed) { document.execCommand('delete'); }
+
+    const range = editorRange();
+    const marker = document.createElement('span');
+    const isInline = Array.from(container.childNodes).every(isInlineNode);
+
+    const lastBlock = isInline ? null : insertPastedBlocks(container, range, marker);
+    if (isInline) { insertPastedInline(container, range, marker); }
+
+    placeCaretAfterPaste(marker, lastBlock);
+
+    pausedHistoryRef.current = false;
+    recordHistory();
+    updateToolbar();
+
+    return true;
+  }
+
+  function writeSelectionToClipboard(evt: ClipboardEvent<HTMLDivElement>): boolean {
+    const range = editorRange();
+    if (!range || range.collapsed || captionAtSelection()) { return false; }
+
+    const container = document.createElement('div');
+    container.appendChild(range.cloneContents());
+
+    const html = sanitizeDocument(container.innerHTML);
+
+    evt.preventDefault();
+    evt.clipboardData.setData('text/html', `<div ${ClipboardMarkerAttribute}>${html}</div>`);
+    evt.clipboardData.setData('text/plain', documentToPlainText(html).join('\n'));
+
+    return true;
+  }
+
+  function onCopy(evt: ClipboardEvent<HTMLDivElement>): void {
+    writeSelectionToClipboard(evt);
+  }
+
+  function onCut(evt: ClipboardEvent<HTMLDivElement>): void {
+    if (!writeSelectionToClipboard(evt)) { return; }
+
+    pausedHistoryRef.current = true;
+    document.execCommand('delete');
+    pausedHistoryRef.current = false;
+
+    recordHistory();
+  }
+
   function onPaste(evt: ClipboardEvent<HTMLDivElement>): void {
     evt.preventDefault();
+    selectFigure(null);
 
+    const html = editTextClipboardContent(evt.clipboardData.getData('text/html'));
     const text = evt.clipboardData.getData('text/plain');
+
+    if (html && !captionAtSelection() && pasteRichContent(html)) { return; }
+
     document.execCommand('insertText', false, text);
   }
 
@@ -521,11 +850,18 @@ export default function EditTextView(props: WindowProps) {
     const editor = editorRef.current;
     const dropListener = onFileDrop as EventListener;
 
+    function onBeforeInput(evt: InputEvent): void {
+      if (evt.inputType === 'historyUndo') { evt.preventDefault(); undo(); }
+      if (evt.inputType === 'historyRedo') { evt.preventDefault(); redo(); }
+    }
+
     editor?.addEventListener(FileSystemItemDragDrop, dropListener);
+    editor?.addEventListener('beforeinput', onBeforeInput);
     document.addEventListener('selectionchange', updateToolbar);
 
     return () => {
       editor?.removeEventListener(FileSystemItemDragDrop, dropListener);
+      editor?.removeEventListener('beforeinput', onBeforeInput);
       document.removeEventListener('selectionchange', updateToolbar);
       unsubscribeRef.current?.();
     };
@@ -569,7 +905,11 @@ export default function EditTextView(props: WindowProps) {
           spellCheck
           data-drop-point
           onPaste={onPaste}
+          onCopy={onCopy}
+          onCut={onCut}
           onKeyDown={onKeyDown}
+          onInput={onInput}
+          onCompositionEnd={() => recordHistory()}
           onMouseDown={onMouseDown}
           onDragOver={onNativeDrag}
           onDrop={onNativeDrag}
