@@ -9,6 +9,8 @@ import { FileSystem } from "@/apis/FileSystem/FileSystem";
 import { isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
 import { stripAnsi } from "./TerminalManager";
 import { DocumentExtension, plainTextToDocument } from "@/apis/FileSystem/Document";
+import { AutocompleteResult, autocomplete } from "./Autocomplete";
+
 
 export const HomeDirectory = '/Users/joey/'
 
@@ -168,6 +170,10 @@ export class Shell {
 
   public changeHostname(hostname: string): void {
     this.hostname = hostname;
+  }
+
+  public autocomplete(input: string): AutocompleteResult {
+    return autocomplete(input, this, this.apis.fileSystem);
   }
 
   public openNewProcess(path: string): void {
