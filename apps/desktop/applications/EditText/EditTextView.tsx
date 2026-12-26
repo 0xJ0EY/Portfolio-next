@@ -9,6 +9,7 @@ import { FileSystemItemDragDrop, FileSystemItemDragEvent } from "@/apis/DragAndD
 import { HomeDirectory } from "@/applications/Terminal/Shell";
 import { EditorHistory, EditorSnapshot, captureSnapshot, restoreSelection } from "./History";
 import { isPrimaryShortcut } from "@/components/util";
+import { usePressFeedback } from "@/components/usePressFeedback";
 import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertText, isRangeFormatted, removeInline, replaceTopLevelDivs, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
 
 type PendingFormats = {
@@ -167,8 +168,8 @@ function rangeFromPointWithin(container: HTMLElement, x: number, y: number): Ran
   return range && container.contains(range.startContainer) ? range : null;
 }
 
-function ToolbarButton(props: { label: string, title: string, onPress: () => void, active?: boolean, className?: string }) {
-  const classNames = ['system-button', styles['toolbar-button'], props.active ? styles.active : '', props.className ?? ''];
+function ToolbarButton(props: { label: string, title: string, onPress: () => void, active?: boolean, pressed?: boolean, className?: string }) {
+  const classNames = ['system-button', styles['toolbar-button'], props.active ? styles.active : '', props.pressed ? 'pressed' : '', props.className ?? ''];
 
   return (
     <button
@@ -198,6 +199,7 @@ export default function EditTextView(props: WindowProps) {
   const pendingFormatsRef = useRef<PendingFormats | null>(null);
 
   const [toolbar, setToolbar] = useState<ToolbarState>(EmptyToolbarState);
+  const [savePressed, showSavePress] = usePressFeedback();
 
   const noop = () => {};
 
@@ -605,6 +607,7 @@ export default function EditTextView(props: WindowProps) {
     if (!isPrimaryShortcut(evt, 's')) { return; }
 
     evt.preventDefault();
+    showSavePress();
     onSave();
   }
 
@@ -996,7 +999,7 @@ export default function EditTextView(props: WindowProps) {
   return (
     <div className={styles.container} onKeyDown={onWindowKeyDown}>
       <div className={styles.toolbar}>
-        <ToolbarButton label={t('edit_text.save')} title={t('edit_text.save')} onPress={onSave} />
+        <ToolbarButton label={t('edit_text.save')} title={t('edit_text.save')} pressed={savePressed} onPress={onSave} />
 
         <span className={styles.separator} />
 

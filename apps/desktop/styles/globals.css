@@ -89,6 +89,7 @@ html, body {
 
 .xl-system-button:active,
 .system-button:active,
+.system-button.pressed,
 .header-button:active {
   background-color: #dcdcdc;
   box-shadow: inset -1px -1px #fff,inset 1px 1px #535353,inset -2px -2px #dfdfdf,inset 2px 2px grey

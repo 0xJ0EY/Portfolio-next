@@ -7,6 +7,7 @@ import { FileSystemTextFile } from "@/apis/FileSystem/FileSystem";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
 import { useTranslation } from "react-i18next";
 import { isPrimaryShortcut } from "@/components/util";
+import { usePressFeedback } from "@/components/usePressFeedback";
 
 function getFileSystemTextNodeByPath(application: Application, path: string): Result<FileSystemTextFile, Error> {
   const node = application.apis.fileSystem.getNode(path);
@@ -25,6 +26,7 @@ export default function NotesApplicationView(props: WindowProps) {
   const { t } = useTranslation('common');
 
   const textFileRef = useRef<FileSystemTextFile | null>(null);
+  const [savePressed, showSavePress] = usePressFeedback();
 
   const path = args;
 
@@ -62,6 +64,7 @@ export default function NotesApplicationView(props: WindowProps) {
     if (!isPrimaryShortcut(evt, 's')) { return; }
 
     evt.preventDefault();
+    showSavePress();
     onSave();
   }
 
@@ -105,7 +108,7 @@ export default function NotesApplicationView(props: WindowProps) {
   return (
     <>
       <div>
-        <button className="system-button" onClick={onSave}>Save</button>
+        <button className={['system-button', savePressed ? 'pressed' : ''].join(' ')} onClick={onSave}>Save</button>
       </div>
       <textarea
         onKeyDown={onKeyDown}
