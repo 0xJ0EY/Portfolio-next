@@ -6,6 +6,9 @@ const nextConfig = {
   devIndicators: false,
   reactStrictMode: true,
   transpilePackages: ['rpc'],
+  images: {
+    qualities: [75, 100]
+  },
   async headers() {
     return [
       {

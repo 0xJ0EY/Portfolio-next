@@ -4,9 +4,11 @@ import { cursorTo, cursorHide, cursorShow, cursorUp, cursorDown, cursorMove } fr
 import { BaseApplicationManager } from "../ApplicationManager";
 import { Shell } from "./Shell";
 import { TerminalConnector } from "./TerminalApplicationView";
-import { clamp, isSafari } from "@/components/util";
+import { clamp } from "@/components/util";
 import { SoundService } from "@/apis/Sound/Sound";
 import { playKeyDownSound } from "@/components/PeripheralSounds/PeripheralSounds";
+import { blueBright } from "ansi-colors";
+import { AutocompleteOption } from "./Autocomplete";
 
 function isEscapeSequence(ansi: string, index: number): boolean {
   return ansi.charCodeAt(index) === 0x1B;
@@ -417,9 +419,71 @@ export class TerminalManager implements TerminalConnector {
     this.historyPrompt = this.prompt;
   }
 
-  private playKeySound(keyCode: string): void {
-    if (isSafari()) { return; }
+  private formatAutocompleteOptions(options: AutocompleteOption[]): string[] {
+    const columnGap = 2;
+    const names = options.map(option => option.isDirectory ? `${option.name}/` : option.name);
+    const columnWidth = Math.max(...names.map(name => name.length)) + columnGap;
+    const columns = Math.max(1, Math.floor(this.terminal.cols / columnWidth));
+    const rows = Math.ceil(names.length / columns);
 
+    const lines: string[] = [];
+
+    for (let row = 0; row < rows; row++) {
+      let line = '';
+
+      for (let column = 0; column < columns; column++) {
+        const index = column * rows + row;
+        if (index >= names.length) { break; }
+
+        const name = names[index].padEnd(columnWidth);
+        line += options[index].isDirectory ? blueBright(name) : name;
+      }
+
+      lines.push(line.trimEnd());
+    }
+
+    return lines;
+  }
+
+  private showAutocompleteOptions(options: AutocompleteOption[]): void {
+    const prompt = this.prompt;
+    const promptPosition = this.promptPosition;
+
+    this.newLine();
+
+    for (const line of this.formatAutocompleteOptions(options)) {
+      this.write(line);
+      this.newLine();
+    }
+
+    this.prompt = prompt;
+    this.promptPosition = promptPosition;
+    this.historyPrompt = prompt;
+
+    this.updatePrompt();
+  }
+
+  private insertTab(): void {
+    const beforeCursor = this.prompt.slice(0, this.promptPosition);
+    const afterCursor = this.prompt.slice(this.promptPosition);
+
+    const { input, options } = this.shell.autocomplete(beforeCursor);
+
+    if (options.length > 0) {
+      this.showAutocompleteOptions(options);
+      return;
+    }
+
+    if (input === beforeCursor) { return; }
+
+    this.prompt = input + afterCursor;
+    this.promptPosition = input.length;
+    this.historyPrompt = this.prompt;
+
+    this.updatePrompt();
+  }
+
+  private playKeySound(keyCode: string): void {
     // No clue why, but xterm doesn't capture the space event, like it does with the other keys
     // So the space is still handled by the PeripheralSounds service
     if (keyCode === 'Space') { return; }
@@ -443,6 +507,10 @@ export class TerminalManager implements TerminalConnector {
       }
       case "Backspace": {
         this.insertBackspace();
+        break;
+      }
+      case "Tab": {
+        this.insertTab();
         break;
       }
       case "ArrowLeft":

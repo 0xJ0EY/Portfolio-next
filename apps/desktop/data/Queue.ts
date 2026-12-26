@@ -18,4 +18,9 @@ export class Queue<T> {
   public size(): number {
     return this.storage.length;
   }
+
+  public toArray(): T[] {
+    // Underlying data structure is already an array, so just return that
+    return this.storage;
+  }
 }

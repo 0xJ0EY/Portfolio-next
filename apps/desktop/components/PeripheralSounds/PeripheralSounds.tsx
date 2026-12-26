@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { SystemAPIs } from "../OperatingSystem";
-import { isSafari } from "../util";
 import { SoundService } from "@/apis/Sound/Sound";
 
 type AudioFragment = {
@@ -40,6 +39,14 @@ const RightMouseButtonAudioFragments: AudioFragment[] = [
   { onDown: '/sounds/right_mouse_down_3.mp3', onUp: '/sounds/right_mouse_up_3.mp3' },
 ];
 
+const AllAudioSources: string[] = [
+  ...SpaceBarKeyAudioFragments,
+  ...ShiftKeyAudioFragments,
+  ...RegularKeyAudioFragments,
+  ...LeftMouseButtonAudioFragments,
+  ...RightMouseButtonAudioFragments,
+].flatMap((fragment) => [fragment.onDown, fragment.onUp].filter((source): source is string => source !== undefined));
+
 function chooseRandomAudioFragment(fragments: AudioFragment[]): AudioFragment {
   return fragments[Math.floor(Math.random() * fragments.length)];
 }
@@ -58,26 +65,15 @@ export function playKeyDownSound(soundService: SoundService, code: string): void
   if (['VolumeUp', 'VolumeDown'].includes(code)) { return; }
 
   const sound = chooseRandomKeyboardAudioFragment(code);
-  const audio = new Audio(sound.onDown);
+  if (!sound.onDown) { return; }
 
-  soundService.playAudioFragment(audio, 0.6);
+  soundService.play(sound.onDown, 0.6);
 }
 
 export function PeripheralSounds(props: { apis: SystemAPIs }) {
   const soundService = props.apis.sound;
 
-  const audioCache = useRef<Record<string, HTMLAudioElement>>({});
   const activeSounds = useRef<Record<string, AudioFragment>>({});
-
-  function fetchAudioFragmentFromCacheOrCreate(source: string): HTMLAudioElement {
-    const cacheEntry = audioCache.current[source];
-    if (cacheEntry) { return cacheEntry; }
-
-    const audioFragment = new Audio(source);
-    audioCache.current[source] = audioFragment;
-
-    return audioFragment;
-  }
 
   function onKeyDown(evt: KeyboardEvent) {
     if (evt.repeat) { return; }
@@ -91,8 +87,7 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     const audioSource = activeSounds.current[code].onDown;
 
     if (audioSource) {
-      const audioFragment = fetchAudioFragmentFromCacheOrCreate(audioSource);
-      soundService.playAudioFragment(audioFragment, 0.6);
+      soundService.play(audioSource, 0.6);
     }
   }
 
@@ -106,8 +101,7 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     const audioSource = activeSounds.current[code].onUp;
 
     if (audioSource) {
-      const audioFragment = fetchAudioFragmentFromCacheOrCreate(audioSource);
-      soundService.playAudioFragment(audioFragment, 0.6);
+      soundService.play(audioSource, 0.6);
     }
   }
 
@@ -119,8 +113,7 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     const audioSource = activeSounds.current[key].onDown;
 
     if (audioSource) {
-      const audioFragment = fetchAudioFragmentFromCacheOrCreate(audioSource);
-      soundService.playAudioFragment(audioFragment, 1.0);
+      soundService.play(audioSource, 1.0);
     }
   }
 
@@ -131,15 +124,12 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
 
     const audioSource = activeSounds.current[key].onUp;
     if (audioSource) {
-      const audioFragment = fetchAudioFragmentFromCacheOrCreate(audioSource);
-      soundService.playAudioFragment(audioFragment, 1.0);
+      soundService.play(audioSource, 1.0);
     }
   }
 
   useEffect(() => {
-    // Safari audio is very delayed compared to other browsers, I don't know why (possibly a browser implementation)
-    // So for this reason I will disable it by default
-    if (isSafari()) { return; }
+    soundService.preload(AllAudioSources);
 
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
