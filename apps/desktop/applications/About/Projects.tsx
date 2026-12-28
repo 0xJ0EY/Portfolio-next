@@ -15,7 +15,8 @@ function ProjectImage(props: { src: string, alt: string, label?: string, labelNu
         fill
         quality={100}
         style={{ objectFit: 'contain' }}
-        sizes="400px, 800px, 1024px"
+        // The height is limited to 300px, which results in a width of at most 500px for the current images
+        sizes="500px"
       />
     </div>
     {label && <span className={styles['project-image-label']}><b>Label {labelNumber ?? 1}: </b>{label}</span>}
