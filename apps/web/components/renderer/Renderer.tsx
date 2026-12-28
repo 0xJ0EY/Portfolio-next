@@ -13,7 +13,7 @@ import { CameraHandler, CameraHandlerState } from './camera/CameraHandler';
 import { TouchInputHandler } from './camera/TouchInputHandler';
 import { createUIEventBus } from '@/events/UserInteractionEvents';
 import { HandleMouseInteractionInformation, HandleTouchProgressCircle } from './RendererTouchUserInterface';
-import { parseRequestFromChild, sendMessageToChild } from "rpc";
+import { CameraZoomDistanceResponse, parseRequestFromChild, sendMessageToChild } from "rpc";
 import { RendererUI } from './RendererUI';
 import { SoundService } from './sound/SoundService';
 import { BackgroundSounds } from './BackgroundSounds';
@@ -123,14 +123,14 @@ function handleDesktopRequestsClosure(cameraHandler: CameraHandler) {
     switch (value.method) {
       case 'set_possible_camera_parameters_request': {
 
-        const minZoom = controller.getMinZoom();
-        const maxZoom = controller.getMaxZoom();
-        const distance = value.currentZoom;
+        // const minZoom = controller.getMinZoom();
+        // const maxZoom = controller.getMaxZoom();
+        // const distance = value.currentZoom;
 
-        const distanceDelta = distance - minZoom;
-        const zoomDelta = maxZoom - minZoom;
+        // const distanceDelta = distance - minZoom;
+        // const zoomDelta = maxZoom - minZoom;
 
-        const zoomInPercentage = distanceDelta / zoomDelta;
+        // const zoomInPercentage = distanceDelta / zoomDelta;
 
         // TODO: Implement zoom in percentage view
       } break;
@@ -140,6 +140,7 @@ function handleDesktopRequestsClosure(cameraHandler: CameraHandler) {
         const maxZoom = controller.getMaxZoom();
         const currentZoom = controller.getZoom();
 
+        /* eslint-disable @typescript-eslint/naming-convention */
         sendMessageToChild(event.source as Window, {
           method: 'camera_zoom_distance_response',
           max_distance: maxZoom,
@@ -150,6 +151,7 @@ function handleDesktopRequestsClosure(cameraHandler: CameraHandler) {
           max_vertical_offset: 10,
           vertical_offset: 0
         });
+        /* eslint-enable @typescript-eslint/naming-convention */
 
       } break;
       case 'set_camera_parameters_request': {
@@ -325,13 +327,13 @@ export const Renderer = (props: RendererProps) => {
       allowUserInput.current = true;
       setShowUI(true);
 
-      cameraHandlerRef.current!.changeState(CameraHandlerState.Cinematic);
+      cameraHandlerRef.current?.changeState(CameraHandlerState.Cinematic);
     }
   }, [showMessage]);
 
   useEffect(() => {
-    if (!loading) {
-      setInitialCameraPosition(cameraHandlerRef.current!.getContext().cameraController);
+    if (!loading && cameraHandlerRef.current) {
+      setInitialCameraPosition(cameraHandlerRef.current?.getContext().cameraController);
     }
   }, [loading]);
 
