@@ -38,7 +38,7 @@ export const isSafari = (): boolean => /^((?!chrome|android).)*safari/i.test(nav
  * They also implement the touch events in a slightly different way, so we need to be able to differentiate between these browser
  */
 export function isPhoneSafari(): boolean {
-  if (!isSafari) { return false; }
+  if (!isSafari()) { return false; }
 
   // We can check if it is an iOS device by checking the userAgent
   // Both the iPad do not have "Mobile" in the userAgent. Example:
