@@ -377,6 +377,67 @@ export function deleteRange(root: HTMLElement, range: Range): Range {
   return range;
 }
 
+function caretAtStartOf(element: Element): Range {
+  const range = document.createRange();
+  range.selectNodeContents(ListTags.includes(tagName(element)) ? element.firstElementChild ?? element : element);
+  range.collapse(true);
+
+  return range;
+}
+
+function insertLineAt(root: HTMLElement, line: Element, node: Node, offset: number): void {
+  const block = topLevelBlockOf(root, node);
+
+  if (!block) {
+    root.insertBefore(line, node === root ? root.childNodes[offset] ?? null : null);
+    return;
+  }
+
+  if (!SplittableBlocks.includes(tagName(block))) {
+    block.after(line);
+    return;
+  }
+
+  const tail = document.createRange();
+  tail.setStart(node, offset);
+  tail.setEnd(block, block.childNodes.length);
+
+  const rest = document.createElement(tagName(block));
+  rest.appendChild(tail.extractContents());
+
+  block.after(line);
+
+  if (!isBlankElement(rest)) { line.after(rest); }
+  if (isBlankElement(block)) { block.remove(); }
+}
+
+// Replaces the selection with a horizontal line, splitting the block if needed, and returns the caret position after the line
+export function insertHorizontalLine(root: HTMLElement, range: Range): Range {
+  const { startContainer, startOffset } = range;
+  const startBlock = topLevelBlockOf(root, startContainer);
+  const endBlock = topLevelBlockOf(root, range.endContainer);
+
+  // A selection inside of a figure is its caption, which should be left untouched
+  if (!range.collapsed && !(startBlock && tagName(startBlock) === 'figure')) {
+    range.deleteContents();
+
+    const isEmptied = endBlock && endBlock !== startBlock && SplittableBlocks.includes(tagName(endBlock)) && isBlankElement(endBlock);
+    if (isEmptied) { endBlock.remove(); }
+  }
+
+  const line = document.createElement('hr');
+  insertLineAt(root, line, startContainer, startOffset);
+
+  const next = line.nextElementSibling;
+  if (next && (SplittableBlocks.includes(tagName(next)) || ListTags.includes(tagName(next)))) { return caretAtStartOf(next); }
+
+  const paragraph = document.createElement('p');
+  ensureLineBox(paragraph);
+  line.after(paragraph);
+
+  return caretAtStartOf(paragraph);
+}
+
 export function insertText(root: HTMLElement, range: Range, text: string): Text {
   const collapsed = range.collapsed ? range : deleteRange(root, range);
   const node = document.createTextNode(text);

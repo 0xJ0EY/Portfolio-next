@@ -144,6 +144,7 @@
     "underline": "Underline",
     "bullet_list": "Bulleted list",
     "numbered_list": "Numbered list",
+    "horizontal_line": "Horizontal line",
     "link": "Link",
     "insert_file": "Insert file",
     "create_file_instructions": "Enter the name of the new document",

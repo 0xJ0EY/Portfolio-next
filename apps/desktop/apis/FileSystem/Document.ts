@@ -113,6 +113,7 @@ function sanitizeNode(node: Node, inline: boolean = false): Node[] {
   if (DiscardedTags.includes(tagName)) { return []; }
 
   if (tagName === 'br') { return [document.createElement('br')]; }
+  if (tagName === 'hr') { return inline ? [] : [document.createElement('hr')]; }
 
   if (tagName === 'figure' || MediaTags.includes(tagName)) {
     if (inline) { return []; }
@@ -269,6 +270,12 @@ export function documentToPlainText(html: string): string[] {
     const tagName = element.tagName.toLowerCase();
 
     if (tagName === 'br') { flush(); return; }
+
+    if (tagName === 'hr') {
+      if (line.trim().length > 0) { flush(); }
+      lines.push('---');
+      return;
+    }
 
     if (MediaTags.includes(tagName)) {
       const kind = tagName === 'img' ? 'image' : 'video';

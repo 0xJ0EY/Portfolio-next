@@ -174,6 +174,15 @@ h6 {
   background-image: url('/icons/icon-spritesheet.png');
 }
 
+div.document-content hr {
+  height: 2px;
+  margin: 0.4rem 0;
+  padding: 0.35rem 0;
+  border: none;
+  box-sizing: content-box;
+  background: linear-gradient(#808080 50%, #dfdfdf 50%) content-box;
+}
+
 div.document-content figure {
   margin: 0.75rem 0;
 }

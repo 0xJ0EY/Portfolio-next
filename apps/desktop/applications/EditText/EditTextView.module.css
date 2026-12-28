@@ -79,7 +79,13 @@
   text-decoration: underline;
 }
 
-.editor figure[data-selected] {
+.editor figure[data-selected],
+.editor hr[data-selected] {
   outline: 2px solid #3b6fd6;
   outline-offset: 2px;
+}
+
+/* The selected line is outlined, so there is no need for a caret next to it */
+.editor:has(> hr[data-selected]) {
+  caret-color: transparent;
 }

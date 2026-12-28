@@ -10,7 +10,7 @@ import { HomeDirectory } from "@/applications/Terminal/Shell";
 import { EditorHistory, EditorSnapshot, captureSnapshot, restoreSelection } from "./History";
 import { isPrimaryShortcut } from "@/components/util";
 import { usePressFeedback } from "@/components/usePressFeedback";
-import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertText, isInlineNode, isRangeFormatted, normalizeTopLevelBlocks, removeInline, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
+import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertHorizontalLine, insertText, isInlineNode, isRangeFormatted, normalizeTopLevelBlocks, removeInline, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
 
 type PendingFormats = {
   formats: Map<InlineTag, boolean>,
@@ -24,7 +24,8 @@ type ToolbarState = {
   italic: boolean,
   underline: boolean,
   unorderedList: boolean,
-  orderedList: boolean
+  orderedList: boolean,
+  horizontalLine: boolean
 };
 
 const EmptyToolbarState: ToolbarState = {
@@ -33,16 +34,31 @@ const EmptyToolbarState: ToolbarState = {
   italic: false,
   underline: false,
   unorderedList: false,
-  orderedList: false
+  orderedList: false,
+  horizontalLine: false
 };
 
 const EmptyDocument = '<p><br></p>';
 const ModifierKeys = ['Shift', 'Meta', 'Control', 'Alt'];
 const SelectedFigureAttribute = 'data-selected';
+const SelectableObjects = ['figure', 'hr'];
+
+type CaretMove = { direction: 'backward' | 'forward', granularity: 'character' | 'line' };
+
+const CaretMoveKeys: Record<string, CaretMove> = {
+  ArrowLeft: { direction: 'backward', granularity: 'character' },
+  ArrowRight: { direction: 'forward', granularity: 'character' },
+  ArrowUp: { direction: 'backward', granularity: 'line' },
+  ArrowDown: { direction: 'forward', granularity: 'line' }
+};
 
 function isBlank(node: Node): boolean {
-  if (node instanceof Element && node.querySelector('img, video')) { return false; }
+  if (node instanceof Element && node.querySelector('img, video, hr')) { return false; }
   return (node.textContent ?? '').trim().length === 0;
+}
+
+function isHorizontalLine(element: Element): boolean {
+  return element.tagName.toLowerCase() === 'hr';
 }
 
 const ClipboardMarkerAttribute = 'data-edittext-clipboard';
@@ -191,6 +207,8 @@ export default function EditTextView(props: WindowProps) {
   const selectedFigureRef = useRef<HTMLElement | null>(null);
   const historyRef = useRef(new EditorHistory());
   const pendingFormatsRef = useRef<PendingFormats | null>(null);
+  const caretMoveRef = useRef<CaretMove | null>(null);
+  const isMouseDownRef = useRef(false);
 
   const [toolbar, setToolbar] = useState<ToolbarState>(EmptyToolbarState);
   const [savePressed, showSavePress] = usePressFeedback();
@@ -268,6 +286,7 @@ export default function EditTextView(props: WindowProps) {
       underline: formatState(editor, range, 'u'),
       unorderedList: block === 'ul',
       orderedList: block === 'ol',
+      horizontalLine: block === 'hr'
     });
   }
 
@@ -278,6 +297,7 @@ export default function EditTextView(props: WindowProps) {
 
     selectFigure(null);
     restoreRange(change(editor, range));
+    skipHorizontalLine();
     recordHistory();
     updateToolbar();
   }
@@ -290,6 +310,10 @@ export default function EditTextView(props: WindowProps) {
   function formatList(tag: ListTag): void {
     if (captionAtSelection()) { return; }
     applyRangeChange((editor, range) => toggleList(editor, range, tag));
+  }
+
+  function onHorizontalLine(): void {
+    applyRangeChange(insertHorizontalLine);
   }
 
   function toggleFormat(tag: Exclude<InlineTag, 'a'>): void {
@@ -427,7 +451,13 @@ export default function EditTextView(props: WindowProps) {
 
   function placeCaretAtStart(element: Element): void {
     const range = document.createRange();
-    range.selectNodeContents(element);
+
+    if (isHorizontalLine(element)) {
+      range.setStartBefore(element);
+    } else {
+      range.selectNodeContents(element);
+    }
+
     range.collapse(true);
 
     restoreRange(range);
@@ -501,6 +531,74 @@ export default function EditTextView(props: WindowProps) {
     figure?.setAttribute(SelectedFigureAttribute, '');
   }
 
+  function lineAtCaret(): { line: Element, isBefore: boolean } | null {
+    const editor = editorRef.current;
+    const range = editorRange();
+    if (!editor || !range || !range.collapsed) { return null; }
+
+    const { startContainer, startOffset } = range;
+    if (startContainer instanceof Element && isHorizontalLine(startContainer)) { return { line: startContainer, isBefore: true }; }
+    if (startContainer !== editor) { return null; }
+
+    const next = editor.childNodes[startOffset];
+    if (next instanceof Element && isHorizontalLine(next)) { return { line: next, isBefore: true }; }
+
+    const previous = editor.childNodes[startOffset - 1];
+    if (previous instanceof Element && isHorizontalLine(previous)) { return { line: previous, isBefore: false }; }
+
+    return null;
+  }
+
+  function moveCaretOffLine(move: CaretMove): boolean {
+    const steps = (editorRef.current?.childNodes.length ?? 0) * 2;
+
+    for (let step = 0; step < steps && lineAtCaret(); step++) {
+      window.getSelection()?.modify('move', move.direction, move.granularity);
+    }
+
+    return lineAtCaret() === null;
+  }
+
+  // Browsers allow the caret to be placed right before and after a horizontal line, where there is no text to edit.
+  // Continue the movement of the caret until it reaches text, unless the line itself has been selected.
+  function skipHorizontalLine(): void {
+    const caret = selectedFigureRef.current ? null : lineAtCaret();
+    if (!caret) { return; }
+
+    const backward: CaretMove = { direction: 'backward', granularity: 'character' };
+    const forward: CaretMove = { direction: 'forward', granularity: 'character' };
+
+    const move = caretMoveRef.current;
+    const attempts = move ? [move] : caret.isBefore ? [backward, forward] : [forward, backward];
+    if (attempts.some(moveCaretOffLine)) { return; }
+
+    // There is nothing beyond the line, so make room to write there
+    const edge = lineAtCaret() ?? caret;
+    const paragraph = emptyParagraph();
+
+    if (attempts[0].direction === 'backward') {
+      edge.line.before(paragraph);
+    } else {
+      edge.line.after(paragraph);
+    }
+
+    placeCaretAtStart(paragraph);
+    recordHistory();
+  }
+
+  function onSelectionChange(): void {
+    // Moving the caret while the mouse is down would break a selection that is being dragged
+    if (!isMouseDownRef.current) { skipHorizontalLine(); }
+    updateToolbar();
+  }
+
+  function onMouseUp(): void {
+    if (!isMouseDownRef.current) { return; }
+
+    isMouseDownRef.current = false;
+    skipHorizontalLine();
+  }
+
   function removeSelectedFigure(): void {
     const editor = editorRef.current;
     const figure = selectedFigureRef.current;
@@ -523,7 +621,7 @@ export default function EditTextView(props: WindowProps) {
     recordHistory();
   }
 
-  function adjacentFigure(direction: 'previous' | 'next'): HTMLElement | null {
+  function adjacentObject(direction: 'previous' | 'next'): HTMLElement | null {
     const range = editorRange();
     if (!range || !range.collapsed) { return null; }
 
@@ -531,7 +629,7 @@ export default function EditTextView(props: WindowProps) {
     if (!block) { return null; }
 
     const sibling = direction === 'previous' ? block.previousElementSibling : block.nextElementSibling;
-    if (!(sibling instanceof HTMLElement) || sibling.tagName.toLowerCase() !== 'figure') { return null; }
+    if (!(sibling instanceof HTMLElement) || !SelectableObjects.includes(sibling.tagName.toLowerCase())) { return null; }
 
     const probe = document.createRange();
 
@@ -547,8 +645,11 @@ export default function EditTextView(props: WindowProps) {
   }
 
   function onMouseDown(evt: MouseEvent<HTMLDivElement>): void {
+    caretMoveRef.current = null;
+    isMouseDownRef.current = true;
+
     const target = evt.target instanceof Element ? evt.target : null;
-    const figure = target?.closest<HTMLElement>('figure') ?? null;
+    const figure = target?.closest<HTMLElement>(SelectableObjects.join(', ')) ?? null;
 
     selectFigure(figure && !target?.closest('figcaption') ? figure : null);
   }
@@ -635,6 +736,7 @@ export default function EditTextView(props: WindowProps) {
   }
 
   function onKeyDown(evt: KeyboardEvent<HTMLDivElement>): void {
+    if (!ModifierKeys.includes(evt.key)) { caretMoveRef.current = CaretMoveKeys[evt.key] ?? null; }
     if (onShortcut(evt)) { return; }
 
     const isDeletion = evt.key === 'Backspace' || evt.key === 'Delete';
@@ -653,11 +755,17 @@ export default function EditTextView(props: WindowProps) {
     const figure = caption?.closest<HTMLElement>('figure');
 
     if (!caption || !figure) {
-      const adjacent = isDeletion ? adjacentFigure(evt.key === 'Backspace' ? 'previous' : 'next') : null;
+      const adjacent = isDeletion ? adjacentObject(evt.key === 'Backspace' ? 'previous' : 'next') : null;
 
       if (adjacent) {
         evt.preventDefault();
-        selectFigure(adjacent);
+
+        if (isHorizontalLine(adjacent)) {
+          adjacent.remove();
+          recordHistory();
+        } else {
+          selectFigure(adjacent);
+        }
       }
 
       return;
@@ -988,12 +1096,14 @@ export default function EditTextView(props: WindowProps) {
 
     editor?.addEventListener(FileSystemItemDragDrop, dropListener);
     editor?.addEventListener('beforeinput', onBeforeInput);
-    document.addEventListener('selectionchange', updateToolbar);
+    document.addEventListener('selectionchange', onSelectionChange);
+    document.addEventListener('mouseup', onMouseUp, true);
 
     return () => {
       editor?.removeEventListener(FileSystemItemDragDrop, dropListener);
       editor?.removeEventListener('beforeinput', onBeforeInput);
-      document.removeEventListener('selectionchange', updateToolbar);
+      document.removeEventListener('selectionchange', onSelectionChange);
+      document.removeEventListener('mouseup', onMouseUp, true);
       unsubscribeRef.current?.();
     };
   }, []);
@@ -1023,6 +1133,10 @@ export default function EditTextView(props: WindowProps) {
 
         <span className={styles.separator} />
 
+        <ToolbarButton label="─" title={t('edit_text.horizontal_line')} active={toolbar.horizontalLine} onPress={onHorizontalLine} />
+
+        <span className={styles.separator} />
+
         <ToolbarButton label={t('edit_text.link')} title={t('edit_text.link')} onPress={onLink} />
         <ToolbarButton label={t('edit_text.insert_file')} title={t('edit_text.insert_file')} onPress={onInsertFile} />
       </div>
@@ -1039,6 +1153,7 @@ export default function EditTextView(props: WindowProps) {
           onCopy={onCopy}
           onCut={onCut}
           onKeyDown={onKeyDown}
+          onKeyUp={skipHorizontalLine}
           onInput={onInput}
           onCompositionEnd={onCompositionEnd}
           onMouseDown={onMouseDown}
