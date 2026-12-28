@@ -8,18 +8,18 @@ function ProjectImage(props: { src: string, alt: string, label?: string, labelNu
   const { src, alt, label, labelNumber } = props;
 
   return (<>
-      <div className={styles['project-image-container']}>
-        <Image
-          src={src}
-          alt={alt}
-          fill
-          quality={90}
-          style={{ objectFit: 'contain' }}
-          sizes="400px, 800px, 1024px"
-        />
-      </div>
-      {label && <span className={styles['project-image-label']}><b>Label {labelNumber ?? 1}: </b>{label}</span>}
-    </>
+    <div className={styles['project-image-container']}>
+      <Image
+        src={src}
+        alt={alt}
+        fill
+        quality={90}
+        style={{ objectFit: 'contain' }}
+        sizes="400px, 800px, 1024px"
+      />
+    </div>
+    {label && <span className={styles['project-image-label']}><b>Label {labelNumber ?? 1}: </b>{label}</span>}
+  </>
   );
 }
 
@@ -79,10 +79,10 @@ export function ProjectRedisClone(params: SubViewParams) {
         <p>The application I chose to recreate was a Redis server. Redis is a distributed key-value database. This meant that I had to build the database logic but also the logic needed to synchronize different instances of the database.</p>
 
         <p>After working on the Redis server for about two weeks, I had a version that passed all of the codecrafters' test cases.</p>
-        
+
         <h3>Technology</h3>
         <p>
-          Rust<br/> 
+          Rust<br/>
           <a target="blank" rel="noreferrer" href="https://github.com/0xJ0EY/codecrafters-redis-rust">Link</a> to the code of the project.
         </p>
       </div>
@@ -104,16 +104,16 @@ export function ProjectRedisClone(params: SubViewParams) {
 
         <h3>Technologie</h3>
         <p>
-          Rust<br/> 
+          Rust<br/>
           <a target="blank" rel="noreferrer" href="https://github.com/0xJ0EY/codecrafters-redis-rust">Link</a> naar de code van het project.
         </p>
       </div>
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'Redis clone', content, params});
+  return ProjectPage({ title: 'Redis clone', content, params });
 }
 
 export function ProjectPortfolio2024(params: SubViewParams) {
@@ -173,9 +173,9 @@ export function ProjectPortfolio2024(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'Portfolio 2024', content, params});
+  return ProjectPage({ title: 'Portfolio 2024', content, params });
 }
 
 export function ProjectJScript(params: SubViewParams) {
@@ -219,9 +219,9 @@ export function ProjectJScript(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'J-Script', content, params});
+  return ProjectPage({ title: 'J-Script', content, params });
 }
 
 export function ProjectAdventOfCode(params: SubViewParams) {
@@ -234,7 +234,7 @@ export function ProjectAdventOfCode(params: SubViewParams) {
 
         <h3>Technology</h3>
         <p>Rust</p>
-    </div>
+      </div>
     );
   }
 
@@ -251,9 +251,9 @@ export function ProjectAdventOfCode(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'Advent of Code', content, params});
+  return ProjectPage({ title: 'Advent of Code', content, params });
 }
 
 export function ProjectPortfolio2021(params: SubViewParams) {
@@ -293,9 +293,9 @@ export function ProjectPortfolio2021(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'Portfolio 2021', content, params});
+  return ProjectPage({ title: 'Portfolio 2021', content, params });
 }
 
 export function ProjectTBot(params: SubViewParams) {
@@ -349,9 +349,9 @@ export function ProjectTBot(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'T-Bot', content, params});
+  return ProjectPage({ title: 'T-Bot', content, params });
 }
 
 export function ProjectYoui(params: SubViewParams) {
@@ -409,9 +409,9 @@ export function ProjectYoui(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'Youi', content, params});
+  return ProjectPage({ title: 'Youi', content, params });
 }
 
 export function ProjectPCParts(params: SubViewParams) {
@@ -432,12 +432,12 @@ export function ProjectPCParts(params: SubViewParams) {
 
         <video className={styles['project-video']} src="/videos/pcparts.mp4" autoPlay muted loop disablePictureInPicture></video>
       </div>
-    )
+    );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'PCParts', content, params});
+  return ProjectPage({ title: 'PCParts', content, params });
 }
 
 export function ProjectAlbert(params: SubViewParams) {
@@ -489,9 +489,9 @@ export function ProjectAlbert(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'Albert', content, params});
+  return ProjectPage({ title: 'Albert', content, params });
 }
 
 export function ProjectPaintboy(params: SubViewParams) {
@@ -525,7 +525,7 @@ export function ProjectPaintboy(params: SubViewParams) {
     );
   }
 
-  let content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
+  const content = params.language === 'nl' ? RenderDutchContent() : RenderEnglishContent();
 
-  return ProjectPage({title: 'Paintboy', content, params});
+  return ProjectPage({ title: 'Paintboy', content, params });
 }

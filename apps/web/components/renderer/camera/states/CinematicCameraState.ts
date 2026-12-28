@@ -39,7 +39,7 @@ export class CinematicCameraState extends UpdatableCameraState {
     if (this.ctx.isInitialScene()) {
       // If we're an initial scene we kinda want to start somewhere else
       // So set the position, and instantly calculate the new position
-      setInitialCameraPosition(this.ctx.cameraController)
+      setInitialCameraPosition(this.ctx.cameraController);
     }
 
     const position = new Vector3();
@@ -74,9 +74,9 @@ export class CinematicCameraState extends UpdatableCameraState {
 
     if (moveToRight) {
       return min + (delta * ease);
-    } else {
-      return max - (delta * ease);
     }
+    return max - (delta * ease);
+
   }
 
   update(deltaTime: number): void {

@@ -11,7 +11,7 @@ interface BfsContainer {
 }
 
 function toHappyFlow(container: BfsContainer): Point[] {
-  let nodes: Point[] = [];
+  const nodes: Point[] = [];
   let node: BfsContainer | null = container;
 
   while (node !== null) {

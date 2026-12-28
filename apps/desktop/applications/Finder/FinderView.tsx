@@ -16,7 +16,7 @@ function getFileSystemDirectoryByPath(application: Application, path: string): R
 
   const node = application.apis.fileSystem.getNode(path);
 
-  if (!node.ok) { return node }
+  if (!node.ok) { return node; }
   if (node.value.kind !== 'directory') { return Err(Error("node type is not a directory")); }
 
   return Ok(node.value);
@@ -24,18 +24,18 @@ function getFileSystemDirectoryByPath(application: Application, path: string): R
 
 function buildPathNodesFromDirectoryEntry(node: FileSystemNode): FileSystemDirectory[] {
   let current: FileSystemDirectory | null = node.kind === 'directory' ? node : node.parent;
-  let items: FileSystemDirectory[] = [];
+  const items: FileSystemDirectory[] = [];
 
   while (current) {
     items.push(current);
 
     current = current.parent;
   }
-  
+
   // Reverse the entries
   for (let i = 0; i < Math.floor(items.length / 2); i++) {
     const target = (items.length - 1) - i;
-    let swapValue = items[target];
+    const swapValue = items[target];
 
     items[target] = items[i];
     items[i] = swapValue;
@@ -63,7 +63,7 @@ export default function FinderView(props: WindowProps) {
     if (currentHistoryElement.current) {
       history.current.cutOff(currentHistoryElement.current);
     }
-    
+
     currentHistoryElement.current = history.current.append(directory);
   }
 
@@ -80,7 +80,7 @@ export default function FinderView(props: WindowProps) {
 
   function hasForwardHistory(): boolean {
     if (!currentHistoryElement.current) { return false; }
-    
+
     return currentHistoryElement.current.next !== null;
   }
 
@@ -90,7 +90,7 @@ export default function FinderView(props: WindowProps) {
     const prev = currentHistoryElement.current!.prev;
 
     currentHistoryElement.current = prev;
-    
+
     changeDirectory(prev!.value);
   }
 
@@ -100,7 +100,7 @@ export default function FinderView(props: WindowProps) {
     const next = currentHistoryElement.current!.next;
 
     currentHistoryElement.current = next;
-    
+
     changeDirectory(next!.value);
   }
 
@@ -121,9 +121,9 @@ export default function FinderView(props: WindowProps) {
           application.compositor.alert(windowContext.id, t('finder.create_directory_duplicated_name')).catch(noop);
           return;
         }
-        
+
         fs.addDirectory(dir.value, name, true, true);
-        fs.propagateNodeEvent(dir.value, {kind: 'update'});
+        fs.propagateNodeEvent(dir.value, { kind: 'update' });
       }).catch(noop);
   }
 
@@ -144,9 +144,9 @@ export default function FinderView(props: WindowProps) {
           application.compositor.alert(windowContext.id, t('finder.create_text_file_duplicated_name')).catch(noop);
           return;
         }
-        
+
         fs.addTextFile(dir.value, name, "", true);
-        fs.propagateNodeEvent(dir.value, {kind: 'update'});
+        fs.propagateNodeEvent(dir.value, { kind: 'update' });
       }).catch(noop);
   }
 
@@ -176,7 +176,7 @@ export default function FinderView(props: WindowProps) {
       if (!rename) { recordHistory(file); }
     } else {
       const path = constructPath(file);
-      application.on({ kind: 'finder-open-file-event', path}, windowContext)
+      application.on({ kind: 'finder-open-file-event', path }, windowContext);
     }
   }
 
@@ -199,10 +199,10 @@ export default function FinderView(props: WindowProps) {
     return () => {
       unsubscribe();
       clearHistory();
-    }
+    };
 
   }, []);
-  
+
   function onClickBreadcrumb(directory: FileSystemDirectory, index: number) {
     if (index === pathNodes.length - 1) { return; }
 
@@ -219,9 +219,9 @@ export default function FinderView(props: WindowProps) {
   }
 
   const mobileClass = needsMobileView ? styles['mobile'] : '';
-  
+
   const locations = pathNodes.map((val, index) => <React.Fragment key={index}><button className={['system-button', styles.breadcrumb].join(' ')} onClick={() => onClickBreadcrumb(val, index)}>{val.name}</button></React.Fragment>);
- 
+
   return (
     <div className={styles.container}>
       <div className={styles.content}>
@@ -249,5 +249,5 @@ export default function FinderView(props: WindowProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

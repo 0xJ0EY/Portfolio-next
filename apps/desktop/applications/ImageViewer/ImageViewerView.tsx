@@ -1,7 +1,7 @@
 import { FileSystemImage } from "@/apis/FileSystem/FileSystem";
 import { constructPath } from "@/apis/FileSystem/util";
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
-import Image from 'next/image'
+import Image from 'next/image';
 import { useEffect, useState } from "react";
 import styles from './ImageViewerView.module.css';
 import { useTranslation } from "react-i18next";
@@ -40,7 +40,7 @@ export default function ImageViewerView(props: WindowProps) {
     const imageNode = fs.getImage(path);
     if (!imageNode.ok) { return; }
     const image = imageNode.value;
-    
+
     const unsubscribe = fs.subscribe(image, (evt) => {
       updateWindowTitle(image);
     });
@@ -48,7 +48,7 @@ export default function ImageViewerView(props: WindowProps) {
     setImage(image);
     updateWindowTitle(image);
 
-    return () => { unsubscribe(); }
+    return () => { unsubscribe(); };
   }, []);
 
   if (!path) { return ErrorMessage(t('image.no_image_to_load')); }
@@ -72,5 +72,5 @@ export default function ImageViewerView(props: WindowProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

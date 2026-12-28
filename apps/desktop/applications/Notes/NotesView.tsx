@@ -10,7 +10,7 @@ import { useTranslation } from "react-i18next";
 function getFileSystemTextNodeByPath(application: Application, path: string): Result<FileSystemTextFile, Error> {
   const node = application.apis.fileSystem.getNode(path);
 
-  if (!node.ok) { return node }
+  if (!node.ok) { return node; }
   if (node.value.kind !== 'textfile') { return Err(Error("node type is not a textfile")); }
 
   return Ok(node.value);
@@ -91,7 +91,7 @@ export default function NotesApplicationView(props: WindowProps) {
 
     updateWindowTitle(file.value);
 
-    return () => { unsubscribe(); }
+    return () => { unsubscribe(); };
   }, []);
 
   return (

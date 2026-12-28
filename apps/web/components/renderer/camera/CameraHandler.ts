@@ -93,7 +93,7 @@ export class CameraHandler {
   }
 
   public changeState(state: CameraHandlerState) {
-    if (this.state.isTransitioning()) return;
+    if (this.state.isTransitioning()) {return;}
 
     this.getContext().setCursor('default');
 

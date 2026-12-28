@@ -23,7 +23,7 @@ export interface WindowConfig {
   height?: number,
   width?: number,
   title: string,
-  args: string
+  args: string,
   readonly application: Application,
   readonly generator: WindowApplicationGenerator
 }
@@ -118,7 +118,7 @@ export class WindowCompositor {
 
     this.observers.push(wrapper);
 
-    return () => { this.unsubscribe(wrapper)}
+    return () => { this.unsubscribe(wrapper);};
   }
 
   public unsubscribe(handler: WindowEventHandler) {
@@ -147,7 +147,7 @@ export class WindowCompositor {
 
   public open(config: WindowConfig): Window {
     function getWindowsOfTheSameApplication(chain: Chain<Window>, config: WindowConfig) {
-      let results: Window[] = [];
+      const results: Window[] = [];
 
       const applicationConfig = config.application.config();
 
@@ -210,7 +210,7 @@ export class WindowCompositor {
 
     window.application.on(createWindowOpenEvent(id), { id });
 
-    this.publish(CreateWindowEvent(window.id))
+    this.publish(CreateWindowEvent(window.id));
 
     return window;
   }
@@ -285,7 +285,7 @@ export class WindowCompositor {
     const cleanup = () => {
       window.action = null;
       this.update(window);
-    }
+    };
 
     return new Promise<void>((
       resolve: () => void,
@@ -294,13 +294,14 @@ export class WindowCompositor {
       window.action = {
         action: 'alert',
         alert,
-        resolve, reject
-      }
+        resolve,
+        reject
+      };
 
       this.update(window);
     }).then(() => {
       cleanup();
-      return;
+
     }).catch((reason) => {
       cleanup();
       throw reason;
@@ -316,7 +317,7 @@ export class WindowCompositor {
     const cleanup = () => {
       window.action = null;
       this.update(window);
-    }
+    };
 
     return new Promise((
       resolve: (value: string) => void,
@@ -326,8 +327,9 @@ export class WindowCompositor {
         action: 'prompt',
         prompt,
         defaultValue,
-        resolve, reject
-      }
+        resolve,
+        reject
+      };
 
       this.update(window);
     }).then((value) => {
@@ -349,7 +351,7 @@ export class WindowCompositor {
     this.update(window);
 
     const instances = this.listPreviousNodesOfSameApplication(window.application);
-    let nonMinimizedWindow = instances.find(x => x.value.minimized === false);
+    const nonMinimizedWindow = instances.find(x => x.value.minimized === false);
 
     if (nonMinimizedWindow) {
       // Force update the windows, if no force is used it might be the case that the DOM isn't updated
@@ -376,7 +378,7 @@ export class WindowCompositor {
   }
 
   public listMinimizedWindows(): Window[] {
-    let windows: Window[] = [];
+    const windows: Window[] = [];
 
     for (const windowNode of this.windows.iterFromTail()) {
       const window = windowNode.value;
@@ -389,7 +391,7 @@ export class WindowCompositor {
 
   private listPreviousNodesOfSameApplication(application: Application): Node<Window>[] {
     let node = this.windows.getHead();
-    let results: Node<Window>[] = [];
+    const results: Node<Window>[] = [];
 
     while (node !== null) {
       if (node.value.application === application) {

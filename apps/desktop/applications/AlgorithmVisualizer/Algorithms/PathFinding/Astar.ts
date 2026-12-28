@@ -18,7 +18,7 @@ async function astar(view: AreaView, abortSignal: AbortSignal) {
   async function discover(start: Point, goal: Point, h: (x: Point) => number): Promise<boolean> {
     function reconstructPath(cameFrom: Map<Point, Point>, current: Point): Point[] {
       let active = current;
-      let path: Point[] = [active];
+      const path: Point[] = [active];
 
       while (cameFrom.has(active)) {
         active = cameFrom.get(active)!;
@@ -29,7 +29,7 @@ async function astar(view: AreaView, abortSignal: AbortSignal) {
     }
 
     function lowestFScore(openSet: Set<Point>, fScore: Map<string, number>): Point {
-      let lowest: { score: number, entry: Point } = { score: Infinity, entry: {x: Infinity, y: Infinity} };
+      let lowest: { score: number, entry: Point } = { score: Infinity, entry: { x: Infinity, y: Infinity } };
 
       for (const x of openSet) {
         const score = fScore.get(pointToString(x)) ?? Infinity;

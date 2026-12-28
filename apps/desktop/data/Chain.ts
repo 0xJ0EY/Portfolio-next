@@ -36,7 +36,7 @@ export class ChainIterator<T> implements Iterable<Node<T>> {
     return {
       next: () => {
         // NOTE(Joey): Not sure, why value is required here, as it is not used in the for ... of loop
-        if (!this.node) { return {done: true, value: value!}}
+        if (!this.node) { return { done: true, value: value! };}
 
         value = this.node;
 
@@ -44,7 +44,7 @@ export class ChainIterator<T> implements Iterable<Node<T>> {
 
         return { done: false, value };
       }
-    }
+    };
   }
 
   public find(predicate: (value: T) => boolean): T | null {
@@ -187,7 +187,7 @@ export class Chain<T> {
   }
 
   public toArray(): T[] {
-    let items: T[] = [];
+    const items: T[] = [];
     let node = this.getTail();
 
     while (node !== null) {

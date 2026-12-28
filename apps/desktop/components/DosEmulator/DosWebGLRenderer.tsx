@@ -60,14 +60,14 @@ export class DosWebGLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  
+
     const pixel = new Uint8Array([0, 0, 0]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, pixel);
-  
+
     gl.useProgram(shaderProgram);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(uSampler, 0);
-  
+
     const onResizeFrame = (w: number, h: number) => {
       this.frameWidth = w;
       this.frameHeight = h;

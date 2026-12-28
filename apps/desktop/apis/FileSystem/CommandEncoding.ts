@@ -25,7 +25,7 @@ function findEndOfQuote(command: string, start: number, type: 'double' | 'single
 }
 
 export function parseCommand(command: string): string[] {
-  let parts: string[] = [];
+  const parts: string[] = [];
   let index = 0;
   let chars: string[] = [];
 

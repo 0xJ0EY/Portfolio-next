@@ -111,8 +111,8 @@ function Move(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class MoveConfig implements ProgramConfig {
-  public readonly appName = "mv"
-  public readonly program = Move
+  public readonly appName = "mv";
+  public readonly program = Move;
 }
 
 export const moveConfig = new MoveConfig();

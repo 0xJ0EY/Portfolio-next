@@ -1,4 +1,3 @@
-
 import { SubViewParams } from "../../AlgorithmVisualizerView";
 import { SortView } from "../Containers/SortingView";
 import { SortingAlgorithmContainer } from "../Containers/SortingAlgorithmContainer";

@@ -25,8 +25,8 @@ export const constructIsOverDisplay = (ctx: CameraHandlerContext): ((data: Point
     if (first.object.name !== "Display") { return false; }
 
     return true;
-  }
-}
+  };
+};
 
 export function isMouseRotateCamera(data: MouseData): boolean {
   return data.isPrimaryDown();
@@ -77,7 +77,7 @@ export const getDisplay = (scene: Scene): Mesh | undefined => {
   const display = parent?.children.find(x => x.name === DisplayName) as Mesh | undefined;
 
   return display;
-}
+};
 
 export const calculateCameraPosition = (display: Mesh, fov: number, zoomDistance: number) => {
   const bb = display.geometry.boundingBox!;
@@ -116,8 +116,8 @@ export const calculateCameraPosition = (display: Mesh, fov: number, zoomDistance
     spherical,
     position,
     distance
-  }
-}
+  };
+};
 
 export function easeInOutSine(x: number): number {
   return -(Math.cos(Math.PI * x) - 1) / 2;

@@ -9,7 +9,7 @@ import { SortingAlgorithmContainerProps } from "./Containers";
 export type SortingDataGenerationStrategy = 'randomly-distributed' | 'sorted-left-to-right' | 'sorted-right-to-left';
 
 function generateRandomData(entries: number): SortViewEntry[] {
-  let data: SortViewEntry[] = [];
+  const data: SortViewEntry[] = [];
 
   for (let i = 0; i < entries; i++) {
     data.push({ value: i, color: 'white' });
@@ -25,7 +25,7 @@ function generateRandomData(entries: number): SortViewEntry[] {
 }
 
 function generateSortedDataLeftToRight(entries: number): SortViewEntry[] {
-  let data: SortViewEntry[] = [];
+  const data: SortViewEntry[] = [];
 
   for (let i = 0; i < entries; i++) {
     data.push({ value: i, color: 'white' });
@@ -35,7 +35,7 @@ function generateSortedDataLeftToRight(entries: number): SortViewEntry[] {
 }
 
 function generateSortedDataRightToLeft(entries: number): SortViewEntry[] {
-  let data: SortViewEntry[] = [];
+  const data: SortViewEntry[] = [];
 
   for (let i = entries; i > 0; i--) {
     data.push({ value: i, color: 'white' });
@@ -52,7 +52,7 @@ function generateData(strategy: SortingDataGenerationStrategy, entries: number):
   }
 }
 
-export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps) { 
+export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps) {
   const { entrypoint, params, title } = props;
 
   const apis = params.windowProps.application.apis;
@@ -82,13 +82,13 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
     const barGraph = graph.current;
 
     if (!barGraph) { return; }
-    if (!barGraph.bind(graphRef.current)) { return }
+    if (!barGraph.bind(graphRef.current)) { return; }
 
     function onResize() {
       const current = parent.current!;
 
       const width = current.scrollWidth;
-      const height = width / (16/8);
+      const height = width / (16 / 8);
 
       barGraph.resize(width, height);
     }
@@ -99,7 +99,7 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
     return () => {
       observer.disconnect();
       abortController.current?.abort();
-    }
+    };
   }, []);
 
   function onStart() {
@@ -107,7 +107,7 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
 
     setSorting(true);
     abortController.current = new AbortController();
-    
+
     let isSorted = false;
 
     entrypoint(view.current, abortController.current.signal).then(() => {
@@ -138,7 +138,7 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
         const offset = i * 0.1;
 
         const duration = 0.1;
-        
+
         const start = audioContext.currentTime + offset;
         const stop = start + duration;
 
@@ -198,11 +198,11 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
         <table>
           <tbody>
             <tr>
-            <td><label htmlFor="data-generation-strategy">{t('algorithms.data_generation_strategy')}</label></td>
+              <td><label htmlFor="data-generation-strategy">{t('algorithms.data_generation_strategy')}</label></td>
               <td>{ SortingGenerationStrategyDropdown("data-generation-strategy", dataGenStrategy, setDataGenStrategy, t) }</td>
             </tr>
             <tr>
-            <td><label htmlFor="generated-data-size">{t('algorithms.data_generation_points')}</label></td>
+              <td><label htmlFor="generated-data-size">{t('algorithms.data_generation_points')}</label></td>
               <td>{ DataGenerationEntriesInput("generated-data-size", amountOfEntries, setAmountOfEntries, 1, 2048) }</td>
             </tr>
           </tbody>

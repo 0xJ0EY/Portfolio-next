@@ -32,7 +32,7 @@ export class MonitorViewCameraState extends CameraState {
       this.ctx.cameraController.setOriginBoundaryY(1.5);
 
       focusDesktop();
-    }
+    };
 
     this.ctx.cameraController.enableDamping();
 
@@ -124,7 +124,7 @@ export class MonitorViewCameraState extends CameraState {
 
   private handleTouchOutsideDisplay(data: TouchData) {
     const coords = data.pointerCoordinates();
-    if (clickedDOMButton(data.hasTouchesDown(1), coords.x,coords.y)) { return; }
+    if (clickedDOMButton(data.hasTouchesDown(1), coords.x, coords.y)) { return; }
 
     const onSuccess = () => {
       this.manager.changeState(CameraHandlerState.FreeRoam);

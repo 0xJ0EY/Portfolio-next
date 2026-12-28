@@ -4,15 +4,15 @@ import { Terminal } from '@xterm/xterm';
 import { TerminalManager } from './TerminalManager';
 
 export interface TerminalConnector {
-  clear(): void;
-  writeResponse(response: string): void;
-  writeResponseLines(lines: string[]): void;
+  clear(): void,
+  writeResponse(response: string): void,
+  writeResponseLines(lines: string[]): void,
 
-  resetResponseLines(): void;
-  getResponseLines(): string[];
-  
-  enableOutput(): void;
-  disableOutput(): void;
+  resetResponseLines(): void,
+  getResponseLines(): string[],
+
+  enableOutput(): void,
+  disableOutput(): void
 }
 
 export default function TerminalApplicationView(props: WindowProps) {
@@ -27,7 +27,7 @@ export default function TerminalApplicationView(props: WindowProps) {
       terminal.current.focus();
     }
   }
-  
+
   useEffect(() => {
     if (!terminalRef.current) { return; }
 
@@ -52,7 +52,7 @@ export default function TerminalApplicationView(props: WindowProps) {
     return () => {
       manager.dispose();
       unsubscribe();
-    }
+    };
   }, []);
 
   useEffect(() => {
@@ -68,5 +68,5 @@ export default function TerminalApplicationView(props: WindowProps) {
       <link rel="stylesheet" href="/xterm/xterm.css"/>
       <div ref={terminalRef} style={{ height: '100%', width: '100%', background: '#000' }}></div>
     </>
-  )
-} 
+  );
+}

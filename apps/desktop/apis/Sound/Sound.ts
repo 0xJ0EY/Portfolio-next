@@ -2,16 +2,16 @@ import { ObserverSubject } from "@/data/Observer";
 
 type AudioOutput = {
   context: AudioContext,
-  master: GainNode,
-}
+  master: GainNode
+};
 
 type ActiveSound = {
   gain: GainNode,
   node: AudioBufferSourceNode | null,
   volume: number,
   muted: boolean,
-  stopped: boolean,
-}
+  stopped: boolean
+};
 
 export class SoundService extends ObserverSubject<boolean> {
   private enabled = true;

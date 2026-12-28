@@ -5,8 +5,8 @@ import { minimumDigits } from './util';
 import { useTranslation, I18n, TFunction } from 'next-i18next/pages';
 import React from 'react';
 
-function renderApplicationMenu(menuItems: MenuEntry[]) {  
-  let items = menuItems;
+function renderApplicationMenu(menuItems: MenuEntry[]) {
+  const items = menuItems;
 
   if (items.length === 0) {
     items.push({
@@ -29,11 +29,11 @@ function RenderMenu(menuEntries: MenuEntry) {
         const menuAction = () => {
           item.action();
           setOpen(false);
-        }
+        };
 
-        return <button className='system-button' onClick={menuAction}>{item.value}</button>
+        return <button className='system-button' onClick={menuAction}>{item.value}</button>;
       case 'spacer':
-        return <hr/>
+        return <hr/>;
     }
   }
 
@@ -44,21 +44,21 @@ function RenderMenu(menuEntries: MenuEntry) {
     const head = ref.current;
     const handleClickAfterOpeningMenu = (evt: PointerEvent)  => onClickAfterOpeningMenu(evt, head);
 
-    function onClickAfterOpeningMenu(evt: PointerEvent, head: HTMLElement) { 
+    function onClickAfterOpeningMenu(evt: PointerEvent, head: HTMLElement) {
       function isClickInMenu(evt: PointerEvent, head: HTMLElement): boolean {
         let current: HTMLElement | null = evt.target as HTMLElement;
-  
+
         while (current !== null) {
           if (current === head) { return true; }
-  
+
           current = current.parentElement;
         }
-  
+
         return false;
       }
-      
+
       if (isClickInMenu(evt, head)) { return; }
-  
+
       setOpen(false);
       window.removeEventListener('pointerdown', handleClickAfterOpeningMenu);
     }
@@ -66,8 +66,8 @@ function RenderMenu(menuEntries: MenuEntry) {
     setOpen(true);
     window.addEventListener('pointerdown', handleClickAfterOpeningMenu);
   }
-  
-  const menuItems = menuEntries.items.map((x, i) => <React.Fragment key={i}>{renderMenuItem(x)}</React.Fragment>)
+
+  const menuItems = menuEntries.items.map((x, i) => <React.Fragment key={i}>{renderMenuItem(x)}</React.Fragment>);
   const menuItemsContainer = menuItems.length > 0 ? <div className={styles.menuContent}>{menuItems}</div> : <></>;
 
   return (
@@ -75,11 +75,11 @@ function RenderMenu(menuEntries: MenuEntry) {
       <button className='system-button' onClick={onClickMenuTitle}>{menuEntries.displayOptions.boldText ? <b>{menuEntries.name}</b> : <span>{menuEntries.name}</span>}</button>
       {isOpen && menuItemsContainer}
     </div>
-  )
+  );
 }
 
 function renderDate(date: Date | undefined, t: TFunction) {
-  if (date === undefined) { return <></>};
+  if (date === undefined) { return <></>;}
 
   const weekday = t(`date.weekdays_short.${date.getDay()}`);
   const day     = date.getDate().toString();
@@ -93,18 +93,18 @@ function renderDate(date: Date | undefined, t: TFunction) {
       &nbsp;
       <span className={styles.month}>{month}</span>
     </>
-  )
+  );
 }
 
 function renderClock(date: Date | undefined) {
-  if (date === undefined) { return <></>};
+  if (date === undefined) { return <></>;}
 
   const hours = minimumDigits(date.getHours(), 2);
   const minutes = minimumDigits(date.getMinutes(), 2);
-  
-  const time = `${hours}:${minutes}`
 
-  return <>{time}</>
+  const time = `${hours}:${minutes}`;
+
+  return <>{time}</>;
 }
 
 function languageSelection(t: TFunction, i18n: I18n) {
@@ -115,21 +115,21 @@ function languageSelection(t: TFunction, i18n: I18n) {
   const englishEntry  = `${t('language.tags.en')} - ${t('language.english')}`;
   const dutchEntry    = `${t('language.tags.nl')} - ${t('language.dutch')}`;
 
-  let entry: MenuEntry = {
+  const entry: MenuEntry = {
     displayOptions: {},
     name: i18n.language.toLowerCase(),
     items: [
-      { kind: 'action', value: englishEntry, action: () => changeLanguage('en')},
-      { kind: 'action', value: dutchEntry, action: () => changeLanguage('nl')}
+      { kind: 'action', value: englishEntry, action: () => changeLanguage('en') },
+      { kind: 'action', value: dutchEntry, action: () => changeLanguage('nl') }
     ]
-  }
+  };
 
   return RenderMenu(entry);
 }
 
 type MenuBarProps = {
   manager: ApplicationManager
-}
+};
 
 const DateAndTime = () => {
   const { t, i18n } = useTranslation('common');
@@ -141,7 +141,7 @@ const DateAndTime = () => {
 
     return () => {
       clearInterval(interval);
-    }
+    };
   }, []);
 
   return (
@@ -150,8 +150,8 @@ const DateAndTime = () => {
       &nbsp;
       { renderClock(date) }
     </div>
-  )
-}
+  );
+};
 
 export const MenuBar = (props: MenuBarProps) => {
   const { t, i18n } = useTranslation('common');
@@ -167,7 +167,7 @@ export const MenuBar = (props: MenuBarProps) => {
 
   useEffect(() => {
     const unsubscribe = manager.subscribe(handleApplicationManagerEvent);
-    
+
     return () => {
       setAppMenuEntries([]);
       unsubscribe();
@@ -185,5 +185,5 @@ export const MenuBar = (props: MenuBarProps) => {
         <DateAndTime/>
       </div>
     </div>
-  </>
-}
+  </>;
+};

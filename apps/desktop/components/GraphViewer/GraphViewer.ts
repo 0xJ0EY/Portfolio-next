@@ -2,8 +2,8 @@ import { AreaView, AreaViewTile } from "@/applications/AlgorithmVisualizer/Algor
 import { SortView, SortViewEntry } from "@/applications/AlgorithmVisualizer/Algorithms/Containers/SortingView";
 
 interface Graph {
-  resize(width: number, height: number): void;
-  bind(element: HTMLCanvasElement): boolean;
+  resize(width: number, height: number): void,
+  bind(element: HTMLCanvasElement): boolean
 }
 
 export abstract class CanvasGraph implements Graph {
@@ -114,7 +114,7 @@ export class AreaGraph extends CanvasGraph {
         case "wall": return '#000';
         case "start": return '#0f0';
         case "end": return '#f00';
-        case "visited": return "#5ca314"
+        case "visited": return "#5ca314";
         case "happy-path": return '#90e83c';
       }
     }

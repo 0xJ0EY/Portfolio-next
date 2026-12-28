@@ -10,7 +10,7 @@ interface DfsNode {
 }
 
 function toHappyFlow(container: DfsNode): Point[] {
-  let nodes: Point[] = [];
+  const nodes: Point[] = [];
   let node: DfsNode | null = container;
 
   while (node !== null) {

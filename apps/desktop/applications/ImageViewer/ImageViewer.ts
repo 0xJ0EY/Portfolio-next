@@ -51,6 +51,6 @@ export class ImageViewerApplication extends Application {
         args: event.args,
         generator: () => { return View; }
       });
-    };
+    }
   }
 }

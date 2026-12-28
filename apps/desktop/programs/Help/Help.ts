@@ -1,5 +1,5 @@
-import { SystemAPIs } from "@/components/OperatingSystem"
-import { ProgramConfig } from "../Programs"
+import { SystemAPIs } from "@/components/OperatingSystem";
+import { ProgramConfig } from "../Programs";
 import { Shell } from "@/applications/Terminal/Shell";
 import { greenBright } from "ansi-colors";
 import { ansiStringPadEnd, ansiStringPadStart } from "@/applications/Terminal/TerminalManager";
@@ -35,8 +35,8 @@ function Help(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class HelpConfig implements ProgramConfig {
-  public readonly appName = "help"
-  public readonly program = Help
+  public readonly appName = "help";
+  public readonly program = Help;
 }
 
 export const helpConfig = new HelpConfig();

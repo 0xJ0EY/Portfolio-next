@@ -1,8 +1,8 @@
-import { SubViewParams } from "../../AlgorithmVisualizerView"
-import { SortView } from "./SortingView"
-import { SortingDataGenerationStrategy } from "./SortingAlgorithmContainer"
-import { PathFindingDataGenerationStrategy } from "./PathFindingAlgorithmContainer"
-import { AreaView } from "./AreaView"
+import { SubViewParams } from "../../AlgorithmVisualizerView";
+import { SortView } from "./SortingView";
+import { SortingDataGenerationStrategy } from "./SortingAlgorithmContainer";
+import { PathFindingDataGenerationStrategy } from "./PathFindingAlgorithmContainer";
+import { AreaView } from "./AreaView";
 
 export type AlgorithmOptions = {
   sorting: {
@@ -10,25 +10,25 @@ export type AlgorithmOptions = {
     amountOfEntries: number
   },
   pathFinding: {
-    dataGenerationStrategy: PathFindingDataGenerationStrategy
+    dataGenerationStrategy: PathFindingDataGenerationStrategy,
     width: number,
     height: number
   }
-}
+};
 
 export type SortingAlgorithmContainerProps = {
   params: SubViewParams,
   entrypoint: SortingAlgorithmEntrypoint,
   options: AlgorithmOptions,
-  title: string,
-}
+  title: string
+};
 
 export type PathFindingAlgorithmContainerProps = {
   params: SubViewParams,
   entrypoint: PathFindingAlgorithmEntrypoint,
   options: AlgorithmOptions,
-  title: string,
-}
+  title: string
+};
 
 export type SortingAlgorithmEntrypoint = (view: SortView, abortSignal: AbortSignal) => Promise<void>;
 export type PathFindingAlgorithmEntrypoint = (view: AreaView, abortSignal: AbortSignal) => Promise<void>;

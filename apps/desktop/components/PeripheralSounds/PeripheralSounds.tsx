@@ -4,8 +4,8 @@ import { SoundService } from "@/apis/Sound/Sound";
 
 type AudioFragment = {
   onDown?: string,
-  onUp?: string,
-}
+  onUp?: string
+};
 
 const PointerPrimaryKey = "pointer_primary";
 const PointerSecondaryKey = "pointer_secondary";
@@ -93,7 +93,7 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
 
   function onKeyUp(evt: KeyboardEvent) {
     if (evt.repeat) { return; }
-    
+
     const code = evt.code;
 
     if (!activeSounds.current[code]) { return; }
@@ -140,11 +140,11 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
-      
+
       window.removeEventListener('pointerdown', onPointerDown);
       window.removeEventListener('pointerup', onPointerUp);
-    }
+    };
   }, []);
 
-  return <></>
+  return <></>;
 }

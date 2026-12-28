@@ -87,7 +87,7 @@ const domKeyboardCodeToDosKeyCodes: Record<string, number> = {
   "ArrowDown": 264,
   "ArrowLeft": 263,
   "ArrowRight": 262,
-}
+};
 
 function domKeyboardCodeToDosKeyCode(code: string): number {
   return domKeyboardCodeToDosKeyCodes[code] ?? 0;
@@ -124,14 +124,14 @@ class Runner {
 
     this.audioHandler = emulatorsUi.sound.audioNode(this.ci);
     this.changeVolume(this.volume);
-    
+
     this.renderer = new DosWebGLRenderer(
       settings.canvas,
       this.ci,
       settings.width,
       settings.height,
       () => this.active
-   );
+    );
   }
 
   public sendKeyEvent(keyCode: number, pressed: boolean) {
@@ -167,7 +167,7 @@ function LoadingScreen(t: TFunction) {
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 export default function DosEmulator(props: { gameLocation: string, soundService: SoundService }) {
@@ -180,14 +180,14 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
   function handleSound(isEnabled: boolean, runner: Runner): void {
     runner.changeVolume(isEnabled ? 0.6 : 0.0);
   }
-  
+
   useEffect(() => {
     emulators.pathPrefix = "/emulators/";
 
     if (canvasContainerRef.current === null) { return; }
     if (canvasRef.current === null) { return; }
 
-    let movementOrigin: { x: number, y: number } | null = null; 
+    let movementOrigin: { x: number, y: number } | null = null;
 
     const runner = new Runner();
     const observer = new ResizeObserver((target) => {
@@ -205,33 +205,33 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
 
     const handleKeyDown = (evt: KeyboardEvent) => runner.sendKeyEvent(domKeyboardCodeToDosKeyCode(evt.code), true);
     const handleKeyUp = (evt: KeyboardEvent) => runner.sendKeyEvent(domKeyboardCodeToDosKeyCode(evt.code), false);
-    
+
     document.addEventListener('keydown', handleKeyDown, false);
     document.addEventListener('keyup', handleKeyUp, false);
 
     const hasPointerLock = (): boolean => {
       return document.pointerLockElement === canvasRef.current;
-    }
+    };
 
     const requestPointerLock = () => {
       if (!canvasRef.current) { return; }
       const canvas = canvasRef.current;
 
       canvas.requestPointerLock();
-    }
+    };
 
     const handleMouseDown = (evt: MouseEvent) => {
       if (!hasPointerLock()) {
         requestPointerLock();
         return;
       }
-      
+
       runner.sendMouseClick(evt.button, true);
-    }
+    };
 
     const handleMouseUp = (evt: MouseEvent) => {
       runner.sendMouseClick(evt.button, false);
-    } 
+    };
 
     const onMouseMove = (evt: MouseEvent) => {
 
@@ -247,15 +247,15 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
         if (movementOrigin === null) {
           movementOrigin = { x: evt.movementX, y: evt.movementY };
         }
-  
+
         const deltaX = evt.movementX - movementOrigin.x;
         const deltaY = evt.movementY - movementOrigin.y;
-  
+
         runner.sendMouseMovement(deltaX, deltaY);
-    } else {
+      } else {
         runner.sendMouseMovement(evt.movementX, evt.movementY);
       }
-    }
+    };
 
     const onPointerLockChange = () => {
       if (hasPointerLock()) {
@@ -263,7 +263,7 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
       } else {
         document.removeEventListener('mousemove', onMouseMove, false);
       }
-    }
+    };
 
     document.addEventListener('pointerlockchange', onPointerLockChange, false);
 
@@ -275,10 +275,11 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
     runner.start(
       {
         canvas: canvasRef.current,
-        width, height
+        width,
+        height
       },
       props.gameLocation
-    ).then(() => { setIsLoading(false) });
+    ).then(() => { setIsLoading(false); });
 
     observer.observe(canvasContainerRef.current);
 
@@ -292,7 +293,7 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
       document.removeEventListener('pointerlockchange', onPointerLockChange, false);
 
       document.removeEventListener('mousemove', onMouseMove, false);
-    }
+    };
   }, []);
 
   return (

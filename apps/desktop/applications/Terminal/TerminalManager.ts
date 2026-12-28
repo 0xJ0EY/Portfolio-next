@@ -57,7 +57,7 @@ function ansiSplit(ansi: string, maxLength: number): { part: string, offset: num
 
   const offset = index < ansi.length ? lastUsableIndex : index;
 
-  return { part: ansi.slice(0, lastUsableIndex), offset: offset };
+  return { part: ansi.slice(0, lastUsableIndex), offset };
 }
 
 export function ansiStringLength(ansi: string): number {
@@ -150,7 +150,7 @@ function splitStringInParts(input: string, cols: number): string[] {
   if (input === '') { return ['']; }
 
   let index = 0;
-  let parts: string[] = [];
+  const parts: string[] = [];
 
   while (index < input.length) {
     const { part, offset } = ansiSplit(input.slice(index), cols);
@@ -207,7 +207,7 @@ export class TerminalManager implements TerminalConnector {
 
     const baseY = this.promptLine - this.terminal.buffer.active.baseY;
 
-    return { x, y: baseY + y}
+    return { x, y: baseY + y };
   }
 
   private clearPrompt(): void {

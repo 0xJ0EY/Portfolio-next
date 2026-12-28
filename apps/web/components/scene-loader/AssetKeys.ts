@@ -1,3 +1,3 @@
 export enum AssetKeys {
-    CameraCollidable = 'camera_collidable'
+  CameraCollidable = 'camera_collidable'
 }

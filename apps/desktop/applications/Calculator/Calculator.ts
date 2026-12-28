@@ -71,7 +71,7 @@ export class CalculatorApplication extends Application {
       } else {
         this.focusWindow();
       }
-    };
+    }
 
     if (event.kind === 'application-quit') {
       this.currentWindow = null;

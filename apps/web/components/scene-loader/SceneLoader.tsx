@@ -17,7 +17,7 @@ function createSpacer(source: string, length: number, fill: string = '\xa0') {
 function ResourceLoadingStatus(loadingProgress: LoadingProgress) {
   const progress = loadingProgress.progress();
 
-  if (progress.loaded === progress.total) { 
+  if (progress.loaded === progress.total) {
     return (<h3>Finished loading resources</h3>);
   }
 
@@ -31,9 +31,9 @@ function DisplayResource(entry: LoadingProgressEntry) {
   state += Number(entry.downloaded);
   state += Number(entry.processed);
 
-  const displayState = <>({state}/{total})</>
+  const displayState = <>({state}/{total})</>;
 
-  return <li style={{ fontFamily: 'monospace' }} key={entry.name}>{entry.name}{createSpacer(entry.name, 30, '.')}{displayState}</li>
+  return <li style={{ fontFamily: 'monospace' }} key={entry.name}>{entry.name}{createSpacer(entry.name, 30, '.')}{displayState}</li>;
 }
 
 function OperatingSystemStats() {
@@ -54,7 +54,7 @@ function OperatingSystemStats() {
       <span>Magi (C)1998 Joeysoft, bv</span>
     </div>
     <br/>
-  </>)
+  </>);
 }
 
 function ShowLoadingResources(loadingProgress: LoadingProgress) {
@@ -86,7 +86,7 @@ function ShowUserMessage(props: { onClick: () => void }) {
 
     return () => {
       window.removeEventListener('resize', onResize);
-    }
+    };
   }, []);
 
   return (<>
@@ -94,10 +94,10 @@ function ShowUserMessage(props: { onClick: () => void }) {
       <div className={styles['user-message-position-container']}>
         <div className={styles['user-message-container']}>
           <h1>Portfolio of Joey de Ruiter</h1>
-          {smallWindow && <p className={styles['warning']}>WARNING: This portfolio is best experienced on a desktop, laptop or a tablet computer</p>}  
+          {smallWindow && <p className={styles['warning']}>WARNING: This portfolio is best experienced on a desktop, laptop or a tablet computer</p>}
           <p>If you&apos;re interested, you can download my CV from <a href="/assets/cv/Joey_de_Ruiter_resume.pdf" target="_blank">here</a>.</p>
-          
-          <p>            
+
+          <p>
             <span className={styles['continue-text']}>Click continue to begin</span>
             <span className={styles['blinking-cursor']}></span>
           </p>
@@ -157,7 +157,7 @@ function DisplayLoadingProgress(props: { loadingProgress: LoadingProgress }) {
       {loadingResources}
       <DisplayLoadingFooter/>
     </div>
-  </>)
+  </>);
 }
 
 function DisplayLoadingFooter() {
@@ -192,13 +192,13 @@ export function SceneLoader() {
 
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
   const [supportsWebGL, setSupportsWebGL] = useState<boolean | null>(null);
-  
+
   useEffect(() => {
     const hasWebGL = detectWebGL2();
     setSupportsWebGL(hasWebGL);
     if (!hasWebGL) { return; }
 
-    managerRef.current = new AssetManager(scenesRef.current, new LoadingManager())
+    managerRef.current = new AssetManager(scenesRef.current, new LoadingManager());
     const manager = managerRef.current;
 
     manager.init(isDebug());
@@ -230,13 +230,13 @@ export function SceneLoader() {
         actions.current = updateActions;
         setLoading(false);
       }
-    }
+    };
 
     fetchData();
 
     return () => {
       abortController.abort();
-    }
+    };
   }, []);
 
   useEffect(() => {
@@ -245,11 +245,12 @@ export function SceneLoader() {
     if (loadingProgress.isDoneLoading()) {
       if (!isDebug()) {
         setTimeout(() => { setShowProgress(false); }, 100);
-        setTimeout(() => { setLoadingUnderscore(false);
+        setTimeout(() => {
+          setLoadingUnderscore(false);
           // If a user has a mobile phone with a small screen, display the warning
           // Otherwise we just hide it
           if (!isMobileDevice()) { setShowMessage(false); }
-         }, 700);
+        }, 700);
       } else {
         setShowMessage(false);
         setShowProgress(false);
@@ -268,9 +269,9 @@ export function SceneLoader() {
     <Renderer
       loading={loading}
       showMessage={showMessage}
-      
+
       scenes={scenesRef.current}
       actions={actions.current}
     />
   </>);
-};
+}

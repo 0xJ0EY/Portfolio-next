@@ -1,4 +1,3 @@
-
 import {
   Camera,
   DepthTexture,
@@ -16,7 +15,7 @@ import { CutOutShader } from "./CutOutRenderShader";
 const RENDER_SAMPLES: number = 4;
 
 export class CutOutRenderShaderPass extends Pass {
-  private uniforms: {[uniform: string]: IUniform};
+  private uniforms: { [uniform: string]: IUniform };
   private material: ShaderMaterial;
   private fsQuad: FullScreenQuad;
 
@@ -106,7 +105,9 @@ export class CutOutRenderShaderPass extends Pass {
       renderer.setRenderTarget(writeBuffer);
 
       // TODO: Avoid using autoClear properties, see https://github.com/mrdoob/three.js/pull/15571#issuecomment-465669600
-      if (this.clear) renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil);
+      if (this.clear) {
+        renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil);
+      }
     }
 
     // Render the fullscreen quad with a composition of the sourceTexture and cutout

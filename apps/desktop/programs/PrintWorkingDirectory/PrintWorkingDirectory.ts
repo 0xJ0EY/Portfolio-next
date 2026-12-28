@@ -9,8 +9,8 @@ function PrintWorkingDirectory(shell: Shell, args: string[], apis: SystemAPIs): 
 }
 
 export class PrintWorkingDirectoryConfig implements ProgramConfig {
-  public readonly appName = "pwd"
-  public readonly program = PrintWorkingDirectory
+  public readonly appName = "pwd";
+  public readonly program = PrintWorkingDirectory;
 }
 
 export const pwdConfig = new PrintWorkingDirectoryConfig();

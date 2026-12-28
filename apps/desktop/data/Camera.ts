@@ -39,14 +39,14 @@ export class Camera {
     return {
       max: this.maxHorizontalOffset,
       current: this.horizontalOffset
-    }
+    };
   }
 
   get vertical() {
     return {
       max: this.maxVerticalOffset,
       current: this.verticalOffset
-    }
+    };
   }
 
   get zoom() {
@@ -54,6 +54,6 @@ export class Camera {
       min: this.minZoom,
       max: this.maxZoom,
       current: this.currentZoom
-    }
+    };
   }
 }

@@ -51,6 +51,6 @@ export class NotesApplication extends Application {
         args: event.args,
         generator: () => { return View; }
       });
-    };
+    }
   }
 }

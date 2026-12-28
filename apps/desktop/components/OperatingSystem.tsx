@@ -67,7 +67,7 @@ function handleParentResponsesClosure(
         break;
       }
     }
-  }
+  };
 }
 
 function clickedInteractiveWindowElement(element: HTMLElement): boolean {
@@ -87,7 +87,7 @@ export const OperatingSystem = () => {
 
   function handleTouchStartEvent(evt: TouchEvent) {
     if (isPhoneSafari()) {
-      let target = clickedInteractiveWindowElement(evt.target as HTMLElement);
+      const target = clickedInteractiveWindowElement(evt.target as HTMLElement);
       if (target) { evt.preventDefault(); }
     }
 
@@ -104,15 +104,15 @@ export const OperatingSystem = () => {
     const sensitivity = 0.005;
     const originCoords = touchOrigin.current.pointerCoordinates();
 
-    let vertical   = (coords.y - originCoords.y) * sensitivity;
-    let horizontal = -(coords.x - originCoords.x) * sensitivity;
+    const vertical   = (coords.y - originCoords.y) * sensitivity;
+    const horizontal = -(coords.x - originCoords.x) * sensitivity;
 
     return [camera.horizontalOffset + horizontal, camera.verticalOffset + vertical];
   }
 
   function handleZoomCameraEvent(camera: Camera, origin: TouchData, data: TouchData): number {
     const { min, max, current } = camera.zoom;
-    
+
     const bb1 = origin.boundingBox();
     const bb2 = data.boundingBox();
 
@@ -137,7 +137,7 @@ export const OperatingSystem = () => {
     const initialCam = initialCamera.current;
 
     const origin = touchOrigin.current;
-    
+
     if (isTouchMoveCamera(data)) {
       [cam.horizontalOffset, cam.verticalOffset] = handleMoveCameraEvent(initialCam, data.pointerCoordinates());
     }
@@ -192,7 +192,7 @@ export const OperatingSystem = () => {
     applicationManager.open('/Applications/About.app');
 
     if (ref.current) {
-      disableBrowserZoomTouchInteraction(ref.current)
+      disableBrowserZoomTouchInteraction(ref.current);
     }
 
     const handleParentEvent = handleParentResponsesClosure(initialCamera, camera, apis);
@@ -212,16 +212,16 @@ export const OperatingSystem = () => {
       }
 
       window.removeEventListener('message', handleParentEvent, false);
-    }
+    };
   }, []);
 
   return <>
-   <div ref={ref} className={styles.operatingSystem}>
+    <div ref={ref} className={styles.operatingSystem}>
       <MenuBar manager={applicationManager}/>
       <Desktop apis={apis} manager={applicationManager} windowCompositor={windowCompositor} />
       <Dock apis={apis} manager={applicationManager} windowCompositor={windowCompositor}></Dock>
       <DragAndDropView apis={apis}/>
       <PeripheralSounds apis={apis}/>
     </div>
-  </>
-}
+  </>;
+};

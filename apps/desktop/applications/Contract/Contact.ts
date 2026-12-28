@@ -45,7 +45,8 @@ export class ContactApplication extends Application {
     const x       = (window.innerWidth - width) / 2;
 
     return this.compositor.open({
-      x, y,
+      x,
+      y,
       height,
       width,
       title: `Contact`,
@@ -70,7 +71,7 @@ export class ContactApplication extends Application {
       } else {
         this.focusWindow();
       }
-    };
+    }
 
     if (event.kind === 'application-quit') {
       this.currentWindow = null;

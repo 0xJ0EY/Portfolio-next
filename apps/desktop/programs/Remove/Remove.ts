@@ -52,7 +52,7 @@ function RemoveDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
       return;
     }
 
-    if (!recursive && (node as FileSystemDirectory).children.count() > 0) {
+    if (!recursive && (node).children.count() > 0) {
       shell.getTerminal().writeResponse(`rm: ${path}: Directory not empty`);
       return;
     }
@@ -74,13 +74,13 @@ function RemoveDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
 
   // If for some reason (users) our current working directory has been deleted, change to the parent of the just deleted node
   if (!fs.getDirectory(shell.getPath()).ok) {
-    shell.changeDirectory(constructPath(nodeParent))
+    shell.changeDirectory(constructPath(nodeParent));
   }
 }
 
 export class RemoveConfig implements ProgramConfig {
-  public readonly appName = "rm"
-  public readonly program = RemoveDirectory
+  public readonly appName = "rm";
+  public readonly program = RemoveDirectory;
 }
 
 export const rmConfig = new RemoveConfig();

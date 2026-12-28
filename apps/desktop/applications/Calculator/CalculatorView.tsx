@@ -83,7 +83,7 @@ function serializeEquation(eq: Equation): string {
       case "unary": return serializeUnaryOperator(part.value);
       case "postfix": return serializePostfixOperator(part.value);
       case "grouping": return serializeGroupingSymbol(part.value);
-      case "error": return "Math error"
+      case "error": return "Math error";
     }
   }
 
@@ -98,7 +98,7 @@ function serializeEquation(eq: Equation): string {
 }
 
 function isLeftParenthesis(eqp: EquationPart): boolean {
-  return eqp.type === "grouping" && eqp.value === "("
+  return eqp.type === "grouping" && eqp.value === "(";
 }
 
 function isRightParenthesis(eqp: EquationPart): boolean {
@@ -222,8 +222,8 @@ function endsInOperand(eq: Equation): boolean {
 
 // Based on Dijkstra's shunting yard algo
 function convertInfixToRPN(equation: Equation): Equation {
-  let outputQueue: Queue<EquationPart> = new Queue();
-  let operatorStack: Stack<EquationPart> = new Stack();
+  const outputQueue: Queue<EquationPart> = new Queue();
+  const operatorStack: Stack<EquationPart> = new Stack();
 
   function handleLeftParenthesis(x: EquationPart): void {
     operatorStack.push(x);
@@ -235,7 +235,7 @@ function convertInfixToRPN(equation: Equation): Equation {
       outputQueue.enqueue(operatorStack.pop()!);
     }
 
-    let leftParen = operatorStack.pop()!;
+    const leftParen = operatorStack.pop()!;
 
     if (!isLeftParenthesis(leftParen)) {
       console.error("mismatch of left paren");
@@ -246,9 +246,9 @@ function convertInfixToRPN(equation: Equation): Equation {
     let cont = true;
 
     while (cont) {
-      let o1 = x.value as Operator;
+      const o1 = x.value as Operator;
 
-      let stackValue = operatorStack.peek();
+      const stackValue = operatorStack.peek();
       if (stackValue === null) { break; }
 
       // A prefix unary operator binds tighter than any binary operator, so it always goes first
@@ -257,28 +257,28 @@ function convertInfixToRPN(equation: Equation): Equation {
         continue;
       }
 
-      // there is an operator o2 at the top of the operator stack which is not a left parenthesis, 
+      // there is an operator o2 at the top of the operator stack which is not a left parenthesis,
       // Parentis are not operators but grouping symbols
       if (stackValue.type !== "operator") { break; }
-      let o2 = stackValue.value;
+      const o2 = stackValue.value;
 
       // and (o2 has greater precedence than o1 or (o1 and o2 have the same precedence and o1 is left-associative))
       // TODO: same precedence is not impl for now
-      let p = precedencePower(o2) >= precedencePower(o1);
+      const p = precedencePower(o2) >= precedencePower(o1);
 
       if (p) {
-        // pop o2 from the operator stack into the output queue    
+        // pop o2 from the operator stack into the output queue
         outputQueue.enqueue(operatorStack.pop()!);
       }
 
       cont = p;
     }
-    
+
     // push o1 onto the operator stack
     operatorStack.push(x);
   }
 
-  for (let x of equation) { 
+  for (const x of equation) {
     if (isNumber(x)) { outputQueue.enqueue(x); }
 
     // A postfix operator applies to the operand that is already complete in the output queue
@@ -336,7 +336,7 @@ function applyOperator(operator: Operator, left: StackValue, right: StackValue):
       case "-": return plain(x - y);
     }
   }
-  
+
   const p = right.value;
 
   switch (operator) {
@@ -348,7 +348,7 @@ function applyOperator(operator: Operator, left: StackValue, right: StackValue):
 }
 
 function computeRPN(input: Equation): Equation {
-  let stack: Stack<StackValue> = new Stack();
+  const stack: Stack<StackValue> = new Stack();
 
   for (const i of input) {
     if (i.type === "number") { stack.push(plain(numberToJsNumber(i.value))); }
@@ -407,9 +407,9 @@ function isTypingInEditableElement(target: EventTarget | null): boolean {
 export default function CalculatorApplicationView(props: WindowProps) {
   const { application, windowContext } = props;
 
-  let [current, setCurrent] = useState<Equation>([num("0")]);
-  let [history, setHistory] = useState<Equation>([]);
-  let [isAnswer, setIsAnswer] = useState<boolean>(false);
+  const [current, setCurrent] = useState<Equation>([num("0")]);
+  const [history, setHistory] = useState<Equation>([]);
+  const [isAnswer, setIsAnswer] = useState<boolean>(false);
 
   function updateCurrent(eq: Equation): void {
     setIsAnswer(false);
@@ -468,19 +468,19 @@ export default function CalculatorApplicationView(props: WindowProps) {
 
     if (isZero(last) && !isDecimalChar) {
       updateCurrent(slice.concat(constructNumber(char)));
-    } else 
-    if (isUnary(last)) {
-      updateCurrent(slice.concat(last).concat(constructNumber(char)));
-    } else {
-      const updated = appendNumber(last, char);
+    } else
+      if (isUnary(last)) {
+        updateCurrent(slice.concat(last).concat(constructNumber(char)));
+      } else {
+        const updated = appendNumber(last, char);
 
-      if (!updated) {
-        console.error("Unable to construct a valid number");
-        return;
+        if (!updated) {
+          console.error("Unable to construct a valid number");
+          return;
+        }
+
+        updateCurrent(slice.concat(updated));
       }
-
-      updateCurrent(slice.concat(updated));
-    }
   }
 
   function computeAnswer(): void {
@@ -494,7 +494,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
   }
 
   function enterOperand(operator: Operator): void {
-    let last = current[current.length - 1];
+    const last = current[current.length - 1];
 
     if (isError(last)) { return; }
 
@@ -504,7 +504,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
       } else {
         updateCurrent([num("0")]);
       }
-      
+
       return;
     }
 
@@ -514,7 +514,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
     }
 
     if (isOperator(last) || isUnaryOperator(last)) {
-      let slice = current.slice(0, current.length - 1) ?? [];
+      const slice = current.slice(0, current.length - 1) ?? [];
       const beforeLast = slice[slice.length - 1];
 
       if (beforeLast && isLeftParenthesis(beforeLast)) {
@@ -660,53 +660,53 @@ export default function CalculatorApplicationView(props: WindowProps) {
     return () => window.removeEventListener('keydown', listener);
   }, []);
 
-  let historyEquation = serializeEquation(history);
-  let currentEquation = serializeEquation(current);
+  const historyEquation = serializeEquation(history);
+  const currentEquation = serializeEquation(current);
 
   return (
     <div className={styles['calculator']}>
-    <div className={styles['content-screen']}>
-      <div className="content">
-        <span className={styles['result-history']}>{ historyEquation }</span>
-        <span className={styles['result-current']}>{ currentEquation }</span>
+      <div className={styles['content-screen']}>
+        <div className="content">
+          <span className={styles['result-history']}>{ historyEquation }</span>
+          <span className={styles['result-current']}>{ currentEquation }</span>
+        </div>
       </div>
-    </div>
-    <div className={styles['keypad']}>
-      <div className={styles['row']}>
-        <button className={`system-button ${styles['button']}`} onClick={() => clickBackspace()}>&#8592;</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => clickAllClear()}>AC</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => clickPercent()}>%</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("/")}>&#247;</button>
-      </div>
+      <div className={styles['keypad']}>
+        <div className={styles['row']}>
+          <button className={`system-button ${styles['button']}`} onClick={() => clickBackspace()}>&#8592;</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => clickAllClear()}>AC</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => clickPercent()}>%</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("/")}>&#247;</button>
+        </div>
 
-      <div className={styles['row']}>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("7")}>7</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("8")}>8</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("9")}>9</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("*")}>&#215;</button>
-      </div>
+        <div className={styles['row']}>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("7")}>7</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("8")}>8</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("9")}>9</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("*")}>&#215;</button>
+        </div>
 
-      <div className={styles['row']}>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("4")}>4</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("5")}>5</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("6")}>6</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("-")}>-</button>
-      </div>
-      
-      <div className={styles['row']}>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("1")}>1</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("2")}>2</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("3")}>3</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("+")}>+</button>
-      </div>
+        <div className={styles['row']}>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("4")}>4</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("5")}>5</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("6")}>6</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("-")}>-</button>
+        </div>
 
-      <div className={styles['row']}>
-        <button className={`system-button ${styles['button']}`} onClick={() => clickInverse()}>inv</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("0")}>0</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => enterNumber(".")}>.</button>
-        <button className={`system-button ${styles['button']}`} onClick={() => computeAnswer()}>=</button>
+        <div className={styles['row']}>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("1")}>1</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("2")}>2</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("3")}>3</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterOperand("+")}>+</button>
+        </div>
+
+        <div className={styles['row']}>
+          <button className={`system-button ${styles['button']}`} onClick={() => clickInverse()}>inv</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber("0")}>0</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => enterNumber(".")}>.</button>
+          <button className={`system-button ${styles['button']}`} onClick={() => computeAnswer()}>=</button>
+        </div>
       </div>
-    </div>
     </div>
   );
 }

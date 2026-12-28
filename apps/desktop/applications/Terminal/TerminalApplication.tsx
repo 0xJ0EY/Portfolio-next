@@ -34,7 +34,7 @@ export class TerminalApplication extends Application {
       displayOptions: { boldText: true },
       name: 'Terminal',
       items: []
-    }]
+    }];
   }
 
   on(event: ApplicationEvent, windowContext?: WindowContext): void {
@@ -51,6 +51,6 @@ export class TerminalApplication extends Application {
         args: event.args,
         generator: () => { return View; }
       });
-    };
+    }
   }
 }

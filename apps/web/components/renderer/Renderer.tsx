@@ -1,4 +1,4 @@
-import styles from './Renderer.module.css'
+import styles from './Renderer.module.css';
 import { RefObject, useEffect, useRef, useState } from "react";
 import { DepthTexture, LinearFilter, PerspectiveCamera, RGBAFormat, Scene, VSMShadowMap, WebGLRenderer, WebGLRenderTarget } from "three";
 import { calculateAspectRatio, disableTouchInteraction, enableTouchInteraction, isFirefox, isSafari, sendMessageToIframe } from './util';
@@ -26,7 +26,7 @@ export interface RendererScenes {
   sourceScene: Scene,
   cutoutScene: Scene,
   cssScene: Scene
-};
+}
 
 const createCamera = (fov: number, aspectRatio: number): PerspectiveCamera => {
   const camera = new PerspectiveCamera(fov, aspectRatio, 0.1, 1000);
@@ -34,10 +34,10 @@ const createCamera = (fov: number, aspectRatio: number): PerspectiveCamera => {
   camera.position.z = 5;
 
   return camera;
-}
+};
 
 function createRenderers(width: number, height: number): [WebGLRenderer, CSS3DRenderer] {
-  const powerPreference = isFirefox() ? 'default' : 'high-performance' // TODO: Check if Firefox fixed the bug and this can be removed
+  const powerPreference = isFirefox() ? 'default' : 'high-performance'; // TODO: Check if Firefox fixed the bug and this can be removed
   const webglRenderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference });
 
   webglRenderer.shadowMap.enabled = true;
@@ -54,7 +54,7 @@ function createRenderers(width: number, height: number): [WebGLRenderer, CSS3DRe
 const resizeCamera = (camera: PerspectiveCamera, aspectRatio: number): void => {
   camera.aspect = aspectRatio;
   camera.updateProjectionMatrix();
-}
+};
 
 const resizeRenderers = (composer: EffectComposer, webGlRenderer: WebGLRenderer, cssRenderer: CSS3DRenderer, width: number, height: number): void => {
   composer.setSize(width, height);
@@ -65,8 +65,8 @@ const resizeRenderers = (composer: EffectComposer, webGlRenderer: WebGLRenderer,
 const createComposerTarget = (renderer: WebGLRenderer, width: number, height: number): WebGLRenderTarget => {
   const target = new WebGLRenderTarget(
     width,
-    height, 
-    { 
+    height,
+    {
       minFilter: LinearFilter,
       magFilter: LinearFilter,
       format: RGBAFormat,
@@ -75,18 +75,18 @@ const createComposerTarget = (renderer: WebGLRenderer, width: number, height: nu
   );
 
   return target;
-}
+};
 
 const createComposer = (renderer: WebGLRenderer, width: number, height: number): EffectComposer => {
   const composer = new EffectComposer(renderer, createComposerTarget(renderer, width, height));
   composer.setSize(width, height);
 
   return composer;
-}
+};
 
 const renderWebglContext = (composer: EffectComposer): void => {
   composer.render();
-}
+};
 
 const renderCssContext = (scene: Scene, renderer: CSS3DRenderer, camera: PerspectiveCamera): void => {
   // The CSS renderer does something special to fix the rendering for Safari
@@ -102,13 +102,13 @@ const renderCssContext = (scene: Scene, renderer: CSS3DRenderer, camera: Perspec
   renderer.render(scene, camera);
 
   camera.matrixWorldAutoUpdate = true;
-}
+};
 
 interface RendererProps {
   loading: boolean,
-  showMessage: boolean, 
+  showMessage: boolean,
   scenes: RendererScenes,
-  actions: UpdateAction[],
+  actions: UpdateAction[]
 }
 
 function handleDesktopRequestsClosure(cameraHandler: CameraHandler) {
@@ -169,7 +169,7 @@ function handleDesktopRequestsClosure(cameraHandler: CameraHandler) {
         });
       }
     }
-  }
+  };
 }
 
 
@@ -192,7 +192,7 @@ export const Renderer = (props: RendererProps) => {
   const mouseProgressCircle = HandleMouseInteractionInformation(touchEvents);
   const touchProgressCircle = HandleTouchProgressCircle(touchEvents);
 
-  let then: RefObject<number | null> = useRef(null);
+  const then: RefObject<number | null> = useRef(null);
 
   function handleCameraHandlerStateChange(state: CameraHandlerState): void {
     setCameraHandlerState(state);
@@ -203,7 +203,7 @@ export const Renderer = (props: RendererProps) => {
     const webglRenderNode = webglOutputRef.current;
 
     const debug = isDebug();
-    
+
     if (cssRenderNode == null || webglRenderNode == null) { return; }
 
     let animationFrameId: number | null = null;
@@ -216,7 +216,7 @@ export const Renderer = (props: RendererProps) => {
     const [renderer, cssRenderer] = createRenderers(width, height);
 
     renderer.setPixelRatio(getRenderPixelRatio());
-    
+
     disableTouchInteraction(cssRenderNode);
     disableTouchInteraction(webglRenderNode);
 
@@ -255,20 +255,20 @@ export const Renderer = (props: RendererProps) => {
     if (debug) {
       webglRenderNode.appendChild(stats.dom);
     }
-    
+
     const animate = function(now: number) {
       if (then.current == null) { then.current = now; }
       const deltaTime = (now - then.current) * 0.001; // Get delta time in seconds
       then.current = now;
 
       animationFrameId = requestAnimationFrame(animate);
-      
+
       if (debug) { stats.begin(); }
 
       for (const action of actions) {
         action(deltaTime);
       }
-      
+
       renderWebglContext(composer);
       renderCssContext(cssScene, cssRenderer, camera);
 
@@ -276,8 +276,8 @@ export const Renderer = (props: RendererProps) => {
       cameraHandler.update(deltaTime);
 
       if (debug) { stats.end(); }
-    }
-    
+    };
+
     const onWindowResize = function() {
       const [width, height] = getBrowserDimensions();
 
@@ -289,7 +289,7 @@ export const Renderer = (props: RendererProps) => {
         width: window.innerWidth,
         height: window.innerHeight,
       });
-    }
+    };
 
     const onDestroy = function() {
       if (animationFrameId) { cancelAnimationFrame(animationFrameId); }
@@ -310,7 +310,7 @@ export const Renderer = (props: RendererProps) => {
 
       window.removeEventListener('resize', onWindowResize, false);
       window.removeEventListener('message', handleDesktopEvent, false);
-    }
+    };
 
     window.addEventListener('resize', onWindowResize, false);
     window.addEventListener('message', handleDesktopEvent, false);
@@ -327,7 +327,7 @@ export const Renderer = (props: RendererProps) => {
 
       cameraHandlerRef.current!.changeState(CameraHandlerState.Cinematic);
     }
-  }, [showMessage])
+  }, [showMessage]);
 
   useEffect(() => {
     if (!loading) {

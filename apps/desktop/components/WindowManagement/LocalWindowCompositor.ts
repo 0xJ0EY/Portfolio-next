@@ -29,7 +29,7 @@ export class LocalWindowCompositor {
       return event.windowId == windowId;
     }
 
-    return this.compositor.subscribeWithFilter(filterOnWindowId, handler)
+    return this.compositor.subscribeWithFilter(filterOnWindowId, handler);
   }
 
   public subscribeWithFilter(windowId: number, predicate: FilterPredicate, handler: WindowEventHandler): Action<void> {

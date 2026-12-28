@@ -66,7 +66,7 @@ export class DoomApplication extends Application {
       } else {
         this.focusWindow();
       }
-    };
+    }
 
     if (event.kind === 'application-quit') {
       this.currentWindow = null;

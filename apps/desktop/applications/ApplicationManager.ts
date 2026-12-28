@@ -35,21 +35,21 @@ export type MenuItemAction = {
   kind: 'action',
   value: string,
   action: () => void
-}
+};
 
 export type MenuItemSpacer = {
   kind: 'spacer'
-}
+};
 
 export type MenuItem = MenuItemSpacer | MenuItemAction;
 
 export interface MenuDisplayOptions {
   boldText?: boolean
-};
+}
 
 export interface MenuEntry {
   readonly displayOptions: MenuDisplayOptions,
-  readonly name: string
+  readonly name: string,
   readonly items: MenuItem[]
 }
 
@@ -75,7 +75,7 @@ export abstract class Application {
 
     if (event.kind === 'application-kill') {
       this.manager.quit();
-      return;
+
     }
   }
 
@@ -117,23 +117,23 @@ export abstract class Application {
 type ApplicationInstance = {
   application: Application,
   context: ApplicationContext,
-  processId: number,
-}
+  processId: number
+};
 
 export interface BaseApplicationManager {
-  open(argument: string): Result<number, Error>;
-  kill(processId: number): void;
+  open(argument: string): Result<number, Error>,
+  kill(processId: number): void
 }
 
 
 export type ApplicationManagerFocusEvent = {
   kind: 'focus',
   application: Application
-}
+};
 
 export type ApplicationManagerUpdateEvent = {
   kind: 'update'
-}
+};
 
 export type ApplicationManagerEvent = ApplicationManagerFocusEvent | ApplicationManagerUpdateEvent;
 
@@ -156,7 +156,7 @@ export class ApplicationManager implements BaseApplicationManager {
 
   public subscribe(listener: ApplicationManagerListener) {
     this.observers.push(listener);
-    return () => { this.unsubscribe(listener); }
+    return () => { this.unsubscribe(listener); };
   }
 
   public unsubscribe(listener: ApplicationManagerListener) {
@@ -183,7 +183,7 @@ export class ApplicationManager implements BaseApplicationManager {
   public listApplications(): Application[] {
     return this.processes
       .filter(x => x !== null)
-      .map(x => x!.application);
+      .map(x => x.application);
   }
 
   private openApplication(application: FileSystemApplication, path: string, args: string): Result<number, Error> {
@@ -196,21 +196,21 @@ export class ApplicationManager implements BaseApplicationManager {
       parent.application.on(createApplicationOpenEvent(false, args));
 
       return Ok(parent.processId);
-    } else {
-      const instance = {
-        application: application.entrypoint(compositor, manager, this.apis),
-        context: new ApplicationContext(path, compositor),
-        processId: this.processId
-      };
-
-      this.processes.push(instance);
-
-      instance.application.on(createApplicationOpenEvent(true, args));
-
-      this.publishChanges({ kind: 'update'});
-
-      return Ok(this.processId++);
     }
+    const instance = {
+      application: application.entrypoint(compositor, manager, this.apis),
+      context: new ApplicationContext(path, compositor),
+      processId: this.processId
+    };
+
+    this.processes.push(instance);
+
+    instance.application.on(createApplicationOpenEvent(true, args));
+
+    this.publishChanges({ kind: 'update' });
+
+    return Ok(this.processId++);
+
   }
 
   private openDirectory(path: string): Result<number, Error> {
@@ -238,8 +238,8 @@ export class ApplicationManager implements BaseApplicationManager {
         const targetPath  = constructPath(target);
 
         return this.openFileSystemNode(target, targetPath, args);
-      };
-      default: return Err(Error("Not yet implemented"))
+      }
+      default: return Err(Error("Not yet implemented"));
     }
   }
 

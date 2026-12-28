@@ -1,5 +1,5 @@
-import { SystemAPIs } from "@/components/OperatingSystem"
-import { ProgramConfig } from "../Programs"
+import { SystemAPIs } from "@/components/OperatingSystem";
+import { ProgramConfig } from "../Programs";
 import { Shell } from "@/applications/Terminal/Shell";
 
 function MessageOfTheDay(shell: Shell, args: string[], apis: SystemAPIs): void {
@@ -12,8 +12,8 @@ function MessageOfTheDay(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class MessageOfTheDayConfig implements ProgramConfig {
-  public readonly appName = "motd"
-  public readonly program = MessageOfTheDay
+  public readonly appName = "motd";
+  public readonly program = MessageOfTheDay;
 }
 
 export const motdConfig = new MessageOfTheDayConfig();

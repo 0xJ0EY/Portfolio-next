@@ -10,7 +10,7 @@ export abstract class CameraState {
   abstract transition(): void;
 
   isTransitioning(): boolean {
-    return this.ctx.cameraController.isTransitioning()
+    return this.ctx.cameraController.isTransitioning();
   }
 
   abstract onUserEvent(data: UserInteractionEvent): void;

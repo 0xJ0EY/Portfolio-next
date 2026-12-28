@@ -1,4 +1,4 @@
-import type { NextApiRequest, NextApiResponse } from 'next'
+import type { NextApiRequest, NextApiResponse } from 'next';
 import { Ok, Result } from 'result';
 import { z } from "zod";
 import nodemailer from "nodemailer";
@@ -8,15 +8,15 @@ type SendEmailRequestData = {
   email: string,
   company?: string,
   message: string
-}
+};
 
 type ResponseData = {
   message: string
-}
+};
 
 type ResponseError = {
   error: any
-}
+};
 
 const contactSchema = z.object({
   name: z.string().min(1),

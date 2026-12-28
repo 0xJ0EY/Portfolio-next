@@ -53,7 +53,7 @@ export default function ContactApplicationView(props: WindowProps) {
 
   function handleChange(e: any) {
     setInputFields({ ...inputFields, [e.target.name]: e.target.value });
-  } 
+  }
 
   function resetInput() {
     setInputFields({
@@ -61,7 +61,7 @@ export default function ContactApplicationView(props: WindowProps) {
       email: "",
       company: "",
       message: ""
-    })
+    });
   }
 
   async function sendEmail() {
@@ -83,14 +83,14 @@ export default function ContactApplicationView(props: WindowProps) {
   }
 
   function validateForm(): ValidationError[] {
-    let errors: ValidationError[] = [];
+    const errors: ValidationError[] = [];
 
     if (isEmpty(inputFields.name)) { errors.push('empty-name'); }
     if (isEmpty(inputFields.email)) { errors.push('empty-email'); }
     if (isEmpty(inputFields.message)) { errors.push('empty-message'); }
 
     if (!isEmail(inputFields.email)) { errors.push('invalid-email'); }
-    
+
     return errors;
   }
 
@@ -145,7 +145,7 @@ export default function ContactApplicationView(props: WindowProps) {
                   <span>{t("contact.processed")}</span>
                 </div> : <></>
               }
-              
+
               <div className={styles['form-row']}>
                 <label htmlFor="name"><span className={styles.required}>*</span>{t("contact.name")}:</label>
                 <input
@@ -202,12 +202,12 @@ export default function ContactApplicationView(props: WindowProps) {
                   value={inputFields.message}
                   onChange={handleChange}
                   required
-                  />
+                />
               </div>
 
               <div className={styles['form-row']}>
                 <input type="submit" className="system-button" disabled={!isFormValid() || loading} value={t("contact.send")}/>
-                
+
                 <div className={styles['instructions']}>
                   <span>{t("contact.message_forwarding_instructions")}</span>
                   <span className={styles['required-instructions']}><span className={styles.required}>*</span> = {t("contact.required")}</span>

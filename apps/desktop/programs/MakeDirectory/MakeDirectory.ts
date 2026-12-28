@@ -94,8 +94,8 @@ function MakeDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class MakeDirectoryConfig implements ProgramConfig {
-  public readonly appName = "mkdir"
-  public readonly program = MakeDirectory
+  public readonly appName = "mkdir";
+  public readonly program = MakeDirectory;
 }
 
 export const mkdirConfig = new MakeDirectoryConfig();

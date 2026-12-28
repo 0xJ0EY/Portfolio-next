@@ -31,7 +31,7 @@ export type SubViewParams = {
   changeParent: (view: SubView) => void,
   translate: TFunction,
   language: string
-}
+};
 
 function Contact(props: { manager: BaseApplicationManager, language: string }) {
   function openContactApp() {
@@ -88,7 +88,7 @@ function HomeSubView(params: SubViewParams) {
         <button className={`${styles['home-button']} system-button ${mobileClass}`} onClick={() => params.changeParent('contact')}>{t("about.navigation.contact")}</button>
       </div>
     </div>
-  </>)
+  </>);
 }
 
 export function SubViewNavigation(params: SubViewParams) {
@@ -111,7 +111,7 @@ export function SubViewNavigation(params: SubViewParams) {
         <button className='system-button' onClick={() => params.changeParent('contact')}>{t("about.navigation.contact")}</button>
       </div>
     </div>
-  </>)
+  </>);
 }
 
 function AboutSubView(params: SubViewParams) {
@@ -141,7 +141,7 @@ function AboutSubView(params: SubViewParams) {
         </p>
 
         <p>Bedankt om tijd vrij te maken voor het bekijken van mijn portfolio website. Ik hoop dat je er even veel plezier van hebt, als ik had tijdens het ontwikkelen. Als je opmerkingen of vragen hebt, neem contact met mij op via de <a onClick={() => openContactApp()} href='#contact'>contact applicatie</a> of schiet een mailtje naar met via <a href='mailto:contact@joeyderuiter.me'>contact@joeyderuiter.me</a></p>
-        
+
         <DownloadCv translate={params.translate}/>
 
         <h2>Over mij</h2>
@@ -163,7 +163,7 @@ function AboutSubView(params: SubViewParams) {
         <p>Nadat ik mijn stages en opleiding had afgerond besloot ik bij BPI te blijven werken. Ik was op het iMatch team geplaatst. Dit team was verantwoordelijk voor het bouwen en ontwikkelen van de software en hardware oplossing van de iMatch. Een apparaat gebruikt voor het verifiëren van reisdocumenten en opnemen van vingerafdrukken.</p>
 
         <p>Na BPI kreeg ik de kans om mee te bouwen aan een intern platform voor het managen van het transport van bloemen door heel Europa. Het doel waarvoor ik ingehuurd was, was algemene ontwikkeling van de software, de kwaliteit van het platform verbeteren en het onderhoudbaar maken voor toekomstige ontwikkelingen.</p>
-      
+
         <h2>Hobbies</h2>
 
         <p>Veel van mijn hobbies zijn gecentreerd rondom de computer, maar niet allemaal. Iedere zondag doe ik een rondje op de racefiets met een klein groepje vrienden en mijn vader. Daarnaast vind ik het leuk om kleine programma’s te schrijven om nieuwe technologieën uit te proberen.</p>
@@ -261,7 +261,7 @@ function ExperienceSubView(params: SubViewParams) {
 
     const ing = (<>
       <p>Bij ING werkte ik samen met een andere stagiair van mijn hogeschool aan een interne tool voor het detecteren en repareren van data discrepanties tussen microservices. Ik werkte voornamelijk aan de backend van deze tool, maar was ook verantwoordelijk voor het onderhouden van de CI/CD pipelines en de omgevingen waarop de tool draaide.</p>
-    
+
       <p>Het team bestond uit twee stagiairs, twee interne ING developers en een chapter lead.</p>
 
       <p>Een groot deel van het werk was het vastleggen van de functionele en technische requirements van de nieuwe features. Hieronder viel het design en development van deze features, maar ook access aanvragen bij andere teams voor de services die gebruikt worden door de API.</p>
@@ -282,7 +282,7 @@ function ExperienceSubView(params: SubViewParams) {
       <p>PHP, jQuery en Git</p>
     </>);
 
-    return { freelance, bpi, ing, floro }
+    return { freelance, bpi, ing, floro };
   }
 
   function englishContent() {
@@ -341,7 +341,7 @@ function ExperienceSubView(params: SubViewParams) {
       <p>PHP, jQuery and git</p>
     </>);
 
-    return { freelance, bpi, ing, floro }
+    return { freelance, bpi, ing, floro };
   }
 
   const content = params.language === 'nl' ? dutchContent() : englishContent();
@@ -354,16 +354,16 @@ function ExperienceSubView(params: SubViewParams) {
 
         <h2>2023 - Current - Freelance</h2>
         { content.freelance }
-        
+
         <h2>2021 - 2023 - BPI services b.v.</h2>
         { content.bpi }
-        
+
         <h2>2020 - 2021 - ING</h2>
         { content.ing }
 
         <h2>2015 - 2017 - Floro</h2>
         { content.floro }
-        
+
         <DownloadCv translate={params.translate}/>
 
         <Contact manager={params.manager} language={params.language} />
@@ -447,7 +447,7 @@ function RenderSubView(view: SubView, params: SubViewParams): JSX.Element {
     case 'project-albert': return ProjectAlbert(params);
     case 'project-paintboy': return ProjectPaintboy(params);
   }
-  
+
   return <></>;
 }
 
@@ -491,7 +491,7 @@ export default function AboutApplicationView(props: WindowProps) {
 
     return () => {
       unsubscribe();
-    }
+    };
   }, []);
 
   useEffect(() => {
@@ -523,5 +523,5 @@ export default function AboutApplicationView(props: WindowProps) {
         </div>
       </div>
     </div>
-  )
+  );
 }

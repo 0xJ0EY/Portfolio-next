@@ -14,8 +14,8 @@ export interface ItemDragNode {
 }
 
 export interface FileSystemItemDragData {
-  nodes: ItemDragNode[],
-};
+  nodes: ItemDragNode[]
+}
 
 export type FileSystemItemDragEvent = CustomEvent<FileSystemItemDragData>;
 
@@ -25,16 +25,16 @@ export interface DragAndDropData {
   action: 'start' | 'move' | 'drop',
   files: FileSystemItemDragData,
   x: number,
-  y: number,
+  y: number
 }
 
 class DragAndDropContext {
   private listeners: (DragAndDropListener)[] = [];
 
   public subscribe(listener: DragAndDropListener): Action<void> {
-    this.listeners.push(listener)
+    this.listeners.push(listener);
 
-    return () => { this.unsubscribe(listener); }
+    return () => { this.unsubscribe(listener); };
   }
 
   public unsubscribe(listener: DragAndDropListener) {

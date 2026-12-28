@@ -67,11 +67,11 @@ function getDesktopTargetUrl(): string {
     const vercelUrl = process.env.NEXT_PUBLIC_VERCEL_BRANCH_URL ?? window.location.host;
 
     return transformWebUrlToDesktop(vercelUrl);
-  } else {
-    const target = process.env.NEXT_PUBLIC_TARGET_URL ?? 'http://127.0.0.1:3001/'
-
-    return target;
   }
+  const target = process.env.NEXT_PUBLIC_TARGET_URL ?? 'http://127.0.0.1:3001/';
+
+  return target;
+
 }
 
 function getDesktopTarget(debug: boolean): string {
@@ -87,7 +87,7 @@ export function NoopLoader(): AssetLoader {
     downloader: null,
     builder: null,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function LightsLoader(): AssetLoader {
@@ -103,7 +103,7 @@ export function LightsLoader(): AssetLoader {
     downloader: null,
     builder,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function FloorLoader(): AssetLoader {
@@ -111,8 +111,8 @@ export function FloorLoader(): AssetLoader {
   let texture: Texture | null = null;
 
   async function downloader(context: AssetManagerContext): Promise<void> {
-    const textureLoader = async () => { texture = await loadTexture(context, '/assets/SmoothFloor.jpg'); }
-    const assetLoader   = async () => { asset = await loadModel(context, '/assets/SmoothFloor.glb'); }
+    const textureLoader = async () => { texture = await loadTexture(context, '/assets/SmoothFloor.jpg'); };
+    const assetLoader   = async () => { asset = await loadModel(context, '/assets/SmoothFloor.glb'); };
 
     await Promise.all([textureLoader(), assetLoader()]);
   }
@@ -139,7 +139,7 @@ export function FloorLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function DeskLoader(): AssetLoader {
@@ -147,8 +147,8 @@ export function DeskLoader(): AssetLoader {
   let texture: Texture | null = null;
 
   async function downloader(context: AssetManagerContext): Promise<void> {
-    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Desk.jpg'); }
-    const assetLoader   = async () => { asset = await loadModel(context, '/assets/Desk.glb'); }
+    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Desk.jpg'); };
+    const assetLoader   = async () => { asset = await loadModel(context, '/assets/Desk.glb'); };
 
     await Promise.all([textureLoader(), assetLoader()]);
   }
@@ -179,7 +179,7 @@ export function DeskLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function MonitorLoader(): AssetLoader {
@@ -190,10 +190,10 @@ export function MonitorLoader(): AssetLoader {
   let asset: GLTF | null;
 
   async function downloader(context: AssetManagerContext): Promise<void> {
-    const monitorLoader   = async () => { monitorTexture = await loadTexture(context, '/assets/Monitor.jpg'); }
-    const computerLoader  = async () => { computerTexture = await loadTexture(context, '/assets/Computer.jpg'); }
-    const namePlateLoader = async () => { namePlateTexture = await loadTexture(context, '/assets/NamePlate.jpg'); }
-    const assetLoader     = async () => { asset = await loadModel(context, '/assets/Monitor.glb'); }
+    const monitorLoader   = async () => { monitorTexture = await loadTexture(context, '/assets/Monitor.jpg'); };
+    const computerLoader  = async () => { computerTexture = await loadTexture(context, '/assets/Computer.jpg'); };
+    const namePlateLoader = async () => { namePlateTexture = await loadTexture(context, '/assets/NamePlate.jpg'); };
+    const assetLoader     = async () => { asset = await loadModel(context, '/assets/Monitor.glb'); };
 
     await Promise.all([monitorLoader(), computerLoader(), namePlateLoader(), assetLoader()]);
   }
@@ -283,7 +283,7 @@ export function MonitorLoader(): AssetLoader {
       cutoutDisplay.position.z + localZ
     ];
 
-    cssPage.position.set(x, y, z)
+    cssPage.position.set(x, y, z);
 
     cssPage.scale.set(viewWidthScale, viewHeightScale, 1);
     cssPage.rotateX(Math.atan(height / depth) - degToRad(90));
@@ -299,7 +299,7 @@ export function MonitorLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 250
-  }
+  };
 }
 
 export function KeyboardLoader(): AssetLoader {
@@ -309,10 +309,10 @@ export function KeyboardLoader(): AssetLoader {
   let asset: GLTF | null;
 
   async function downloader(context: AssetManagerContext): Promise<void> {
-    const caseTextureLoader   = async () => { caseTexture = await loadTexture(context, '/assets/KeyboardCase.jpg'); }
-    const keyCapTextureLoader = async () => { keyCapTexture = await loadTexture(context, '/assets/KeyboardKeyCaps.jpg'); }
+    const caseTextureLoader   = async () => { caseTexture = await loadTexture(context, '/assets/KeyboardCase.jpg'); };
+    const keyCapTextureLoader = async () => { keyCapTexture = await loadTexture(context, '/assets/KeyboardKeyCaps.jpg'); };
 
-    const assetLoader = async () => { asset = await loadModel(context, '/assets/Keyboard.glb'); }
+    const assetLoader = async () => { asset = await loadModel(context, '/assets/Keyboard.glb'); };
 
     await Promise.all([
       caseTextureLoader(),
@@ -338,7 +338,7 @@ export function KeyboardLoader(): AssetLoader {
       } else {
         node.material = keyCapMaterial;
       }
-    })
+    });
 
     context.scenes.sourceScene.add(asset.scene);
 
@@ -349,7 +349,7 @@ export function KeyboardLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function MouseLoader(): AssetLoader {
@@ -357,8 +357,8 @@ export function MouseLoader(): AssetLoader {
   let asset: GLTF | null = null;
 
   async function downloader(context: AssetManagerContext): Promise<void> {
-    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Mouse.jpg'); }
-    const assetLoader = async () => { asset = await loadModel(context, '/assets/Mouse.glb'); }
+    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Mouse.jpg'); };
+    const assetLoader = async () => { asset = await loadModel(context, '/assets/Mouse.glb'); };
 
     await Promise.all([textureLoader(), assetLoader()]);
   }
@@ -384,7 +384,7 @@ export function MouseLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function CablesLoader(): AssetLoader {
@@ -414,7 +414,7 @@ export function CablesLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function HydraLoader(): AssetLoader {
@@ -422,8 +422,8 @@ export function HydraLoader(): AssetLoader {
   let texture: Texture | null = null;
 
   async function downloader(context: AssetManagerContext): Promise<void> {
-    const assetLoader = async () => { asset = await loadModel(context, '/assets/Hydra.glb'); }
-    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Hydra.jpg'); }
+    const assetLoader = async () => { asset = await loadModel(context, '/assets/Hydra.glb'); };
+    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Hydra.jpg'); };
 
     await Promise.all([assetLoader(), textureLoader()]);
   }
@@ -431,7 +431,7 @@ export function HydraLoader(): AssetLoader {
   function builder(context: AssetManagerContext): OptionalUpdateAction {
     if (!asset) { return null; }
 
-    let material = new MeshBasicMaterial({ map: texture });
+    const material = new MeshBasicMaterial({ map: texture });
 
     asset.scene.traverse(node => {
       if (!(node instanceof Mesh)) { return; }
@@ -449,7 +449,7 @@ export function HydraLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 0
-  }
+  };
 }
 
 export function PlantLoader(): AssetLoader {
@@ -457,8 +457,8 @@ export function PlantLoader(): AssetLoader {
   let texture: Texture | null = null;
 
   async function downloader(context: AssetManagerContext): Promise<void> {
-    const assetLoader = async () => { asset = await loadModel(context, '/assets/Plant.glb'); }
-    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Plant.jpg'); }
+    const assetLoader = async () => { asset = await loadModel(context, '/assets/Plant.glb'); };
+    const textureLoader = async () => { texture = await loadTexture(context, '/assets/Plant.jpg'); };
 
     await Promise.all([assetLoader(), textureLoader()]);
   }
@@ -466,7 +466,7 @@ export function PlantLoader(): AssetLoader {
   function builder(context: AssetManagerContext): OptionalUpdateAction {
     if (!asset) { return null; }
 
-    let material = new MeshBasicMaterial({ map: texture });
+    const material = new MeshBasicMaterial({ map: texture });
 
     asset.scene.traverse(node => {
       if (!(node instanceof Mesh)) { return; }
@@ -483,5 +483,5 @@ export function PlantLoader(): AssetLoader {
     downloader,
     builder,
     builderProcessTime: 0
-  }
+  };
 }

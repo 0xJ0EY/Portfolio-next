@@ -9,23 +9,23 @@ type SortingAlgorithms = (
   'bogo-sort' |
   'heap-sort' |
   'quick-sort'
-)
+);
 
 type PathFindingAlgorithm = (
   'bfs' |
   'dfs' |
   'astar'
-)
+);
 
 export type AlgorithmSubView = 'home' | SortingAlgorithms | PathFindingAlgorithm;
 
 export type SubViewParams = {
   windowProps: WindowProps,
   changeParent: (view: AlgorithmSubView, options?: AlgorithmOptions) => void,
-  algorithmOptions: AlgorithmOptions | null;
-}
+  algorithmOptions: AlgorithmOptions | null
+};
 
-function Loader() { return <></> }
+function Loader() { return <></>; }
 
 const HomeLoader = dynamic(() => import('./Home/Home'), { loading: Loader });
 const BubbleSortLoader = dynamic(() => import('./Algorithms/Sorting/BubbleSort'), { loading: Loader });
@@ -102,5 +102,5 @@ export default function AlgorithmVisualizerView(props: WindowProps) {
         </div>
       </div>
     </div>
-  )
-} 
+  );
+}

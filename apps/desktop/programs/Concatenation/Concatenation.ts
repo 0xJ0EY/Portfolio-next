@@ -1,5 +1,5 @@
-import { SystemAPIs } from "@/components/OperatingSystem"
-import { ProgramConfig, getAbsolutePathFromArgs } from "../Programs"
+import { SystemAPIs } from "@/components/OperatingSystem";
+import { ProgramConfig, getAbsolutePathFromArgs } from "../Programs";
 import { Shell } from "@/applications/Terminal/Shell";
 
 function Concatenation(shell: Shell, args: string[], apis: SystemAPIs): void {
@@ -42,8 +42,8 @@ function Concatenation(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class ConcatenationConfig implements ProgramConfig {
-  public readonly appName = "cat"
-  public readonly program = Concatenation
+  public readonly appName = "cat";
+  public readonly program = Concatenation;
 }
 
 export const catConfig = new ConcatenationConfig();

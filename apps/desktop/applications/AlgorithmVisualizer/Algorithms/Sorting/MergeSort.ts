@@ -5,13 +5,13 @@ import { SortView, SortViewEntryColor, SortViewEntry } from "../Containers/Sorti
 async function mergeSort(view: SortView, abortSignal: AbortSignal) {
   async function merge(view: SortView, low: number, pivot: number, high: number) {
     function color(index: number): SortViewEntryColor {
-      if (index === low) { return 'green' }
-      if (index === high - 1) { return 'green' }
+      if (index === low) { return 'green'; }
+      if (index === high - 1) { return 'green'; }
 
       return 'red';
     }
 
-    let data: SortViewEntry[] = [];
+    const data: SortViewEntry[] = [];
 
     let i = low, j = pivot, o = 0;
 
@@ -46,7 +46,7 @@ async function mergeSort(view: SortView, abortSignal: AbortSignal) {
 
   async function sort(view: SortView, low: number, high: number) {
     if (low + 1 < high) {
-      let pivot = Math.floor((low + high) / 2);
+      const pivot = Math.floor((low + high) / 2);
 
       await sort(view, low, pivot);
       await sort(view, pivot, high);

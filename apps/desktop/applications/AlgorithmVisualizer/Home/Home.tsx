@@ -49,14 +49,14 @@ export function PathFindingGenerationStrategyDropdown(id: string, value: string,
 export type DataGenerationEntry<T> = {
   title: string,
   strategy: T
-}
+};
 
 export function DataGenerationStrategyDropDown<T>(id: string, entries: DataGenerationEntry<T>[], value: string, onChange: (strategy: T) => void) {
   // There are some nasty cast in this piece of code, but we handle all the inputs / outputs ourself, the generic T is required to be castable to a string
 
-  let options = entries.map(x => {
-    return <option key={x.strategy as string} value={x.strategy as string}>{x.title}</option>
-  })
+  const options = entries.map(x => {
+    return <option key={x.strategy as string} value={x.strategy as string}>{x.title}</option>;
+  });
 
   return (
     <>
@@ -113,86 +113,85 @@ export function DataGenerationEntriesInput(id: string, value: number | null, onC
 }
 
 export default function HomeSubView(params: SubViewParams) {
-    const [sortingGenerationStrategy, setSortingGenerationStrategy] = useState<SortingDataGenerationStrategy>("randomly-distributed");
-    const [sortingGenerationEntries, setSortingGenerationEntries] = useState<number | null>(50);
+  const [sortingGenerationStrategy, setSortingGenerationStrategy] = useState<SortingDataGenerationStrategy>("randomly-distributed");
+  const [sortingGenerationEntries, setSortingGenerationEntries] = useState<number | null>(50);
 
-    const [pathFindingGenerationStrategy, setPathFindingGenerationStrategy] = useState<PathFindingDataGenerationStrategy>("maze");
-    const [pathFindingWidth, setPathFindingWidth] = useState<number | null>(40);
-    const [pathFindingHeight, setPathFindingHeight] = useState<number | null>(20);
+  const [pathFindingGenerationStrategy, setPathFindingGenerationStrategy] = useState<PathFindingDataGenerationStrategy>("maze");
+  const [pathFindingWidth, setPathFindingWidth] = useState<number | null>(40);
+  const [pathFindingHeight, setPathFindingHeight] = useState<number | null>(20);
 
-    const { t } = useTranslation('common');
-  
-    function NavigationButton(name: string, target: AlgorithmSubView) {
-      const options: AlgorithmOptions = {
-        sorting: {
-          dataGenerationStrategy: sortingGenerationStrategy,
-          amountOfEntries: sortingGenerationEntries ?? 50
-        },
-        pathFinding: {
-          dataGenerationStrategy: pathFindingGenerationStrategy,
-          width: pathFindingWidth ?? 40,
-          height: pathFindingHeight ?? 20
-        }
-      };
+  const { t } = useTranslation('common');
 
-      return (<>
-        <button className={`${styles['project-button']} xl-system-button`} onClick={() => params.changeParent(target, options) }>
-          <span>{name}</span>
-        </button>
-      </>);
-    }
-  
+  function NavigationButton(name: string, target: AlgorithmSubView) {
+    const options: AlgorithmOptions = {
+      sorting: {
+        dataGenerationStrategy: sortingGenerationStrategy,
+        amountOfEntries: sortingGenerationEntries ?? 50
+      },
+      pathFinding: {
+        dataGenerationStrategy: pathFindingGenerationStrategy,
+        width: pathFindingWidth ?? 40,
+        height: pathFindingHeight ?? 20
+      }
+    };
+
     return (<>
-      <div data-subpage className={`${styles['subpage']} ${styles['home-page']}`}>
-        <div data-subpage-content>
-          <h1>Sorting</h1>
-          {NavigationButton('Bubble sort', 'bubble-sort')}
-          {NavigationButton('Bogo sort', 'bogo-sort')}
-          {NavigationButton('Merge sort', 'merge-sort')}
-          {NavigationButton('Quick sort', 'quick-sort')}
-          {NavigationButton('Heap sort', 'heap-sort')}
-  
-          <h3>{t('algorithms.sorting_options')}</h3>
-
-          <table>
-            <tbody>
-              <tr>
-                <td><label htmlFor="data-generation-strategy">{t('algorithms.data_generation_strategy')}</label></td>
-                <td>{ SortingGenerationStrategyDropdown("data-generation-strategy", sortingGenerationStrategy, setSortingGenerationStrategy, t) }</td>
-              </tr>
-
-              <tr>
-                <td><label htmlFor="generated-data-size">{t('algorithms.data_generation_points')}</label></td>
-                <td>{ DataGenerationEntriesInput("generated-data-size", sortingGenerationEntries, setSortingGenerationEntries, 1, 2048) }</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h1>Path finding</h1>
-          {NavigationButton('Depth-first search', 'dfs')}
-          {NavigationButton('Breadth-first search', 'bfs')}
-          {NavigationButton('A* search', 'astar')}
-
-          <table>
-            <tbody>
-              <tr>
-                <td><label htmlFor="path-finding-data-gen-strategy">{t('algorithms.data_generation_strategy')}</label></td>
-                <td>{ PathFindingGenerationStrategyDropdown("path-finding-data-gen-strategy", pathFindingGenerationStrategy, setPathFindingGenerationStrategy, t) }</td>
-              </tr>
-
-              <tr>
-                <td><label htmlFor="path-finding-width">{t('algorithms.path_finding_width')}</label></td>
-                <td>{ DataGenerationEntriesInput("path-finding-width", pathFindingWidth, setPathFindingWidth, 5, 100) }</td>
-              </tr>
-
-              <tr>
-                <td><label htmlFor="path-finding-height">{t('algorithms.path_finding_height')}</label></td>
-                <td>{ DataGenerationEntriesInput("path-finding-height", pathFindingHeight, setPathFindingHeight, 5, 100) }</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+      <button className={`${styles['project-button']} xl-system-button`} onClick={() => params.changeParent(target, options) }>
+        <span>{name}</span>
+      </button>
     </>);
   }
-  
+
+  return (<>
+    <div data-subpage className={`${styles['subpage']} ${styles['home-page']}`}>
+      <div data-subpage-content>
+        <h1>Sorting</h1>
+        {NavigationButton('Bubble sort', 'bubble-sort')}
+        {NavigationButton('Bogo sort', 'bogo-sort')}
+        {NavigationButton('Merge sort', 'merge-sort')}
+        {NavigationButton('Quick sort', 'quick-sort')}
+        {NavigationButton('Heap sort', 'heap-sort')}
+
+        <h3>{t('algorithms.sorting_options')}</h3>
+
+        <table>
+          <tbody>
+            <tr>
+              <td><label htmlFor="data-generation-strategy">{t('algorithms.data_generation_strategy')}</label></td>
+              <td>{ SortingGenerationStrategyDropdown("data-generation-strategy", sortingGenerationStrategy, setSortingGenerationStrategy, t) }</td>
+            </tr>
+
+            <tr>
+              <td><label htmlFor="generated-data-size">{t('algorithms.data_generation_points')}</label></td>
+              <td>{ DataGenerationEntriesInput("generated-data-size", sortingGenerationEntries, setSortingGenerationEntries, 1, 2048) }</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h1>Path finding</h1>
+        {NavigationButton('Depth-first search', 'dfs')}
+        {NavigationButton('Breadth-first search', 'bfs')}
+        {NavigationButton('A* search', 'astar')}
+
+        <table>
+          <tbody>
+            <tr>
+              <td><label htmlFor="path-finding-data-gen-strategy">{t('algorithms.data_generation_strategy')}</label></td>
+              <td>{ PathFindingGenerationStrategyDropdown("path-finding-data-gen-strategy", pathFindingGenerationStrategy, setPathFindingGenerationStrategy, t) }</td>
+            </tr>
+
+            <tr>
+              <td><label htmlFor="path-finding-width">{t('algorithms.path_finding_width')}</label></td>
+              <td>{ DataGenerationEntriesInput("path-finding-width", pathFindingWidth, setPathFindingWidth, 5, 100) }</td>
+            </tr>
+
+            <tr>
+              <td><label htmlFor="path-finding-height">{t('algorithms.path_finding_height')}</label></td>
+              <td>{ DataGenerationEntriesInput("path-finding-height", pathFindingHeight, setPathFindingHeight, 5, 100) }</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </>);
+}

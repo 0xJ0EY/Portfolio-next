@@ -1,4 +1,4 @@
-import { DirectoryContent, DirectoryEntry, NodeEventType, NodeRenameEvent, DirectorySettings, FileSystemDirectory, FileSystemNode, calculateNodePosition} from '@/apis/FileSystem/FileSystem';
+import { DirectoryContent, DirectoryEntry, NodeEventType, NodeRenameEvent, DirectorySettings, FileSystemDirectory, FileSystemNode, calculateNodePosition } from '@/apis/FileSystem/FileSystem';
 import { useState, useRef, useEffect, RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import styles from '@/components/Folder/FolderView.module.css';
@@ -18,21 +18,21 @@ interface SelectionBox {
   x: number,
   y: number,
   width: number,
-  height: number,
+  height: number
 }
 
 function SelectionBox(box: SelectionBox) {
   if (!box.open) {
-    return <></>
+    return <></>;
   }
 
-  return <div className={styles['selection-box']} style={{width: box.width, height: box.height, top: box.y, left: box.x}}></div>
+  return <div className={styles['selection-box']} style={{ width: box.width, height: box.height, top: box.y, left: box.x }}></div>;
 }
 
 const DraggingThreshold = 5;
 
 type Interaction = 'pointer' | 'touch';
-type ClickedIcon = { iconEntry: FolderIconEntry, clickedOnTheIcon: boolean }
+type ClickedIcon = { iconEntry: FolderIconEntry, clickedOnTheIcon: boolean };
 
 type FolderViewProps = {
   directory: string,
@@ -40,11 +40,11 @@ type FolderViewProps = {
   onFileOpen: (file: FileSystemNode, rename: boolean) => void,
   localIconPosition?: boolean,
   allowOverflow?: boolean
-}
+};
 
 export type FolderViewHandles = {
   getCurrentDirectory: () => void
-}
+};
 
 export function FolderView(props: FolderViewProps) {
   const { directory, apis, onFileOpen, localIconPosition, allowOverflow: propOverflow } = props;
@@ -59,7 +59,7 @@ export function FolderView(props: FolderViewProps) {
   function updateFiles(files: Chain<FolderIconEntry>) {
     localFiles.current = files;
     setFiles(files.toArray());
-  } 
+  }
 
   const ref: RefObject<HTMLDivElement | null> = useRef(null);
   const iconContainer: RefObject<HTMLDivElement | null> = useRef(null);
@@ -87,7 +87,7 @@ export function FolderView(props: FolderViewProps) {
     const localX = point.x - dimensions.left;
     const localY = point.y - dimensions.top;
 
-    return { x: localX, y: localY};
+    return { x: localX, y: localY };
   }
 
   function getXCoordInIconContainer(x: number, container: HTMLDivElement): number {
@@ -107,14 +107,14 @@ export function FolderView(props: FolderViewProps) {
 
   function selectFile(position: Point) {
     const files = localFiles.current;
-    
+
     if (!iconContainer.current) { return; }
     const container = iconContainer.current;
     const point = getCoordinatesInIconContainer(getLocalCoordinates(position), container);
 
     let hasSelected = false;
 
-    for (let node of files.iterFromHead()) {
+    for (const node of files.iterFromHead()) {
       const file = node.value;
       const hitBox = FolderIconHitBox(file);
 
@@ -122,7 +122,7 @@ export function FolderView(props: FolderViewProps) {
       const toggleSelected = selected && !hasSelected;
 
       file.selected = toggleSelected;
-      
+
       if (toggleSelected) {
         files.moveToHead(node);
         hasSelected = true;
@@ -140,7 +140,7 @@ export function FolderView(props: FolderViewProps) {
     const container = iconContainer.current;
 
     const current = getLocalCoordinates(position);
-    
+
     const topLeftPoint = { x: Math.min(origin.x, current.x), y: Math.min(origin.y, current.y) };
     const bottomRightPoint = { x: Math.max(origin.x, current.x), y: Math.max(origin.y, current.y) };
 
@@ -151,8 +151,8 @@ export function FolderView(props: FolderViewProps) {
       y2: getYCoordInIconContainer(bottomRightPoint.y, container)
     };
 
-    for (let node of files.iterFromHead()) {
-      const file = node.value; 
+    for (const node of files.iterFromHead()) {
+      const file = node.value;
       const hitBox = FolderIconHitBox(file);
       file.selected = rectangleAnyIntersection(selectionRect, hitBox);
     }
@@ -213,13 +213,13 @@ export function FolderView(props: FolderViewProps) {
 
     const data: FileSystemItemDragData = {
       nodes: fileDraggingSelection.current.map(folderIcon => {
-      
+
         const offset = {
           x: origin.x - folderIcon.x,
           y: origin.y - folderIcon.y,
         };
 
-        return { item: folderIcon.entry.node, position: { x: 0, y: 0}, offset };
+        return { item: folderIcon.entry.node, position: { x: 0, y: 0 }, offset };
       })
     };
 
@@ -232,7 +232,7 @@ export function FolderView(props: FolderViewProps) {
       // NOTE(Joey): Not sure why the scrollOffset{x/y} need to be multiplied by 2
       fileDraggingSession.current = dragAndDrop.start(data, evt.clientX - scrollOffsetX * 2, evt.clientY - scrollOffsetY * 2);
     }
-    
+
     if (isDragging.current && fileDraggingSession.current) {
       // Propagate drag move event
       fileDraggingSession.current.move(evt.clientX - scrollOffsetX * 2, evt.clientY - scrollOffsetY * 2);
@@ -250,10 +250,10 @@ export function FolderView(props: FolderViewProps) {
 
         if (element.hasAttribute("data-window-root")) {
           break;
-        } 
+        }
       }
 
-      if (!dropPoint) { 
+      if (!dropPoint) {
         fileDraggingCurrentNode.current = null;
         return;
       }
@@ -268,12 +268,12 @@ export function FolderView(props: FolderViewProps) {
         };
       }
 
-      const moveEvent = new CustomEvent(FileSystemItemDragMove, { detail: data, bubbles: false }); 
+      const moveEvent = new CustomEvent(FileSystemItemDragMove, { detail: data, bubbles: false });
       dropPoint?.dispatchEvent(moveEvent);
 
       if (dropPoint !== fileDraggingCurrentNode.current) {
-        const enterEvent = new CustomEvent(FileSystemItemDragEnter, { detail: data, bubbles: false }); 
-        const leaveEvent = new CustomEvent(FileSystemItemDragLeave, { detail: data, bubbles: false }); 
+        const enterEvent = new CustomEvent(FileSystemItemDragEnter, { detail: data, bubbles: false });
+        const leaveEvent = new CustomEvent(FileSystemItemDragLeave, { detail: data, bubbles: false });
 
         fileDraggingCurrentNode.current?.dispatchEvent(leaveEvent);
         dropPoint?.dispatchEvent(enterEvent);
@@ -290,7 +290,7 @@ export function FolderView(props: FolderViewProps) {
     const coords = fileDraggingCurrentNode.current?.getBoundingClientRect();
     const origin = fileDraggingFolderOrigin.current;
 
-    if (!origin || !coords) {   
+    if (!origin || !coords) {
       fileDraggingSession.current?.drop(evt.clientX, evt.clientY);
       return;
     }
@@ -313,7 +313,7 @@ export function FolderView(props: FolderViewProps) {
 
           return { item: folderIcon.entry.node, position, offset };
         })
-      }
+      };
 
       const dropEventLeave = new CustomEvent(FileSystemItemDragDrop, { detail: data, bubbles: false });
       fileDraggingCurrentNode.current.dispatchEvent(dropEventLeave);
@@ -331,7 +331,7 @@ export function FolderView(props: FolderViewProps) {
     const fileSystemNode = iconEntry.entry.node;
     if (!fileSystemNode.editable) { return; }
 
-    iconEntry.editing = { active: true, value: iconEntry.entry.node.name, onSave: () => { stopRenamingFiles(); }};
+    iconEntry.editing = { active: true, value: iconEntry.entry.node.name, onSave: () => { stopRenamingFiles(); } };
 
     updateFiles(localFiles.current);
   }
@@ -339,12 +339,12 @@ export function FolderView(props: FolderViewProps) {
   function stopRenamingFiles() {
     const files = localFiles.current;
 
-    let update = false;
+    const update = false;
 
     for (const file of files.iterFromTail()) {
       if (file.value.editing.active) {
         fs.renameNode(file.value.entry.node, file.value.editing.value);
-        
+
         file.value.editing.active = false;
       }
     }
@@ -375,7 +375,7 @@ export function FolderView(props: FolderViewProps) {
   function handleInteractionStart(position: Point, interaction: Interaction) {
     if (!ref.current) { return; }
     if (!iconContainer.current) { return; }
-    
+
     const file = clickedFile(position);
 
     if (file) {
@@ -404,17 +404,17 @@ export function FolderView(props: FolderViewProps) {
         stopRenamingFiles();
 
         onFileOpen(file.iconEntry.entry.node, false);
-        
-        previousClickedFile.current = { file: null, timestamp: 0 };
-      } else 
-      if (renameFolder) {
-        renameFile(file.iconEntry);
 
         previousClickedFile.current = { file: null, timestamp: 0 };
-      } else {        
-        previousClickedFile.current = { file, timestamp: Date.now() };
-      }
-      
+      } else
+        if (renameFolder) {
+          renameFile(file.iconEntry);
+
+          previousClickedFile.current = { file: null, timestamp: 0 };
+        } else {
+          previousClickedFile.current = { file, timestamp: Date.now() };
+        }
+
     } else {
       stopRenamingFiles();
 
@@ -530,20 +530,20 @@ export function FolderView(props: FolderViewProps) {
       });
     }
 
-    updateFiles(chain);    
+    updateFiles(chain);
   }
 
   function reloadLocalFiles(directory: FileSystemDirectory, type: NodeEventType) {
     if (type.kind === 'refresh') { return; }
     if (!ref.current) { return; }
-    
+
     const container = ref.current;
 
     const existingChain = localFiles.current;
     const lookup = new Map<number, FolderIconEntry>();
     const newChain = new Chain<FolderIconEntry>();
 
-    let newDirectoryEntries: DirectoryEntry[] = [];
+    const newDirectoryEntries: DirectoryEntry[] = [];
 
     // Create a quick lookup table, so we don't have to look sequentially through the chain
     // I <3 linked list look up times
@@ -611,7 +611,7 @@ export function FolderView(props: FolderViewProps) {
   }
 
   function reloadFiles(directory: string, type: NodeEventType): FileSystemDirectory | null {
-    if (type.kind === 'rename') {      
+    if (type.kind === 'rename') {
       reloadRenamedDirectory(type);
 
       return null;
@@ -634,10 +634,10 @@ export function FolderView(props: FolderViewProps) {
   function loadFiles(directory: string) {
     const action = (type: NodeEventType) => {
       return reloadFiles(directory, type);
-    }
+    };
 
-    const result = action({kind: 'update'});
-    
+    const result = action({ kind: 'update' });
+
     if (result) {
       return fs.subscribe(result, action);
     }
@@ -653,7 +653,7 @@ export function FolderView(props: FolderViewProps) {
       selectedFiles.add(node.item.id);
     }
 
-    for (let node of files.iterFromTail()) {
+    for (const node of files.iterFromTail()) {
       const desktopEntry = node.value;
       const file = desktopEntry.entry.node;
 
@@ -668,7 +668,7 @@ export function FolderView(props: FolderViewProps) {
       const pos = {
         x: first.position.x + first.offset.x,
         y: first.position.y + first.offset.y
-      }
+      };
 
       desktopEntry.selected = pointInsideAnyRectangles(pos, hitBox);
     }
@@ -696,7 +696,7 @@ export function FolderView(props: FolderViewProps) {
       selectedFiles.add(node.item.id);
     }
 
-    for (let node of files.iterFromTail()) {
+    for (const node of files.iterFromTail()) {
       const file = node.value.entry.node;
       if (file.kind !== 'directory') { continue; }
       if (selectedFiles.has(file.id)) { continue; }
@@ -706,7 +706,7 @@ export function FolderView(props: FolderViewProps) {
       const pos = {
         x: first.position.x + first.offset.x,
         y: first.position.y + first.offset.y
-      }
+      };
 
       const hit = pointInsideAnyRectangles(pos, hitBox);
 
@@ -714,25 +714,25 @@ export function FolderView(props: FolderViewProps) {
         return Ok(file);
       }
     }
-    
+
     return Ok(dir.value);
   }
 
   function onFileDrop(evt: FileSystemItemDragEvent) {
     const files = localFiles.current;
-    let parentsToUpdate: Map<number, FileSystemDirectory> = new Map();
-    
+    const parentsToUpdate: Map<number, FileSystemDirectory> = new Map();
+
     if (!ref.current) { return; }
     const folder = ref.current;
 
     const dir = fileDropGetTargetDirectory(files, evt);
-    if (!dir.ok) { return };
+    if (!dir.ok) { return; }
 
     const placingInLocalDirectory = constructPath(dir.value) === currentDirectory.current;
     let forceUpdate = !placingInLocalDirectory;
 
     const folderRect = folder.getBoundingClientRect();
-    
+
     const horizontal = {
       min: -IconWidth / 2,
       max: folderRect.width - (IconWidth / 2)
@@ -741,7 +741,7 @@ export function FolderView(props: FolderViewProps) {
     const vertical = {
       min: -IconHeight / 2,
       max: folderRect.height - (IconHeight / 2)
-    }
+    };
 
     outer: for (const node of evt.detail.nodes) {
       if (node.item.parent && node.item.parent.id !== dir.value.id) {
@@ -750,7 +750,7 @@ export function FolderView(props: FolderViewProps) {
         forceUpdate = true;
       }
 
-      let others: Point[] = placingInLocalDirectory ? [] : dir.value.children.toArray();
+      const others: Point[] = placingInLocalDirectory ? [] : dir.value.children.toArray();
       const result = fs.moveNode(node.item, dir.value);
 
       if (!result.ok) { continue; }
@@ -771,7 +771,7 @@ export function FolderView(props: FolderViewProps) {
         directoryEntry.x = positionX;
         directoryEntry.y = positionY;
       }
-      
+
       const folderIconEntry: FolderIconEntry = {
         entry: directoryEntry,
         x: positionX,
@@ -779,9 +779,9 @@ export function FolderView(props: FolderViewProps) {
         selected: false,
         dragging: false,
         editing: { active: false, value: node.item.name }
-      }
+      };
 
-      for (let fileNode of files.iterFromTail()) {
+      for (const fileNode of files.iterFromTail()) {
         if (fileNode.value.entry.node.id === directoryEntry.node.id) {
           fileNode.value = folderIconEntry;
 
@@ -793,13 +793,13 @@ export function FolderView(props: FolderViewProps) {
     }
 
     if (forceUpdate) {
-      parentsToUpdate.forEach(x => fs.propagateNodeEvent(x, {kind: 'update'}));
-      fs.propagateNodeEvent(dir.value, {kind: 'update'});
+      parentsToUpdate.forEach(x => fs.propagateNodeEvent(x, { kind: 'update' }));
+      fs.propagateNodeEvent(dir.value, { kind: 'update' });
     } else {
       // Local Icon Position (Desktop mode) shouldn't update the rest of the views
       // As it should be isolated from the other views
       if (!useLocalIconPosition) {
-        fs.propagateNodeEvent(dir.value, {kind: 'refresh'});
+        fs.propagateNodeEvent(dir.value, { kind: 'refresh' });
       }
 
       updateFiles(files);
@@ -815,7 +815,7 @@ export function FolderView(props: FolderViewProps) {
     if (!dir.ok) { return; }
 
     const container = iconContainer.current;
-    
+
     const folderScrollWidth = container.scrollWidth;
     const folderScrollHeight = container.scrollHeight;
 
@@ -831,41 +831,41 @@ export function FolderView(props: FolderViewProps) {
     folder.addEventListener('pointerdown', onPointerDown, { passive: false });
     folder.addEventListener(FileSystemItemDragMove, onFileDropMove as EventListener);
     folder.addEventListener(FileSystemItemDragDrop, onFileDrop as EventListener);
-    
+
     const observer = new ResizeObserver(updateDirectoryDimensions);
     observer.observe(ref.current);
 
     // Set the correct width / height of the just opened window
     updateDirectoryDimensions();
-    
+
     return () => {
       folder.removeEventListener('touchstart', onTouchDown);
       folder.removeEventListener('pointerdown', onPointerDown);
       folder.removeEventListener(FileSystemItemDragMove, onFileDropMove as EventListener);
       folder.removeEventListener(FileSystemItemDragDrop, onFileDrop as EventListener);
-      
+
       observer.disconnect();
     };
   }, []);
 
-  useEffect(() => { 
+  useEffect(() => {
     const unsubscribe = loadFiles(directory);
 
     updateDirectoryDimensions();
 
     return () => {
-      if (unsubscribe) { unsubscribe() };
-    }
+      if (unsubscribe) { unsubscribe(); }
+    };
   }, [directory]);
 
   const icons = files.map((entry, index) => {
-    return <FolderIcon key={index} folderIconEntry={entry} index={index} />
+    return <FolderIcon key={index} folderIconEntry={entry} index={index} />;
   });
 
   const selectionBox = SelectionBox(box);
-  
+
   return <>
-    <div 
+    <div
       ref={ref}
       className={styles.folder}
       data-drop-point="true"
@@ -877,7 +877,7 @@ export function FolderView(props: FolderViewProps) {
         {icons}
       </div>
     </div>
-  </>
-};
+  </>;
+}
 
 export default FolderView;

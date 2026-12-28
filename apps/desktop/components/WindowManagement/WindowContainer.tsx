@@ -8,7 +8,7 @@ const DoubleClickHeaderForMaximizingTimeInMs = 1000;
 
 const calculateWindowZIndex = (order: number): number => {
   return 1000 + order * 10;
-}
+};
 
 const calculateStyle = (window: Window): React.CSSProperties => {
   return {
@@ -20,11 +20,11 @@ const calculateStyle = (window: Window): React.CSSProperties => {
     height: `${window.height}px`,
     zIndex: calculateWindowZIndex(window.order),
   };
-}
+};
 
 const buildResizableStyle = (cursor: string): React.CSSProperties => {
   return { cursor };
-}
+};
 
 type ResizeAxis = 'none' | 'e' | 'w' | 'n' | 's' | 'ne' | 'se' | 'sw' | 'nw';
 type ResizeCursor = 'none' | 'ew' | 'ns' | 'nesw' | 'nwse';
@@ -33,7 +33,7 @@ class Origin {
   public cursor: {
     x: number,
     y: number
-  } = { x: 0, y: 0 }
+  } = { x: 0, y: 0 };
 
   public boundingBox: {
     top: number,
@@ -92,7 +92,7 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
     if (west) { return 'w'; }
 
     return 'none';
-  }
+  };
 
   const getResizeCursorAxis = (evt: PointerEvent): ResizeCursor => {
     const axis = getResizeAxis(evt);
@@ -112,7 +112,7 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
       case 'nw':
         return 'nwse';
     }
-  }
+  };
 
   const onPointerDown = (evt: PointerEvent) => {
     const node = output.current;
@@ -167,7 +167,7 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
       width: bb.width,
       height: bb.height
     };
-  }
+  };
 
   function onPointerUp(evt: PointerEvent) {
     window.removeEventListener('pointerup', onPointerUp);
@@ -280,7 +280,7 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
     <div ref={output} data-interactive-window className={styles['resizable']} style={resizableStyle}></div>
     {resizing && <div data-interactive-window className={styles['resizing-mask']} style={resizableStyle}></div>}
   </>;
-}
+};
 
 
 type OriginWindow = {
@@ -288,7 +288,7 @@ type OriginWindow = {
   y: number,
   width: number,
   height: number
-}
+};
 
 const MinimizeIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAYAAABy6+R8AAAAAXNSR0IArs4c6QAAAC5JREFUKJFjYBh+gBFK/ydFDyMShxiNjMg2EaOREYNBQCMjTg4OjbjUENQ4lAAAsBUGBRYmg2IAAAAASUVORK5CYII=';
 const MaximizeIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAYAAABy6+R8AAAAAXNSR0IArs4c6QAAADBJREFUKJFjYBhZ4D8uCUYiNGCowaYJmw2MODn4nISsFlkTPg0o6mGaiNGAzaLBCACuAwYFQV/6vgAAAABJRU5ErkJggg==';
@@ -454,7 +454,7 @@ const WindowHeader = (
     return () => {
       unsubscribe();
       node.removeEventListener('pointerdown', onPointerDown);
-    }
+    };
 
   }, []);
 
@@ -463,16 +463,16 @@ const WindowHeader = (
       <span className={styles['header-title']}>{windowData.title}</span>
       <div className={styles.lines}></div>
       <div className={styles['header-buttons']}>
-        <button className='header-button' onClick={() => { windowCompositor.minimize(windowData.id) }}><img src={MinimizeIcon} alt='Minimize window' draggable={false} /></button>
+        <button className='header-button' onClick={() => { windowCompositor.minimize(windowData.id); }}><img src={MinimizeIcon} alt='Minimize window' draggable={false} /></button>
         <button className='header-button' onClick={onClickMaximize}><img src={MaximizeIcon} alt='Maximize window' draggable={false} /></button>
-        <button className='header-button' onClick={() => { windowCompositor.close(windowData.id) }}><img src={CloseIcon} alt='Close window' draggable={false} /></button>
+        <button className='header-button' onClick={() => { windowCompositor.close(windowData.id); }}><img src={CloseIcon} alt='Close window' draggable={false} /></button>
       </div>
     </div>
     {dragging && <div className={styles['dragging-mask']}></div>}
-  </>
-}
+  </>;
+};
 
-function HandleWindowActionPrompt(props: {prompt: WindowActionPrompt | null}) {
+function HandleWindowActionPrompt(props: { prompt: WindowActionPrompt | null }) {
   const prompt = props.prompt;
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -494,7 +494,7 @@ function HandleWindowActionPrompt(props: {prompt: WindowActionPrompt | null}) {
     const value = inputRef.current.value;
 
     prompt.resolve(value);
-  }
+  };
 
   useEffect(() => {
     if (!prompt) { return; }
@@ -508,7 +508,7 @@ function HandleWindowActionPrompt(props: {prompt: WindowActionPrompt | null}) {
 
   }, [onMountComponent]);
 
-  if (!prompt) { return <></> }
+  if (!prompt) { return <></>; }
 
   return <>
     <div className={styles['action-overlay']}>
@@ -523,15 +523,15 @@ function HandleWindowActionPrompt(props: {prompt: WindowActionPrompt | null}) {
         </form>
       </div>
     </div>
-  </>
+  </>;
 }
 
-function HandleWindowActionAlert(props: {alert: WindowActionAlert | null}) {
+function HandleWindowActionAlert(props: { alert: WindowActionAlert | null }) {
   const alert = props.alert;
   const buttonRef = useRef<HTMLButtonElement>(null);
 
-    // A hack to force a rerender when a "valid" prompt is used
-    const [onMountComponent, forceRerender] = useReducer((p) => !p, true);
+  // A hack to force a rerender when a "valid" prompt is used
+  const [onMountComponent, forceRerender] = useReducer((p) => !p, true);
 
   function onOk() {
     if (!alert) { return; }
@@ -551,7 +551,7 @@ function HandleWindowActionAlert(props: {alert: WindowActionAlert | null}) {
 
   }, [onMountComponent]);
 
-  if (!alert) { return <></> }
+  if (!alert) { return <></>; }
 
   return <>
     <div className={styles['action-overlay']}>
@@ -562,16 +562,16 @@ function HandleWindowActionAlert(props: {alert: WindowActionAlert | null}) {
         </div>
       </div>
     </div>
-  </>
+  </>;
 }
 
 function HandleWindowAction(props: { action: WindowAction | null }) {
   const action = props.action;
-  
+
   return (<>
     <HandleWindowActionPrompt prompt={action?.action === 'prompt' ? action : null} />
     <HandleWindowActionAlert alert={action?.action === 'alert' ? action : null} />
-  </>)
+  </>);
 }
 
 export default function WindowContainer(props: { window: Window, WindowApp: WindowApplication, windowCompositor: WindowCompositor, parent: HTMLDivElement | null }) {
@@ -618,5 +618,5 @@ export default function WindowContainer(props: { window: Window, WindowApp: Wind
         </div>
       </div>
     </div>
-  )
+  );
 }

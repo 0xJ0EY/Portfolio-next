@@ -91,7 +91,7 @@ function replaceWords(words: string[], changeTracker: Set<number>): string[] {
     const searchWord = word.toLowerCase();
 
     for (const [pattern, replacement] of replacementsMap) {
-      let searchIndex = searchWord.indexOf(pattern);
+      const searchIndex = searchWord.indexOf(pattern);
       if (searchIndex < 0) { continue; }
 
       const slice = word.slice(searchIndex, searchIndex + pattern.length);
@@ -120,7 +120,7 @@ function nyaify(words: string[], rng: PRNG, changeTracker: Set<number>): string[
     }
 
     return word;
-  })
+  });
 }
 
 function stutter(words: string[], rng: PRNG): string[] {
@@ -221,8 +221,8 @@ function Uwufy(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class UwufierConfig implements ProgramConfig {
-  public readonly appName = "uwu"
-  public readonly program = Uwufy
+  public readonly appName = "uwu";
+  public readonly program = Uwufy;
 }
 
 export const uwuConfig = new UwufierConfig();

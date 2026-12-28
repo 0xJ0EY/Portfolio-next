@@ -61,7 +61,7 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
     const rect = current.getBoundingClientRect();
     const [x, y] = [evt.clientX - rect.x, evt.clientY - rect.y];
 
-    const [tileX, tileY] = [Math.floor(x / tileSize), Math.floor(y / tileSize)]
+    const [tileX, tileY] = [Math.floor(x / tileSize), Math.floor(y / tileSize)];
 
     // TODO: Move tile swapping to a more appropriate area
     const inHorizontalBounds  = tileX > 0 && tileX < data.getWidth() - 1;
@@ -105,7 +105,7 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
       observer.disconnect();
       areaGraph.disconnect(onPointerEvt);
       abortController.current?.abort();
-    }
+    };
   }, []);
 
   function onStart() {
@@ -119,8 +119,8 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
     let isSolved = false;
 
     entrypoint(view.current, abortController.current.signal).then(() => {
-        isSolved = true;
-        setPathFinding(false);
+      isSolved = true;
+      setPathFinding(false);
     });
 
     const audioContext = new AudioContext();
