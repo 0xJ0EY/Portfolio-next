@@ -42,15 +42,23 @@ export default function TerminalApplicationView(props: WindowProps) {
 
     manager.bind();
 
+    let focusTimeout: ReturnType<typeof setTimeout> | undefined;
+
     const unsubscribe = application.compositor.subscribeWithFilter(
       windowContext.id,
       (evt) => evt.event === 'focus_window',
-      () => onWindowFocus()
+      () => {
+        // The window gets focused while the pointer is still being pressed, after which the browser moves the focus away again.
+        // And a minimized window isn't visible yet. So wait until that is done, before focusing the terminal
+        clearTimeout(focusTimeout);
+        focusTimeout = setTimeout(() => onWindowFocus(), 0);
+      }
     );
 
     setLoaded(true);
 
     return () => {
+      clearTimeout(focusTimeout);
       manager.dispose();
       unsubscribe();
     };
