@@ -827,6 +827,7 @@ export default function EditTextView(props: WindowProps) {
     }
 
     node.content = content;
+    fs.restoreFile(node);
     fs.propagateNodeEvent(node, { kind: 'update' });
   }
 

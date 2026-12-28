@@ -76,7 +76,7 @@ export default function ImageViewerView(props: WindowProps) {
             draggable={false}
             src={image.source}
             fill
-            quality={90}
+            quality={100}
             style={{
               objectFit: 'contain',
             }}

@@ -55,9 +55,15 @@ export default function NotesApplicationView(props: WindowProps) {
   }
 
   function onSave() {
-    if (!textFileRef.current) { createOnSave(); return; }
+    const textFile = textFileRef.current;
+    if (!textFile) { createOnSave(); return; }
 
-    textFileRef.current.content = content;
+    textFile.content = content;
+
+    if (!fs.exists(textFile)) {
+      fs.restoreFile(textFile);
+      updateWindowTitle(textFile);
+    }
   }
 
   function onKeyDown(evt: KeyboardEvent<HTMLTextAreaElement>) {

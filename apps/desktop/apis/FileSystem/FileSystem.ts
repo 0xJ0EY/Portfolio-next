@@ -999,6 +999,34 @@ export class FileSystem {
     this.propagateNodeEvent(parentDirectory, { kind: 'update' });
   }
 
+  public restoreFile(file: Exclude<FileSystemNode, FileSystemDirectory>): void {
+    if (this.exists(file)) { return; }
+
+    const directory = this.restoreDirectoryPath(file.parent);
+    file.parent = directory;
+
+    const path = constructPath(file);
+
+    const replacedFile = this.getNode(path);
+    if (replacedFile.ok) { this.deleteNode(replacedFile.value); }
+
+    this.addNodeToDirectory(directory, file);
+    this.lookupTable[path] = file;
+
+    this.propagateNodeEvent(file, { kind: 'rename', path });
+    this.propagateNodeEvent(directory, { kind: 'update' });
+  }
+
+  private restoreDirectoryPath(directory: FileSystemDirectory): FileSystemDirectory {
+    const existing = this.getDirectory(constructPath(directory));
+    if (existing.ok) { return existing.value; }
+
+    if (!directory.parent) { return this.root; }
+
+    const parent = this.restoreDirectoryPath(directory.parent);
+    return this.addDirectory(parent, directory.name, directory.editable, directory.editableContent, directory.icon);
+  }
+
   public exists(node: FileSystemNode): boolean {
     return this.lookupTable[constructPath(node)] === node;
   }
