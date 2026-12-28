@@ -194,7 +194,6 @@ export const OperatingSystem = () => {
 
     applicationManager.open('/Applications/Finder.app');
     applicationManager.open('/Applications/About.app');
-    applicationManager.open('/Applications/EditText.app');
 
     const handleParentEvent = handleParentResponsesClosure(initialCamera, camera, apis);
     window.addEventListener('message', handleParentEvent, false);
