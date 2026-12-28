@@ -11,9 +11,6 @@ async function astar(view: AreaView, abortSignal: AbortSignal) {
   const root = area.getStart();
   const goal = area.getEnd();
 
-  const areaWidth = area.getWidth();
-  const areaHeight = area.getHeight();
-
   const goalTag = pointToString(goal);
 
   async function discover(start: Point, goal: Point, h: (x: Point) => number): Promise<boolean> {
@@ -74,8 +71,7 @@ async function astar(view: AreaView, abortSignal: AbortSignal) {
       openSet.delete(current);
 
       for (const edge of adjacentEdges(current)) {
-        if (edge.x < 0 || edge.x > areaWidth) { continue; }
-        if (edge.y < 0 || edge.y > areaHeight) { continue; }
+        if (!area.inScope(edge.x, edge.y)) { continue; }
 
         if (area.getTile(edge.x, edge.y) === 'wall') { continue; }
 

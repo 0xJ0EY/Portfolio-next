@@ -22,6 +22,10 @@ async function quickSort(view: SortView, abortSignal: AbortSignal) {
       if (i >= j) { return j; }
 
       await view.swap(i, j);
+
+      // Continue after the swapped values, otherwise two values that are equal to the pivot are swapped forever
+      i++;
+      j--;
     }
   }
 

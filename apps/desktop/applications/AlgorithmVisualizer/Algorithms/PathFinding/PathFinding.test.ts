@@ -93,6 +93,19 @@ describe("path finding algorithms", () => {
       expect(view.hasVisited(6, 1)).toBe(false);
     });
 
+    it("stays within an area that isn't surrounded by walls", async () => {
+      const view = createView([
+        'S #E',
+        '  # '
+      ]);
+      const visit = vi.spyOn(view, "visit");
+
+      await findPath(algorithm, view);
+
+      const visited = visit.mock.calls.map(([x, y]) => `${x},${y}`);
+      expect(new Set(visited)).toEqual(new Set(['0,0', '1,0', '0,1', '1,1']));
+    });
+
     it("stops when it is aborted", async () => {
       const view = createView([
         '#######',

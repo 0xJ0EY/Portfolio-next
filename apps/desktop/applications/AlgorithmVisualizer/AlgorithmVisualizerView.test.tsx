@@ -45,7 +45,7 @@ describe("AlgorithmVisualizerView", () => {
     ['Quick sort', 'Quick Sort'],
     ['Heap sort', 'Heap sort'],
     ['Depth-first search', 'Depth-first search'],
-    ['Breadth-first search', /^Brea.*-first search$/],
+    ['Breadth-first search', 'Breadth-first search'],
     ['A* search', 'A* Search']
   ])("opens %s and returns to the overview", async (name, title) => {
     fireEvent.click(screen.getByRole("button", { name }));
@@ -54,14 +54,6 @@ describe("AlgorithmVisualizerView", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Return to overview" }));
     expect(await screen.findByRole("heading", { name: "Sorting" })).toBeDefined();
-  });
-
-  // FIXME: Known bug, the title contains a typo: "Breath-first search". Replace it.fails with it once fixed.
-  it.fails("shows the correct title for breadth-first search", async () => {
-    fireEvent.click(screen.getByRole("button", { name: "Breadth-first search" }));
-    await screen.findByRole("button", { name: "Start" });
-
-    expect(screen.getByRole("heading", { level: 3 }).textContent).toBe('Breadth-first search');
   });
 
   it("passes the options to the algorithm", async () => {
@@ -84,10 +76,28 @@ describe("AlgorithmVisualizerView", () => {
     expect(getInput('Path finding area width').value).toBe('100');
   });
 
-  // FIXME: Known bug, the value is raised to the minimum while typing, so "12" results in "52". Replace it.fails with it once fixed.
-  it.fails("allows typing a size that starts with a digit below the minimum", () => {
-    type(getInput('Path finding area width'), '12');
+  it("only enforces the minimum size after leaving the field", () => {
+    const input = getInput('Path finding area width');
 
-    expect(getInput('Path finding area width').value).toBe('12');
+    type(input, '12');
+    expect(input.value).toBe('12');
+    fireEvent.blur(input);
+    expect(input.value).toBe('12');
+
+    type(input, '3');
+    expect(input.value).toBe('3');
+    fireEvent.blur(input);
+    expect(input.value).toBe('5');
+  });
+
+  it("can leave a field empty to use the default size", async () => {
+    const input = getInput('Path finding area width');
+    type(input, '');
+    fireEvent.blur(input);
+    expect(input.value).toBe('');
+
+    fireEvent.click(screen.getByRole("button", { name: "A* search" }));
+    await screen.findByRole("button", { name: "Start" });
+    expect(getInput('Path finding area width').value).toBe('40');
   });
 });

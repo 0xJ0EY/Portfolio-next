@@ -56,8 +56,7 @@ describe("Area", () => {
     expect(area.getTile(0, -1)).toBeNull();
   });
 
-  // FIXME: Known bug, inScope() also accepts the row and column directly after the last one. Replace it.fails with it once fixed.
-  it.fails.each([[4, 0], [0, 3]])("doesn't have a tile after the last row and column, at %d, %d", (x, y) => {
+  it.each([[4, 0], [0, 3]])("doesn't have a tile after the last row and column, at %d, %d", (x, y) => {
     const area = createArea();
 
     expect(area.inScope(x, y)).toBe(false);
@@ -91,9 +90,8 @@ describe("area generation", () => {
     });
   });
 
-  // FIXME: Known bug, findValidEndHeight() gives up after 10 attempts, after which the end is placed outside of the grid. Replace it.fails with it once fixed.
-  it.fails("generates a maze when it is hard to find a place for the end", () => {
-    // Always picks the same height, which isn't connected to the maze
+  it("always places the end of a maze next to an open tile", () => {
+    // The tile at this height isn't part of the maze
     vi.spyOn(Math, "random").mockReturnValue(0.9);
 
     expect(canReachEnd(generateMaze(40, 20))).toBe(true);

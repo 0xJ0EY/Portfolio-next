@@ -75,23 +75,13 @@ describe("sorting algorithms", () => {
     });
   });
 
-  it.each(algorithms.filter(([name]) => name !== "quick sort"))("%s sorts duplicate values", async (_, algorithm) => {
+  it.each(algorithms)("%s sorts duplicate values", async (_, algorithm) => {
     expect(await sort(algorithm, [2, 1, 2, 1])).toEqual([1, 1, 2, 2]);
   });
 
-  // FIXME: Known bug, partition() keeps swapping two values that are equal to the pivot. Replace it.fails with it once fixed.
-  it.fails("quick sort sorts duplicate values", async () => {
-    expect(await sort(getAlgorithm(QuickSort), [2, 1, 2, 1])).toEqual([1, 1, 2, 2]);
-  });
-
-  it("bogo sort sorts a few values", async () => {
-    expect(await sort(bogoSort, [2, 1])).toEqual([1, 2]);
-    expect(await sort(bogoSort, [3, 1, 2])).toEqual([1, 2, 3]);
-  });
-
-  // FIXME: Known bug, the shuffle never keeps a value in place, which makes it impossible to reach every order. Replace it.fails with it once fixed.
-  it.fails("bogo sort sorts reversed values", async () => {
-    expect(await sort(bogoSort, [3, 2, 1])).toEqual([1, 2, 3]);
+  // There is no guarantee that it ever finishes, but the sorted order should be reachable from every other order
+  it.each([[1, 2, 3], [1, 3, 2], [2, 1, 3], [2, 3, 1], [3, 1, 2], [3, 2, 1]])("bogo sort sorts %d, %d, %d", async (...values) => {
+    expect(await sort(bogoSort, values)).toEqual([1, 2, 3]);
   });
 
   it.each([...algorithms, ["bogo sort", bogoSort] as const])("%s stops when it is aborted", async (_, algorithm) => {

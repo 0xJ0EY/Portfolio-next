@@ -87,16 +87,15 @@ export function DataGenerationEntriesInput(id: string, value: number | null, onC
       return;
     }
 
-    let updatedValue = parseInt(value, 10);
-
-    // Clamp values
-    updatedValue = Math.max(updatedValue, min);
-    updatedValue = Math.min(updatedValue, max);
-
-    onChange(updatedValue);
+    onChange(Math.min(parseInt(value, 10), max));
   }
 
-  const safeValue = value ? value.toString() : "";
+  // The minimum is only enforced once the user is done typing, as "12" starts with a "1"
+  function onInputBlur() {
+    if (value !== null && value < min) { onChange(min); }
+  }
+
+  const safeValue = value?.toString() ?? "";
 
   return (
     <input
@@ -105,9 +104,11 @@ export function DataGenerationEntriesInput(id: string, value: number | null, onC
       className="system-text-input"
       onKeyDown={(evt) => filterInput(evt)}
       value={safeValue}
-      min={1}
+      min={min}
+      max={max}
       style={{ width: '80px' }}
       onChange={(evt) => onInputChange(evt.target.value)}
+      onBlur={() => onInputBlur()}
     />
   );
 }
