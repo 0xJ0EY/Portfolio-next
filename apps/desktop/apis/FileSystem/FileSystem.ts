@@ -601,7 +601,7 @@ export class FileSystem {
   public unsubscribe(node: FileSystemNode, listener: NodeListener) {
     for (const [index, entry] of this.nodeListeners[node.id].entries()) {
       if (entry === listener) {
-        this.nodeListeners[node.id].splice(index);
+        this.nodeListeners[node.id].splice(index, 1);
         return;
       }
     }

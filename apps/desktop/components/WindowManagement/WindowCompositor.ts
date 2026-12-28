@@ -124,7 +124,7 @@ export class WindowCompositor {
   public unsubscribe(handler: WindowEventHandler) {
     for (const [index, observerCallback] of this.observers.entries()) {
       if (handler === observerCallback) {
-        this.observers.splice(index);
+        this.observers.splice(index, 1);
         return;
       }
     }

@@ -92,7 +92,7 @@ export abstract class Application {
   unsubscribeFromWindowEvents(windowId: number, listener: ApplicationWindowListener) {
     for (const [index, entry] of this.windowListeners[windowId].entries()) {
       if (entry === listener) {
-        this.windowListeners[windowId].splice(index);
+        this.windowListeners[windowId].splice(index, 1);
         return;
       }
     }
@@ -162,7 +162,7 @@ export class ApplicationManager implements BaseApplicationManager {
   public unsubscribe(listener: ApplicationManagerListener) {
     for (const [index, observer] of this.observers.entries()) {
       if (observer === listener) {
-        this.observers.splice(index);
+        this.observers.splice(index, 1);
         return;
       }
     }

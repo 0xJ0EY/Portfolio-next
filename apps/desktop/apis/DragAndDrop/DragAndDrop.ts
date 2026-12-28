@@ -40,7 +40,7 @@ class DragAndDropContext {
   public unsubscribe(listener: DragAndDropListener) {
     for (const [index, entry] of this.listeners.entries()) {
       if (entry === listener) {
-        this.listeners.splice(index);
+        this.listeners.splice(index, 1);
         return;
       }
     }

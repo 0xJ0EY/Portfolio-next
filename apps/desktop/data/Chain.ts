@@ -154,8 +154,8 @@ export class Chain<T> {
     }
 
     // Repair the head and tail
-    if (this.head == node) { this.head = node.prev; }
-    if (this.tail == node) { this.tail = node.next; }
+    if (this.head === node) { this.head = node.prev; }
+    if (this.tail === node) { this.tail = node.next; }
 
     // Remove local references
     node.next = null;

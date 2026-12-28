@@ -26,7 +26,7 @@ export class LocalWindowCompositor {
 
       if (!event) { return false; }
 
-      return event.windowId == windowId;
+      return event.windowId === windowId;
     }
 
     return this.compositor.subscribeWithFilter(filterOnWindowId, handler);
