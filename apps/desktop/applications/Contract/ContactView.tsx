@@ -48,7 +48,7 @@ export default function ContactApplicationView(_props: WindowProps) {
   const [errors, setErrors] = useState<Set<ValidationError>>(new Set());
 
   const [loading, setLoading] = useState(false);
-  const [processed, setProcessed] = useState(false);
+  const [result, setResult] = useState<'processed' | 'failed' | null>(null);
 
   function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setInputFields({ ...inputFields, [e.target.name]: e.target.value });
@@ -70,13 +70,7 @@ export default function ContactApplicationView(_props: WindowProps) {
       body: JSON.stringify(inputFields),
     });
 
-    setLoading(false);
-
-    // Keep the input when it failed, so the user can try it again
-    if (response.ok) {
-      setProcessed(true);
-      resetInput();
-    }
+    if (!response.ok) { throw new Error(`The server responded with status ${response.status}`); }
   }
 
   function isFormValid(): boolean {
@@ -100,17 +94,25 @@ export default function ContactApplicationView(_props: WindowProps) {
 
     const errors = validateForm();
 
-    setProcessed(false);
+    setResult(null);
     setErrors(new Set(errors));
 
     if (errors.length > 0) { return; }
 
     setLoading(true);
 
-    sendEmail().catch((error: unknown) => {
-      console.error("Unable to send the email", error);
-      setLoading(false);
-    });
+    sendEmail()
+      .then(() => {
+        setResult('processed');
+        resetInput();
+      })
+      .catch((error: unknown) => {
+        console.error("Unable to send the email", error);
+
+        // Keep the input, so the user can try it again
+        setResult('failed');
+      })
+      .finally(() => setLoading(false));
   }
 
   useEffect(() => {
@@ -134,10 +136,16 @@ export default function ContactApplicationView(_props: WindowProps) {
             </div>
             { i18n.language === 'nl' ? DutchContent() : EnglishContent() }
             <form onSubmit={onSubmit}>
-              { processed ?
+              { result === 'processed' &&
                 <div className={[styles['form-row'], styles['processed']].join(' ')}>
                   <span>{t("contact.processed")}</span>
-                </div> : <></>
+                </div>
+              }
+
+              { result === 'failed' &&
+                <div role="alert" className={[styles['form-row'], styles['failed']].join(' ')}>
+                  <span>{t("contact.failed")}</span>
+                </div>
               }
 
               <div className={styles['form-row']}>

@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen } from "@testing-library/react";
+import i18next from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import dutch from "@/public/locales/nl/common.json";
 import { createDesktop } from "@/test/desktop";
 import { openView } from "@/test/view";
 import ContactView from "./ContactView";
+
+const Processed = "An email has been sent to my inbox!";
+const Failed = "Your message couldn't be sent. Please try again, or send me an email directly.";
 
 const Input = { name: 'Test', email: 'test@example.com', company: '', message: 'Hello!' };
 
@@ -17,7 +22,9 @@ describe("ContactView", () => {
     openView(createDesktop(), '/Applications/Contact.app', ContactView);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await act(async () => { await i18next.changeLanguage('en'); });
+
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -66,30 +73,51 @@ describe("ContactView", () => {
     expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/contact', expect.objectContaining({ method: 'POST' }));
     expect(JSON.parse(fetch.mock.calls[0][1]?.body as string)).toEqual(Input);
 
-    expect(screen.getByText("An email has been sent to my inbox!")).toBeDefined();
+    expect(screen.getByText(Processed)).toBeDefined();
+    expect(screen.queryByText(Failed)).toBeNull();
     expect(getInput('Message').value).toBe('');
     expect(getInput('Message').disabled).toBe(false);
   });
 
-  it("keeps the message when the server can't be reached", async () => {
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    fetch.mockRejectedValue(new Error("offline"));
-    fillIn(Input);
-    await submit();
+  describe.each([
+    ["the server can't be reached", () => Promise.reject(new Error("offline"))],
+    ["the server responds with an error", () => Promise.resolve(new Response(null, { status: 500 }))]
+  ])("when %s", (_, respond) => {
+    beforeEach(async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      fetch.mockImplementationOnce(respond);
 
-    expect(screen.queryByText("An email has been sent to my inbox!")).toBeNull();
-    expect(getInput('Message').value).toBe(Input.message);
-    expect(getInput('Message').disabled).toBe(false);
+      fillIn(Input);
+      await submit();
+    });
+
+    it("shows an error and keeps the message", () => {
+      expect(screen.getByRole("alert").textContent).toBe(Failed);
+      expect(screen.queryByText(Processed)).toBeNull();
+
+      expect(getInput('Message').value).toBe(Input.message);
+      expect(getInput('Message').disabled).toBe(false);
+    });
+
+    it("can be sent again", async () => {
+      fetch.mockResolvedValue(new Response());
+      await submit();
+
+      expect(screen.queryByText(Failed)).toBeNull();
+      expect(screen.getByText(Processed)).toBeDefined();
+    });
   });
 
-  it("keeps the message when the server responds with an error", async () => {
+  it("shows the error in Dutch", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
     fetch.mockResolvedValue(new Response(null, { status: 500 }));
+    i18next.addResourceBundle('nl', 'common', dutch);
+
     fillIn(Input);
     await submit();
+    await act(async () => { await i18next.changeLanguage('nl'); });
 
-    expect(screen.queryByText("An email has been sent to my inbox!")).toBeNull();
-    expect(getInput('Message').value).toBe(Input.message);
-    expect(getInput('Message').disabled).toBe(false);
+    expect(screen.getByRole("alert").textContent).toBe(dutch.contact.failed);
   });
 
   it("can be corrected after submitting an invalid email", async () => {
