@@ -4,6 +4,7 @@ export type ListTag = 'ul' | 'ol';
 
 export const SplittableBlocks = ['p', 'h1', 'h2', 'h3'];
 const ListTags = ['ul', 'ol'];
+const InlineTagNames = ['b', 'i', 'u', 'a', 'br', 'span', 'font'];
 
 type Markers = { start: HTMLElement, end: HTMLElement };
 
@@ -11,6 +12,14 @@ const MarkerAttribute = 'data-range-marker';
 
 function tagName(node: Node): string {
   return node instanceof Element ? node.tagName.toLowerCase() : '';
+}
+
+export function isInlineNode(node: Node): boolean {
+  return node.nodeType === Node.TEXT_NODE || InlineTagNames.includes(tagName(node));
+}
+
+function isWhitespaceText(node: Node): boolean {
+  return node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length === 0;
 }
 
 function isBlankElement(element: Element): boolean {
@@ -385,22 +394,73 @@ export function insertText(root: HTMLElement, range: Range, text: string): Text 
   return node;
 }
 
-export function replaceTopLevelDivs(root: HTMLElement): void {
-  const divs = Array.from(root.children).filter(child => tagName(child) === 'div');
-  if (divs.length === 0) { return; }
+function wrapTopLevelInline(root: HTMLElement): void {
+  let paragraph: HTMLElement | null = null;
+
+  for (const node of Array.from(root.childNodes)) {
+    if (!isInlineNode(node) || (isWhitespaceText(node) && !paragraph)) {
+      paragraph = null;
+      continue;
+    }
+
+    if (!paragraph) {
+      paragraph = document.createElement('p');
+      node.before(paragraph);
+    }
+
+    paragraph.appendChild(node);
+  }
+}
+
+// Browsers can leave text, line breaks, divs or nothing at all directly in the editor after an edit,
+// while all the formatting relies on the content being inside of blocks.
+export function normalizeTopLevelBlocks(root: HTMLElement): void {
+  const children = Array.from(root.childNodes);
+  const isNormalized = root.firstElementChild !== null && children.every(node => isWhitespaceText(node) || (!isInlineNode(node) && tagName(node) !== 'div'));
+
+  if (isNormalized) { return; }
 
   const selection = window.getSelection();
   const range = selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
-  const saved = range ? { start: range.startContainer, startOffset: range.startOffset, end: range.endContainer, endOffset: range.endOffset } : null;
+  const hasSelection = range !== null && root.contains(range.startContainer) && root.contains(range.endContainer);
+  const saved = hasSelection ? { start: range.startContainer, startOffset: range.startOffset, end: range.endContainer, endOffset: range.endOffset } : null;
 
   const replacements = new Map<Node, Node>();
-  divs.forEach(div => replacements.set(div, replaceTag(div, 'p')));
+  children.filter(child => tagName(child) === 'div').forEach(div => replacements.set(div, replaceTag(div as Element, 'p')));
+
+  wrapTopLevelInline(root);
+
+  if (!root.firstElementChild) {
+    const paragraph = document.createElement('p');
+    ensureLineBox(paragraph);
+    root.appendChild(paragraph);
+  }
 
   if (!selection || !saved) { return; }
 
+  function resolvePoint(node: Node, offset: number): { node: Node, offset: number } {
+    if (node !== root) { return { node: replacements.get(node) ?? node, offset }; }
+
+    const child = children[offset];
+    const target = child ? replacements.get(child) ?? child : null;
+
+    if (!target) {
+      const last = root.lastElementChild ?? root;
+      return { node: last, offset: isBlankElement(last) ? 0 : last.childNodes.length };
+    }
+
+    const parent = target.parentNode ?? root;
+    if (parent === root && target instanceof Element) { return { node: target, offset: 0 }; }
+
+    return { node: parent, offset: Array.from(parent.childNodes).indexOf(target as ChildNode) };
+  }
+
+  const start = resolvePoint(saved.start, saved.startOffset);
+  const end = resolvePoint(saved.end, saved.endOffset);
+
   const restored = document.createRange();
-  restored.setStart(replacements.get(saved.start) ?? saved.start, saved.startOffset);
-  restored.setEnd(replacements.get(saved.end) ?? saved.end, saved.endOffset);
+  restored.setStart(start.node, start.offset);
+  restored.setEnd(end.node, end.offset);
 
   selection.removeAllRanges();
   selection.addRange(restored);

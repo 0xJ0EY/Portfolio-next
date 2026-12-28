@@ -10,7 +10,7 @@ import { HomeDirectory } from "@/applications/Terminal/Shell";
 import { EditorHistory, EditorSnapshot, captureSnapshot, restoreSelection } from "./History";
 import { isPrimaryShortcut } from "@/components/util";
 import { usePressFeedback } from "@/components/usePressFeedback";
-import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertText, isRangeFormatted, removeInline, replaceTopLevelDivs, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
+import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertText, isInlineNode, isRangeFormatted, normalizeTopLevelBlocks, removeInline, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
 
 type PendingFormats = {
   formats: Map<InlineTag, boolean>,
@@ -45,17 +45,11 @@ function isBlank(node: Node): boolean {
   return (node.textContent ?? '').trim().length === 0;
 }
 
-const InlineTagNames = ['b', 'i', 'u', 'a', 'br'];
 const ClipboardMarkerAttribute = 'data-edittext-clipboard';
 
 function editTextClipboardContent(html: string): string | null {
   const marker = new DOMParser().parseFromString(html, 'text/html').querySelector(`[${ClipboardMarkerAttribute}]`);
   return marker ? marker.innerHTML : null;
-}
-
-function isInlineNode(node: Node): boolean {
-  if (node.nodeType === Node.TEXT_NODE) { return true; }
-  return node instanceof Element && InlineTagNames.includes(node.tagName.toLowerCase());
 }
 
 function hoistMediaIntoFigures(container: HTMLElement, captionPlaceholder: string): void {
@@ -585,14 +579,22 @@ export default function EditTextView(props: WindowProps) {
     applySnapshot(historyRef.current.redo());
   }
 
+  function normalizeEditor(): void {
+    const editor = editorRef.current;
+    if (editor) { normalizeTopLevelBlocks(editor); }
+  }
+
   function onInput(evt: FormEvent<HTMLDivElement>): void {
     const input = evt.nativeEvent as InputEvent;
     if (input.isComposing) { return; }
 
-    const editor = editorRef.current;
-    if (editor && input.inputType === 'insertParagraph') { replaceTopLevelDivs(editor); }
-
+    normalizeEditor();
     recordHistory(historyGroup(input.inputType));
+  }
+
+  function onCompositionEnd(): void {
+    normalizeEditor();
+    recordHistory();
   }
 
   function selectFigureForCut(figure: HTMLElement): void {
@@ -1038,7 +1040,7 @@ export default function EditTextView(props: WindowProps) {
           onCut={onCut}
           onKeyDown={onKeyDown}
           onInput={onInput}
-          onCompositionEnd={() => recordHistory()}
+          onCompositionEnd={onCompositionEnd}
           onMouseDown={onMouseDown}
           onDragOver={onNativeDrag}
           onDrop={onNativeDrag}
