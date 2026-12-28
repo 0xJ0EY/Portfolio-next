@@ -18,7 +18,7 @@ import { RendererUI } from './RendererUI';
 import { SoundService } from './sound/SoundService';
 import { BackgroundSounds } from './BackgroundSounds';
 import { UpdateAction } from '../scene-loader/AssetManager';
-import { getBrowserDimensions, isDebug } from '../scene-loader/util';
+import { getBrowserDimensions, getRenderPixelRatio, isDebug } from '../scene-loader/util';
 import Stats from "three/examples/jsm/libs/stats.module.js";
 import { setInitialCameraPosition } from './camera/states/CinematicCameraState';
 
@@ -38,7 +38,7 @@ const createCamera = (fov: number, aspectRatio: number): PerspectiveCamera => {
 
 function createRenderers(width: number, height: number): [WebGLRenderer, CSS3DRenderer] {
   const powerPreference = isFirefox() ? 'default' : 'high-performance' // TODO: Check if Firefox fixed the bug and this can be removed
-  const webglRenderer = new WebGLRenderer({ antialias: true, alpha: false, powerPreference });
+  const webglRenderer = new WebGLRenderer({ antialias: false, alpha: false, powerPreference });
 
   webglRenderer.shadowMap.enabled = true;
   webglRenderer.shadowMap.type = VSMShadowMap;
@@ -79,6 +79,7 @@ const createComposerTarget = (renderer: WebGLRenderer, width: number, height: nu
 
 const createComposer = (renderer: WebGLRenderer, width: number, height: number): EffectComposer => {
   const composer = new EffectComposer(renderer, createComposerTarget(renderer, width, height));
+  composer.setSize(width, height);
 
   return composer;
 }
@@ -214,7 +215,7 @@ export const Renderer = (props: RendererProps) => {
     const camera = createCamera(75, calculateAspectRatio(width, height));
     const [renderer, cssRenderer] = createRenderers(width, height);
 
-    renderer.setPixelRatio(window.devicePixelRatio);
+    renderer.setPixelRatio(getRenderPixelRatio());
     
     disableTouchInteraction(cssRenderNode);
     disableTouchInteraction(webglRenderNode);

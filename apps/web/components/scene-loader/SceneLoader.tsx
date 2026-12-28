@@ -3,7 +3,7 @@ import { LoadingManager } from "three";
 import { Renderer, RendererScenes } from "../renderer/Renderer";
 import { AssetManager, LoadingProgress, LoadingProgressEntry, UpdateAction } from "./AssetManager";
 import { CablesLoader, DeskLoader, FloorLoader, KeyboardLoader, LightsLoader, MonitorLoader, MouseLoader, HydraLoader, NoopLoader, createRenderScenes, PlantLoader } from "./AssetLoaders";
-import { detectWebGL, isDebug, isMobileDevice } from "./util";
+import { detectWebGL2, isDebug, isMobileDevice } from "./util";
 import styles from './SceneLoader.module.css';
 
 function createSpacer(source: string, length: number, fill: string = '\xa0') {
@@ -136,9 +136,9 @@ function DisplayWebGLError() {
     <div className={styles['loading-progress']}>
       <OperatingSystemStats/>
       <div className={styles['error-container']}>
-        <h3>ERROR: No WebGL detected</h3>
-        <p>WebGL is required to run this site.</p>
-        <p>Please enable it or switch to a browser that supports WebGL</p>
+        <h3>ERROR: No WebGL 2 detected</h3>
+        <p>WebGL 2 is required to run this site.</p>
+        <p>Please enable it or switch to a browser that supports WebGL 2</p>
         <p>Or if you want to download my CV, you can do so from <a href="/assets/cv/Joey_de_Ruiter_resume.pdf" target="_blank">here</a>.</p>
       </div>
     </div>
@@ -194,7 +194,7 @@ export function SceneLoader() {
   const [supportsWebGL, setSupportsWebGL] = useState<boolean | null>(null);
   
   useEffect(() => {
-    const hasWebGL = detectWebGL();
+    const hasWebGL = detectWebGL2();
     setSupportsWebGL(hasWebGL);
     if (!hasWebGL) { return; }
 
