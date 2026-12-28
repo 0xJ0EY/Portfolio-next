@@ -72,8 +72,10 @@ export default function ContactApplicationView(_props: WindowProps) {
 
     setLoading(false);
 
+    // Keep the input when it failed, so the user can try it again
     if (response.ok) {
       setProcessed(true);
+      resetInput();
     }
   }
 
@@ -93,34 +95,22 @@ export default function ContactApplicationView(_props: WindowProps) {
     return errors;
   }
 
-  function handleFromErrors() {
-    const errors = validateForm();
-
-    function setError(error: ValidationError) {
-      setErrors(errors => new Set(errors).add(error));
-    }
-
-    for (const error of errors) {
-      setError(error);
-    }
-  }
-
   function onSubmit(event: FormEvent) {
     event.preventDefault();
 
-    setLoading(true);
-    setProcessed(false);
+    const errors = validateForm();
 
-    if (isFormValid()) {
-      sendEmail()
-        .then(() => resetInput())
-        .catch((error: unknown) => {
-          console.error("Unable to send the email", error);
-          setLoading(false);
-        });
-    } else {
-      handleFromErrors();
-    }
+    setProcessed(false);
+    setErrors(new Set(errors));
+
+    if (errors.length > 0) { return; }
+
+    setLoading(true);
+
+    sendEmail().catch((error: unknown) => {
+      console.error("Unable to send the email", error);
+      setLoading(false);
+    });
   }
 
   useEffect(() => {

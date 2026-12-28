@@ -82,22 +82,29 @@ describe("ContactView", () => {
     expect(getInput('Message').disabled).toBe(false);
   });
 
-  // FIXME: Known bug, the form is also cleared when the response isn't ok. Replace it.fails with it once fixed.
-  it.fails("keeps the message when the server responds with an error", async () => {
+  it("keeps the message when the server responds with an error", async () => {
     fetch.mockResolvedValue(new Response(null, { status: 500 }));
     fillIn(Input);
     await submit();
 
+    expect(screen.queryByText("An email has been sent to my inbox!")).toBeNull();
     expect(getInput('Message').value).toBe(Input.message);
+    expect(getInput('Message').disabled).toBe(false);
   });
 
-  // FIXME: Known bug, onSubmit() never stops loading when the form is invalid. The submit button is disabled, so it is hard to reach. Replace it.fails with it once fixed.
-  it.fails("can be corrected after submitting an invalid email", () => {
+  it("can be corrected after submitting an invalid email", async () => {
     fillIn({ ...Input, email: 'invalid' });
     fireEvent.submit(getSubmitButton());
 
     expect(fetch).not.toHaveBeenCalled();
     expect(screen.getByText("Please enter a valid email.")).toBeDefined();
     expect(getInput('Email').disabled).toBe(false);
+
+    fetch.mockResolvedValue(new Response());
+    fillIn({ email: Input.email });
+    await submit();
+
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(screen.queryByText("Please enter a valid email.")).toBeNull();
   });
 });

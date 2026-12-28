@@ -122,8 +122,7 @@ describe("Applications", () => {
       expect(desktop.windows()).toMatchObject([{ title: 'Notes', args: '/Users/joey/Documents/my notes.txt' }]);
     });
 
-    // FIXME: Known bug, the path is put between double quotes without escaping the ones in the path itself. Replace it.fails with it once fixed.
-    it.fails("opens files with double quotes in their name", () => {
+    it("opens files with double quotes in their name", () => {
       openFile('my "notes"');
 
       expect(desktop.windows()).toMatchObject([{ title: 'Notes', args: '/Users/joey/Documents/my "notes".txt' }]);

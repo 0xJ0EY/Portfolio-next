@@ -108,8 +108,7 @@ describe("NotesView", () => {
       expect(desktop.fileSystem.getNode(`${Documents}untitled file.txt`).ok).toBe(false);
     });
 
-    // FIXME: Known bug, only the file that the window has been opened with is subscribed to. Replace it.fails with it once fixed.
-    it.fails("updates the title when the created file is renamed", async () => {
+    it("updates the title when the created file is renamed", async () => {
       await answerPrompt(window, 'todo');
       act(() => { desktop.fileSystem.renameNode(getTextFile(`${Documents}todo.txt`), 'renamed'); });
 
