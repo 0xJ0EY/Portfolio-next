@@ -14,7 +14,7 @@ import { Action } from "@/components/util";
 
 export const HomeDirectory = '/Users/joey/';
 
-type CommandOutput = { type: 'stdout' } | { type: 'pipe' } | { type: 'output_redirection', filename: string };
+type CommandOutput = { type: 'stdout' } | { type: 'pipe' } | { type: 'output_redirection', filename: string, append: boolean };
 
 type Command = {
   slice: string,
@@ -41,9 +41,9 @@ function parseRedirection(fullCommand: string): Command[] {
       return { slice, output: { type: 'pipe' } };
     }
 
-    function outputRedirection(slice: string, filename: string): Command {
+    function outputRedirection(slice: string, filename: string, append: boolean): Command {
       last = index;
-      return { slice, output: { type: 'output_redirection', filename } };
+      return { slice, output: { type: 'output_redirection', filename, append } };
     }
 
     if (last === fullCommand.length) { return null; }
@@ -84,6 +84,9 @@ function parseRedirection(fullCommand: string): Command[] {
     }
 
     if (isOutputRedirection) {
+      const append = fullCommand[index] === '>';
+      if (append) { index++; }
+
       last = index;
       const nextCommand = getNextSlice();
 
@@ -93,7 +96,7 @@ function parseRedirection(fullCommand: string): Command[] {
       }
 
       const filename = getFileName(nextCommand.slice);
-      return outputRedirection(slice, filename);
+      return outputRedirection(slice, filename, append);
     }
 
     return stdout(slice);
@@ -273,7 +276,7 @@ export class Shell {
       return Ok(null);
     }
 
-    function overwriteExistingOutputFile(fs: FileSystem, path: string, lines: string[]): Result<null, string> {
+    function writeToExistingOutputFile(fs: FileSystem, path: string, lines: string[], append: boolean): Result<null, string> {
       const nodeResult = fs.getNode(path);
       if (!nodeResult.ok) { return Err('output redirection: Invalid file to write content to'); }
 
@@ -286,9 +289,13 @@ export class Shell {
       if (!node.editable) { return Err(`output redirection: ${path}: Permission denied`); }
 
       if (node.kind === 'document') {
-        node.content = plainTextToDocument(lines);
+        const content = plainTextToDocument(lines);
+        node.content = append ? node.content + content : content;
       } else {
-        node.content = lines.join('\r\n');
+        const content = lines.join('\r\n');
+        // Start on a new line, so the output doesn't end up behind the existing content
+        const separator = node.content.length > 0 && !node.content.endsWith('\n') ? '\r\n' : '';
+        node.content = append ? node.content + separator + content : content;
       }
 
       fs.propagateNodeEvent(node, { kind: 'update' });
@@ -296,7 +303,7 @@ export class Shell {
       return Ok(null);
     }
 
-    function writeOutputToFile(shell: Shell, fileName: string, output: string[], fs: FileSystem): Result<null, string> {
+    function writeOutputToFile(shell: Shell, fileName: string, output: string[], fs: FileSystem, append: boolean): Result<null, string> {
       const path = getAbsolutePathFromArgs(fileName, shell);
       const nodeResult = fs.getNode(path);
 
@@ -305,7 +312,7 @@ export class Shell {
       if (!nodeResult.ok) {
         return createNewOutputFile(fs, path, lines);
       }
-      return overwriteExistingOutputFile(fs, path, lines);
+      return writeToExistingOutputFile(fs, path, lines, append);
     }
 
     const redirection = parseRedirection(command);
@@ -366,7 +373,7 @@ export class Shell {
 
       if (part.output.type === 'output_redirection') {
         const outputFile = getAbsolutePathFromArgs(part.output.filename, this);
-        const result = writeOutputToFile(this, outputFile, this.terminal.getResponseLines(), fs);
+        const result = writeOutputToFile(this, outputFile, this.terminal.getResponseLines(), fs, part.output.append);
 
         if (!result.ok) {
           this.terminal.enableOutput();

@@ -42,7 +42,8 @@ describe("autocomplete", () => {
     ["an absolute path", 'ls /Us', 'ls /Users/'],
     ["a path within the home directory", 'ls ~/Doc', 'ls ~/Documents/'],
     ["a nested file", 'cat Documents/lib', 'cat Documents/libraries.txt '],
-    ["the file after a redirection", 'pwd > Doc', 'pwd > Documents/']
+    ["the file after a redirection", 'pwd > Doc', 'pwd > Documents/'],
+    ["the file after an appending redirection", 'pwd >> Doc', 'pwd >> Documents/']
   ])("completes %s", (_, input, expected) => {
     expect(shell.autocomplete(input)).toEqual({ input: expected, options: [] });
   });

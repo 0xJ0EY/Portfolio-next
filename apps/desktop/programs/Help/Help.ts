@@ -29,7 +29,7 @@ function Help(shell: Shell): void {
     command('ps', 'Set prompt string.'),
     command('neofetch', 'Display system information.'),
     command('uwu', 'uwufies your text.'),
-    'This shell supports pipes (|) and output redirection (>)'
+    'This shell supports pipes (|) and output redirection (>, >>)'
   ]);
 }
 
