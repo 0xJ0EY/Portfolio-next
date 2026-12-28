@@ -7,7 +7,7 @@
   "dependencies": {
     "@stylistic/eslint-plugin": "^6.1.1",
     "eslint-config-next": "^16.5.1",
-    "eslint-config-turbo": "latest",
+    "eslint-config-turbo": "^2.11.17",
     "typescript-eslint": "^8.76.0"
   },
   "devDependencies": {
@@ -17,6 +17,6 @@
     "access": "public"
   },
   "peerDependencies": {
-    "eslint": "^9.39.5"
+    "eslint": "^10.17.0"
   }
 }

@@ -386,6 +386,7 @@ function computeRPN(input: Equation): Equation {
   return [{ type: "number", value: jsNumberToNumber(resolve(result)) }];
 }
 
+/* eslint-disable @stylistic/list-style */
 const numberKeys: Record<string, NumberToken> = {
   '0': '0', '1': '1', '2': '2', '3': '3', '4': '4',
   '5': '5', '6': '6', '7': '7', '8': '8', '9': '9',
@@ -395,6 +396,7 @@ const numberKeys: Record<string, NumberToken> = {
 const operatorKeys: Record<string, Operator> = {
   '+': '+', '-': '-', '*': '*', '/': '/'
 };
+/* eslint-enable @stylistic/list-style */
 
 function isTypingInEditableElement(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) { return false; }

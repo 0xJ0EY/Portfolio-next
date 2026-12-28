@@ -62,8 +62,10 @@ export default defineConfig([
       "@stylistic/arrow-spacing": "error",
       "@stylistic/comma-spacing": "error",
       "@stylistic/keyword-spacing": "error",
-      // Deprecated in favour of list-style, but that rule also re-wraps lines (e.g. the key map of the calculator)
-      "@stylistic/object-curly-spacing": ["error", "always"],
+      // Spacing and line breaks within curly braces: either everything on one line, or every item on its own line
+      "@stylistic/list-style": ["error", {
+        overrides: { "[]": "off", "()": "off", "<>": "off" }
+      }],
       "@stylistic/space-before-blocks": "error",
       "@stylistic/space-infix-ops": "error",
       "@stylistic/type-annotation-spacing": "error"

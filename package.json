@@ -16,7 +16,7 @@
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },
   "devDependencies": {
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-config-custom": "*",
     "prettier": "latest",
     "raw-loader": "^4.0.2",
