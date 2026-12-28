@@ -44,10 +44,6 @@ export function pathLastEntry(path: string): string | null {
   return nodes[nodes.length - 1];
 }
 
-export function pathShift(path: string): string {
-  return "";
-}
-
 export function isUniqueFile(parent: FileSystemDirectory, name: string): boolean {
   if (name === '') { return false; }
 

@@ -41,7 +41,7 @@ export default function ImageViewerView(props: WindowProps) {
     if (!imageNode.ok) { return; }
     const image = imageNode.value;
 
-    const unsubscribe = fs.subscribe(image, (evt) => {
+    const unsubscribe = fs.subscribe(image, () => {
       updateWindowTitle(image);
     });
 

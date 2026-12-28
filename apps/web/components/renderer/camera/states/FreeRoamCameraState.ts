@@ -112,7 +112,7 @@ export class FreeRoamCameraState extends CameraState {
     }
   }
 
-  private handleMouseUp(data: MouseData): void {
+  private handleMouseUp(): void {
     this.clearMoveCamera();
     this.clearRotateCamera();
   }
@@ -159,7 +159,7 @@ export class FreeRoamCameraState extends CameraState {
 
   private handleMouseEvent(data: MouseData) {
     switch (data.source) {
-      case 'up': return this.handleMouseUp(data);
+      case 'up': return this.handleMouseUp();
       case 'down': return this.handleMouseDown(data);
       case 'move': return this.handleMouseMove(data);
       case 'wheel': return this.handleMouseScroll(data);
@@ -223,7 +223,7 @@ export class FreeRoamCameraState extends CameraState {
     if (isTouchZoom(data)) { this.handleZoomEvent(data); }
   }
 
-  private handleTouchEnd(data: TouchData) {
+  private handleTouchEnd() {
     this.clearMoveCamera();
     this.clearRotateCamera();
   }
@@ -232,7 +232,7 @@ export class FreeRoamCameraState extends CameraState {
     switch (data.source) {
       case "start": return this.handleTouchStart(data);
       case "move": return this.handleTouchMove(data);
-      case "end": return this.handleTouchEnd(data);
+      case "end": return this.handleTouchEnd();
     }
   }
 }

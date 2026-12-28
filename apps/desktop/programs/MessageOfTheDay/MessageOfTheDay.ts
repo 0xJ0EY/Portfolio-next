@@ -1,8 +1,7 @@
-import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig } from "../Programs";
 import { Shell } from "@/applications/Terminal/Shell";
 
-function MessageOfTheDay(shell: Shell, args: string[], apis: SystemAPIs): void {
+function MessageOfTheDay(shell: Shell): void {
   shell.getTerminal().writeResponseLines([
     'J-OS Generic alpha build, (C)1998 Joeysoft, bv.',
     'Authorized use only.',

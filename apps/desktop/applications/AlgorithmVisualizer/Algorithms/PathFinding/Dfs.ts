@@ -1,6 +1,7 @@
 import { Point } from "@/applications/math";
 import { SubViewParams } from "../../AlgorithmVisualizerView";
 import { AreaView } from "../Containers/AreaView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { PathFindingAlgorithmContainer } from "../Containers/PathFindingAlgorithmContainer";
 import { adjacentEdges, equals, pointToString } from "../../Util";
 
@@ -69,6 +70,6 @@ export default function Dfs(params: SubViewParams) {
     params,
     entrypoint: dfs,
     title: 'Depth-first search',
-    options: params.algorithmOptions!
+    options: getAlgorithmOptions(params)
   });
 }

@@ -666,7 +666,7 @@ export class FileSystem {
     }
 
     this.propagateNodeEvent(node, { kind: 'rename', path: newLookupPath });
-    this.propagateNodeEvent(node.parent!, { kind: 'update' });
+    if (node.parent) { this.propagateNodeEvent(node.parent, { kind: 'update' }); }
 
     return Ok(entry);
   }

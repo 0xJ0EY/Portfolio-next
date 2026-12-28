@@ -1,4 +1,5 @@
 import { SubViewParams } from "../../AlgorithmVisualizerView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { SortingAlgorithmContainer } from "../Containers/SortingAlgorithmContainer";
 import { SortView, SortViewEntryColor, SortViewEntry } from "../Containers/SortingView";
 
@@ -65,6 +66,6 @@ export default function MergeSort(params: SubViewParams) {
     params,
     entrypoint: mergeSort,
     title: 'Merge sort',
-    options: params.algorithmOptions!,
+    options: getAlgorithmOptions(params),
   });
 }

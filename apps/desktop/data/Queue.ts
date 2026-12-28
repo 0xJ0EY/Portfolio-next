@@ -6,9 +6,7 @@ export class Queue<T> {
   }
 
   public dequeue(): T | null {
-    if (this.size() === 0) { return null; }
-
-    return this.storage.shift()!;
+    return this.storage.shift() ?? null;
   }
 
   public peek(): T {

@@ -1,8 +1,7 @@
 import { Shell } from "@/applications/Terminal/Shell";
-import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig } from "../Programs";
 
-function PrintWorkingDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
+function PrintWorkingDirectory(shell: Shell): void {
   const path = shell.getPath();
 
   shell.getTerminal().writeResponse(path);

@@ -16,6 +16,12 @@ export type AlgorithmOptions = {
   }
 };
 
+export function getAlgorithmOptions(params: SubViewParams): AlgorithmOptions {
+  if (!params.algorithmOptions) { throw new Error("An algorithm can't be opened without its options"); }
+
+  return params.algorithmOptions;
+}
+
 export type SortingAlgorithmContainerProps = {
   params: SubViewParams,
   entrypoint: SortingAlgorithmEntrypoint,

@@ -1,10 +1,9 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import FolderView from "@/components/Folder/FolderView";
 import { FileSystemDirectory, FileSystemNode } from "@/apis/FileSystem/FileSystem";
 import styles from './FinderView.module.css';
 import { Application } from "../ApplicationManager";
-import React from "react";
 import { Chain, Node } from "@/data/Chain";
 import { Err, Ok, Result } from "result";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
@@ -85,23 +84,21 @@ export default function FinderView(props: WindowProps) {
   }
 
   function goBackInHistory() {
-    if (!hasBackwardHistory()) { return; }
-
-    const prev = currentHistoryElement.current!.prev;
+    const prev = currentHistoryElement.current?.prev;
+    if (!prev) { return; }
 
     currentHistoryElement.current = prev;
 
-    changeDirectory(prev!.value);
+    changeDirectory(prev.value);
   }
 
   function goForwardInHistory() {
-    if (!hasForwardHistory()) { return; }
-
-    const next = currentHistoryElement.current!.next;
+    const next = currentHistoryElement.current?.next;
+    if (!next) { return; }
 
     currentHistoryElement.current = next;
 
-    changeDirectory(next!.value);
+    changeDirectory(next.value);
   }
 
   function createDirectory() {

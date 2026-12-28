@@ -86,7 +86,9 @@ export class DosWebGLRenderer {
     let frameFormat: number = 0;
 
     ci.events().onFrame((rgb, rgba) => {
-      if (!isActive()) { ci.exit(); }
+      if (!isActive()) {
+        ci.exit().catch((error: unknown) => { console.error("Unable to stop the emulator", error); });
+      }
 
       frame = rgb != null ? rgb : rgba;
       frameFormat = rgb != null ? gl.RGB : gl.RGBA;

@@ -1,4 +1,4 @@
-import { ApplicationIcon, FileSystem, FileSystemApplication, FileSystemDirectory, FileSystemNode } from "@/apis/FileSystem/FileSystem";
+import { ApplicationIcon, FileSystem, FileSystemApplication, FileSystemNode } from "@/apis/FileSystem/FileSystem";
 import { LocalWindowCompositor } from "@/components/WindowManagement/LocalWindowCompositor";
 import { WindowCompositor, WindowContext } from "@/components/WindowManagement/WindowCompositor";
 import { Err, Ok, Result } from "result";
@@ -67,7 +67,7 @@ export abstract class Application {
   abstract config(): ApplicationConfig;
   abstract menuEntries(): MenuEntry[];
 
-  protected baseHandler(event: ApplicationEvent, windowContext?: WindowContext): void {
+  protected baseHandler(event: ApplicationEvent, _windowContext?: WindowContext): void {
     if (event.kind === 'all-windows-closed') {
       this.manager.quit();
       return;
@@ -175,8 +175,6 @@ export class ApplicationManager implements BaseApplicationManager {
   }
 
   public focus(application: Application) {
-    console.log(`Application focussed: ${application.config().displayName}`);
-
     this.publishChanges({ kind: 'focus', application });
   }
 

@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import styles from './MenuBar.module.css';
 import { ApplicationManager, ApplicationManagerEvent, MenuEntry, MenuItem } from '@/applications/ApplicationManager';
 import { minimumDigits } from './util';
 import { useTranslation, I18n, TFunction } from 'next-i18next/pages';
-import React from 'react';
 
 function renderApplicationMenu(menuItems: MenuEntry[]) {
   const items = menuItems;
@@ -109,7 +108,9 @@ function renderClock(date: Date | undefined) {
 
 function languageSelection(t: TFunction, i18n: I18n) {
   function changeLanguage(language: string) {
-    i18n.changeLanguage(language);
+    i18n.changeLanguage(language).catch((error: unknown) => {
+      console.error(`Unable to change the language to ${language}`, error);
+    });
   }
 
   const englishEntry  = `${t('language.tags.en')} - ${t('language.english')}`;

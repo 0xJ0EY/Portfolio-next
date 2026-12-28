@@ -78,7 +78,7 @@ export function ProjectRedisClone(params: SubViewParams) {
 
         <p>The application I chose to recreate was a Redis server. Redis is a distributed key-value database. This meant that I had to build the database logic but also the logic needed to synchronize different instances of the database.</p>
 
-        <p>After working on the Redis server for about two weeks, I had a version that passed all of the codecrafters' test cases.</p>
+        <p>After working on the Redis server for about two weeks, I had a version that passed all of the codecrafters&apos; test cases.</p>
 
         <h3>Technology</h3>
         <p>
@@ -152,7 +152,7 @@ export function ProjectPortfolio2024(params: SubViewParams) {
 
         <p>Na een tijdje rond te zoeken naar portfolio’s van andere developers was ik erg geïnspireerd door Henry Heffernan’s showcase (<a rel="noreferrer" target="_blank" href="https://henryheffernan.com/">https://henryheffernan.com/</a>). En besloot iets vergelijkbaars te bouwen, enkel wouw ik meer een Unix geïnspireerd systeem ontwikkelen.</p>
 
-        <p>Dus besloot ik te werken aan een eerste prototype, het doel van dit prototype was om te testen of het mogelijk zou zijn om de scene te renderen doormiddel van een “cutout" shader. Zodat het de content op de monitor zou tonen in de 3D scene. Na een succesvolle prototype ging ik te werk aan de uiteindelijke versie.</p>
+        <p>Dus besloot ik te werken aan een eerste prototype, het doel van dit prototype was om te testen of het mogelijk zou zijn om de scene te renderen doormiddel van een “cutout&rdquo; shader. Zodat het de content op de monitor zou tonen in de 3D scene. Na een succesvolle prototype ging ik te werk aan de uiteindelijke versie.</p>
 
         <ProjectImage src="/images/project-portfolio.png" alt="Portfolio afbeelding" label="Portfolio aan het einde van de ontwikkel cyclus" />
 

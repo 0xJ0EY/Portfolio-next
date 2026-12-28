@@ -85,7 +85,7 @@ export default function NotesApplicationView(props: WindowProps) {
 
     if (!file.ok) { return; }
 
-    const unsubscribe = fs.subscribe(file.value, (evt) => {
+    const unsubscribe = fs.subscribe(file.value, () => {
       updateWindowTitle(file.value);
     });
 

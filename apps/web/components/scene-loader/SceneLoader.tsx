@@ -232,7 +232,7 @@ export function SceneLoader() {
       }
     };
 
-    fetchData();
+    fetchData().catch((error: unknown) => { console.error("Unable to load the scene", error); });
 
     return () => {
       abortController.abort();

@@ -82,7 +82,9 @@ export function FolderView(props: FolderViewProps) {
   const [box, setBox] = useState<SelectionBox>({ open: false, x: 0, y: 0, width: 0, height: 0 });
 
   function getLocalCoordinates(point: Point): Point {
-    const dimensions = ref.current!.getBoundingClientRect();
+    if (!ref.current) { throw new Error("The folder view isn't mounted"); }
+
+    const dimensions = ref.current.getBoundingClientRect();
 
     const localX = point.x - dimensions.left;
     const localY = point.y - dimensions.top;

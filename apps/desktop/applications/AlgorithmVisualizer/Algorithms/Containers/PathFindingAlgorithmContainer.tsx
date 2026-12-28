@@ -38,7 +38,9 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
   const abortController = useRef<AbortController>(new AbortController());
 
   function onResize() {
-    const current = parent.current!;
+    if (!parent.current) { return; }
+
+    const current = parent.current;
     const data = view.current;
     const areaGraph = graph.current;
 
@@ -51,7 +53,9 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
   }
 
   function onPointerEvt(evt: PointerEvent) {
-    const current = parent.current!;
+    if (!parent.current) { return; }
+
+    const current = parent.current;
     const data = view.current;
     const area = view.current.getArea();
 
@@ -118,10 +122,12 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
 
     let isSolved = false;
 
-    entrypoint(view.current, abortController.current.signal).then(() => {
-      isSolved = true;
-      setPathFinding(false);
-    });
+    entrypoint(view.current, abortController.current.signal)
+      .catch((error: unknown) => { console.error("Path finding failed", error); })
+      .finally(() => {
+        isSolved = true;
+        setPathFinding(false);
+      });
 
     const audioContext = new AudioContext();
     const gainNode = audioContext.createGain();

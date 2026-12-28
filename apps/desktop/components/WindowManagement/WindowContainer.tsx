@@ -169,7 +169,7 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
     };
   };
 
-  function onPointerUp(evt: PointerEvent) {
+  function onPointerUp() {
     window.removeEventListener('pointerup', onPointerUp);
     window.removeEventListener('pointermove', onPointerMove);
 
@@ -372,13 +372,14 @@ const WindowHeader = (
       return;
     }
 
+    // I cannot put a ref on the root, due to rerenders so this is the solution :^)
+    const windowRoot = output.current?.closest('[data-window-root]');
+    if (!windowRoot) { return; }
+
     window.addEventListener('pointermove', onPointerMove);
     window.addEventListener('pointerup', onPointerUp);
 
     handleDoubleClickOnHeader();
-
-    // I cannot put a ref on the root, due to rerenders so this is the solution :^)
-    const windowRoot = output.current!.parentNode!.parentNode!.parentNode as HTMLDivElement;
 
     setDragging(true);
     isDown.current = true;
@@ -428,7 +429,7 @@ const WindowHeader = (
     windowCompositor.update(windowData);
   }
 
-  function onPointerUp(evt: PointerEvent) {
+  function onPointerUp() {
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('pointerup', onPointerUp);
 

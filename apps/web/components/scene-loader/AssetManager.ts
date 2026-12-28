@@ -1,5 +1,5 @@
 import { LoadingManager, TextureLoader } from "three";
-import { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RendererScenes } from "../renderer/Renderer";
 import { sleep } from "./util";
 
@@ -92,7 +92,7 @@ export class AssetManager {
 
   constructor(private rendererScenes: RendererScenes, private loadingManager?: LoadingManager) {}
 
-  public init(debug: boolean): void {
+  public init(debug: boolean): AssetManagerContext {
     const textureLoader = new TextureLoader(this.loadingManager);
     const gltfLoader = new GLTFLoader(this.loadingManager);
 
@@ -102,6 +102,8 @@ export class AssetManager {
       gltfLoader,
       this.rendererScenes
     );
+
+    return this.context;
   }
 
   public setDebug(enabled: boolean): void {
@@ -154,7 +156,7 @@ export class AssetManager {
   }
 
   public async load(signal?: AbortSignal, onUpdate?: () => void): LoadingResult {
-    if (!this.context) { this.init(false); }
+    const context = this.context ?? this.init(false);
 
     const allUpdateActions: UpdateAction[] = [];
 
@@ -169,7 +171,7 @@ export class AssetManager {
         if (!downloader) { return; }
         if (asset.downloaded) { return; }
 
-        await downloader(this.context!);
+        await downloader(context);
         asset.downloaded = true;
 
         update();
@@ -192,7 +194,7 @@ export class AssetManager {
 
       if (signal?.aborted) { return { updateActions: [] };}
 
-      const updateActions = builder(this.context!);
+      const updateActions = builder(context);
       asset.processed = true;
 
       if (updateActions) {

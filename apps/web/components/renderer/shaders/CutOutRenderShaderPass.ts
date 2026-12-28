@@ -7,6 +7,7 @@ import {
   ShaderMaterial,
   UniformsUtils,
   UnsignedIntType,
+  WebGLRenderer,
   WebGLRenderTarget
 } from 'three';
 import { FullScreenQuad, Pass } from "three/examples/jsm/postprocessing/Pass.js";
@@ -79,7 +80,7 @@ export class CutOutRenderShaderPass extends Pass {
     this.fsQuad = new FullScreenQuad(this.material);
   }
 
-  render(renderer: any, writeBuffer: any, readBuffer: any /*, deltaTime, maskActive */ ) {
+  render(renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget /*, readBuffer, deltaTime, maskActive */ ) {
     // Render the source output to the sourceTarget buffer
     renderer.setRenderTarget(this.sourceTarget);
     renderer.render(this.sourceScene, this.camera);

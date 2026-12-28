@@ -417,8 +417,8 @@ export class CameraController {
     return this.actions[0];
   }
 
-  private popAction(): Action {
-    return this.actions.shift()!;
+  private popAction(): void {
+    this.actions.shift();
   }
 
   private processActions(deltaTime: number) {

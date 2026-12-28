@@ -148,11 +148,11 @@ function AboutSubView(params: SubViewParams) {
 
         <ImageOfMyself language='nl'/>
 
-        <p>Vanaf een jonge leeftijd had ik al affiniteit met computers, voornamelijk games. Ik had altijd een nieuwsgierigheid hoe computers altijd de “plaatjes" op het scherm toverde. Deze interesse vertaalde uiteindelijk in grote interesse in game development vanaf een jonge leeftijd. Op de middelbare begon ik te spelen met technologie om simpele games te maken.</p>
+        <p>Vanaf een jonge leeftijd had ik al affiniteit met computers, voornamelijk games. Ik had altijd een nieuwsgierigheid hoe computers altijd de “plaatjes&rdquo; op het scherm toverde. Deze interesse vertaalde uiteindelijk in grote interesse in game development vanaf een jonge leeftijd. Op de middelbare begon ik te spelen met technologie om simpele games te maken.</p>
 
         <p>Na de middelbare besloot ik om aan het Grafisch Lyceum Rotterdam te gaan studeren voor mediatechnologie. Tijdens deze opleiding leerde ik de basis van web en game development. Maar belangrijker ik kwam daadwerkelijk in aanraking met programmeren en het oplossen van problemen met creatieve oplossingen.</p>
 
-        <p>Drie jaar later had ik mijn diploma, maar besloot toch verder te studeren. Dus melde ik mij aan bij de lokale hogeschool, Hogeschool Leiden. Voor hun informatica programma. Een programma die uiteindelijk zou specialiseren in software engineering. Tijdens deze opleiding leerde ik veel over software, hoe computers daadwerkelijk werken en software ontwikkel concepten zoals software testen en hoe je “clean" onder houdbare code kan schrijven. Daarnaast heb ik ook mijn minor in  Robotica behaald aan deze school.</p>
+        <p>Drie jaar later had ik mijn diploma, maar besloot toch verder te studeren. Dus melde ik mij aan bij de lokale hogeschool, Hogeschool Leiden. Voor hun informatica programma. Een programma die uiteindelijk zou specialiseren in software engineering. Tijdens deze opleiding leerde ik veel over software, hoe computers daadwerkelijk werken en software ontwikkel concepten zoals software testen en hoe je “clean&rdquo; onder houdbare code kan schrijven. Daarnaast heb ik ook mijn minor in  Robotica behaald aan deze school.</p>
 
         <p>Het meest educatieve deel van deze opleiding waren de groep projecten. Iedere periode sinds begin van het tweede jaar had een groep project met een andere studenten. Deze projecten hadden altijd een ander soort opdracht, en daarnaast moesten we verschillende project management technieken toepassen. Enkele van deze projecten zijn zichtbaar op deze website.</p>
 

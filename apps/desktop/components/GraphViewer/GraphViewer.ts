@@ -40,7 +40,7 @@ export class BarGraph extends CanvasGraph {
     super();
   }
 
-  private renderBar(index: number) {
+  private renderBar(context: CanvasRenderingContext2D, parent: HTMLCanvasElement, index: number) {
     function barColor(entry: SortViewEntry) {
       switch (entry.color) {
         case "white": return "#fff";
@@ -49,9 +49,8 @@ export class BarGraph extends CanvasGraph {
       }
     }
 
-    const context = this.context!;
-    const parentWidth = this.parent!.width;
-    const parentHeight = this.parent!.height;
+    const parentWidth = parent.width;
+    const parentHeight = parent.height;
 
     const entry = this.view.entry(index);
 
@@ -78,7 +77,7 @@ export class BarGraph extends CanvasGraph {
     this.context.fillRect(0, 0, this.parent.width, this.parent.height);
 
     for (let i = 0; i < this.view.size(); i++) {
-      this.renderBar(i);
+      this.renderBar(this.context, this.parent, i);
     }
   }
 }
@@ -101,13 +100,11 @@ export class AreaGraph extends CanvasGraph {
     this.parent.removeEventListener('pointerdown', handler);
   }
 
-  private calculateTileSize(): number {
-    const width = this.parent!.width;
-
-    return width / this.view.getWidth();
+  private calculateTileSize(parent: HTMLCanvasElement): number {
+    return parent.width / this.view.getWidth();
   }
 
-  private renderTile(x: number, y: number, tile: AreaViewTile, tileSize: number) {
+  private renderTile(context: CanvasRenderingContext2D, x: number, y: number, tile: AreaViewTile, tileSize: number) {
     function tileColor(tile: AreaViewTile) {
       switch (tile) {
         case "open": return '#fff';
@@ -118,8 +115,6 @@ export class AreaGraph extends CanvasGraph {
         case "happy-path": return '#90e83c';
       }
     }
-
-    const context = this.context!;
 
     const offsetX = x * tileSize;
     const offsetY = y * tileSize;
@@ -151,7 +146,7 @@ export class AreaGraph extends CanvasGraph {
     const area = this.view.getArea();
     const width = this.view.getWidth();
 
-    const tileSize = this.calculateTileSize();
+    const tileSize = this.calculateTileSize(this.parent);
 
     this.context.fillStyle = '#000';
     this.context.fillRect(0, 0, this.parent.width, this.parent.height);
@@ -162,7 +157,7 @@ export class AreaGraph extends CanvasGraph {
 
       const tile = this.view.getTile(x, y);
 
-      if (tile) { this.renderTile(x, y, tile, tileSize); }
+      if (tile) { this.renderTile(this.context, x, y, tile, tileSize); }
     }
   }
 }

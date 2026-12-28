@@ -8,7 +8,7 @@ export type BackgroundSoundsProps = {
 };
 
 export function BackgroundSounds(props: BackgroundSoundsProps) {
-  const { cameraHandlerState, soundService } = props;
+  const { cameraHandlerState } = props;
 
   const active = useRef(false);
 

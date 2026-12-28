@@ -6,7 +6,7 @@ import { OperatingSystem } from '@/components/OperatingSystem';
 
 import { serverSideTranslations } from 'next-i18next/pages/serverSideTranslations';
 
-export async function getStaticProps({ locale }: any) {
+export async function getStaticProps() {
   return {
     props: {
       ...(await serverSideTranslations(

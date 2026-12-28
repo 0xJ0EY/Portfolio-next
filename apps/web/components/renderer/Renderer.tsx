@@ -13,7 +13,7 @@ import { CameraHandler, CameraHandlerState } from './camera/CameraHandler';
 import { TouchInputHandler } from './camera/TouchInputHandler';
 import { createUIEventBus } from '@/events/UserInteractionEvents';
 import { HandleMouseInteractionInformation, HandleTouchProgressCircle } from './RendererTouchUserInterface';
-import { CameraZoomDistanceResponse, parseRequestFromChild, sendMessageToChild } from "rpc";
+import { parseRequestFromChild, sendMessageToChild } from "rpc";
 import { RendererUI } from './RendererUI';
 import { SoundService } from './sound/SoundService';
 import { BackgroundSounds } from './BackgroundSounds';

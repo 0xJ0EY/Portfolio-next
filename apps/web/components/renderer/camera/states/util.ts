@@ -80,7 +80,8 @@ export const getDisplay = (scene: Scene): Mesh | undefined => {
 };
 
 export const calculateCameraPosition = (display: Mesh, fov: number, zoomDistance: number) => {
-  const bb = display.geometry.boundingBox!;
+  const bb = display.geometry.boundingBox;
+  if (!bb) { throw new Error("The bounding box of the display isn't computed yet"); }
 
   const width   = bb.max.x - bb.min.x;
   const height  = bb.max.y - bb.min.y;

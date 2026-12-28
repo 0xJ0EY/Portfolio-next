@@ -1,4 +1,5 @@
 import { SubViewParams } from "../../AlgorithmVisualizerView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { SortingAlgorithmContainer } from "../Containers/SortingAlgorithmContainer";
 import { SortView, verifySort } from "../Containers/SortingView";
 
@@ -23,6 +24,6 @@ export default function BogoSort(params: SubViewParams) {
     params,
     entrypoint: bogosort,
     title: 'Bogo sort',
-    options: params.algorithmOptions!,
+    options: getAlgorithmOptions(params),
   });
 }

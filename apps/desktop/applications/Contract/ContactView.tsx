@@ -1,7 +1,7 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import { useTranslation } from "react-i18next";
 import styles from './ContactView.module.css';
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { isEmail, isEmpty } from "@/components/util";
 import Image from 'next/image';
 
@@ -33,8 +33,7 @@ function EnglishContent() {
   </>);
 }
 
-export default function ContactApplicationView(props: WindowProps) {
-  const { application, args, windowContext } = props;
+export default function ContactApplicationView(_props: WindowProps) {
   const nameRef = useRef<HTMLInputElement>(null);
 
   const { t, i18n } = useTranslation('common');
@@ -51,7 +50,7 @@ export default function ContactApplicationView(props: WindowProps) {
   const [loading, setLoading] = useState(false);
   const [processed, setProcessed] = useState(false);
 
-  function handleChange(e: any) {
+  function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setInputFields({ ...inputFields, [e.target.name]: e.target.value });
   }
 
@@ -113,7 +112,12 @@ export default function ContactApplicationView(props: WindowProps) {
     setProcessed(false);
 
     if (isFormValid()) {
-      sendEmail().then(() => resetInput());
+      sendEmail()
+        .then(() => resetInput())
+        .catch((error: unknown) => {
+          console.error("Unable to send the email", error);
+          setLoading(false);
+        });
     } else {
       handleFromErrors();
     }

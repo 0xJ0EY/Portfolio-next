@@ -1,6 +1,6 @@
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { Terminal } from "@xterm/xterm";
-import { cursorTo, cursorHide, cursorShow, cursorUp, cursorDown, cursorMove } from "ansi-escapes";
+import { cursorTo, cursorHide, cursorShow } from "ansi-escapes";
 import { BaseApplicationManager } from "../ApplicationManager";
 import { Shell } from "./Shell";
 import { TerminalConnector } from "./TerminalApplicationView";
@@ -161,6 +161,11 @@ function splitStringInParts(input: string, cols: number): string[] {
 
   return parts;
 }
+
+// The parts of the private api of xterm that are used to determine the size of a character
+type TerminalInternals = Record<'_core', Record<'_renderService', {
+  dimensions: { css: { cell: { width: number, height: number } } }
+}>>;
 
 export class TerminalManager implements TerminalConnector {
   private prompt: string = "";
@@ -534,9 +539,8 @@ export class TerminalManager implements TerminalConnector {
     const terminalContainer = this.domElement;
 
     // Build on a private api, just like the FitAddon of xterm itself :ˆ)
-    const core = (this.terminal as any)._core;
-    const dimensions = core._renderService.dimensions;
-    const cell: { height: number, width: number } = dimensions.css.cell;
+    const { _core: core } = this.terminal as unknown as TerminalInternals;
+    const cell = core._renderService.dimensions.css.cell;
 
     const cols = Math.floor(terminalContainer.clientWidth / cell.width);
     const rows = Math.floor(terminalContainer.clientHeight / cell.height);

@@ -229,17 +229,16 @@ function convertInfixToRPN(equation: Equation): Equation {
     operatorStack.push(x);
   }
 
-  function handleRightParenthesis(x: EquationPart): void {
-    while (!isLeftParenthesis(operatorStack.peek()!)) {
-      // TODO: Asset if the operator stack is not empty, if it is there are mismatched parenthesis
-      outputQueue.enqueue(operatorStack.pop()!);
+  function handleRightParenthesis(): void {
+    let part = operatorStack.pop();
+
+    while (part !== null && !isLeftParenthesis(part)) {
+      outputQueue.enqueue(part);
+      part = operatorStack.pop();
     }
 
-    const leftParen = operatorStack.pop()!;
-
-    if (!isLeftParenthesis(leftParen)) {
-      console.error("mismatch of left paren");
-    }
+    // The stack ran out before finding the left parenthesis
+    if (part === null) { console.error("mismatch of left paren"); }
   }
 
   function handleRegularOperator(x: EquationPart): void {
@@ -253,7 +252,8 @@ function convertInfixToRPN(equation: Equation): Equation {
 
       // A prefix unary operator binds tighter than any binary operator, so it always goes first
       if (stackValue.type === "unary") {
-        outputQueue.enqueue(operatorStack.pop()!);
+        operatorStack.pop();
+        outputQueue.enqueue(stackValue);
         continue;
       }
 
@@ -268,7 +268,8 @@ function convertInfixToRPN(equation: Equation): Equation {
 
       if (p) {
         // pop o2 from the operator stack into the output queue
-        outputQueue.enqueue(operatorStack.pop()!);
+        operatorStack.pop();
+        outputQueue.enqueue(stackValue);
       }
 
       cont = p;
@@ -293,7 +294,7 @@ function convertInfixToRPN(equation: Equation): Equation {
     }
 
     if (isRightParenthesis(x)) {
-      handleRightParenthesis(x);
+      handleRightParenthesis();
       continue;
     }
 
@@ -305,9 +306,11 @@ function convertInfixToRPN(equation: Equation): Equation {
     if (isOperator(x)) { handleRegularOperator(x); }
   }
 
-  while (operatorStack.size() > 0) {
-    const x = operatorStack.pop()!;
-    outputQueue.enqueue(x);
+  let remaining = operatorStack.pop();
+
+  while (remaining !== null) {
+    outputQueue.enqueue(remaining);
+    remaining = operatorStack.pop();
   }
 
   return outputQueue.toArray();
@@ -354,17 +357,16 @@ function computeRPN(input: Equation): Equation {
     if (i.type === "number") { stack.push(plain(numberToJsNumber(i.value))); }
 
     if (isUnaryOperator(i)) {
-      if (stack.size() < 1) { continue; }
+      const x = stack.pop();
+      if (!x) { continue; }
 
       // Negating keeps a percentage a percentage: -(10)% is still relative to its left operand
-      const x = stack.pop()!;
       stack.push({ value: -x.value, percent: x.percent });
     }
 
     if (isPostfixOperator(i)) {
-      if (stack.size() < 1) { continue; }
-
-      const x = stack.pop()!;
+      const x = stack.pop();
+      if (!x) { continue; }
 
       // "10%%" is not something we allow entering, but resolve the inner one just in case
       stack.push({ value: resolve(x), percent: true });
@@ -374,7 +376,9 @@ function computeRPN(input: Equation): Equation {
       // These operators all require at least 2 numbers on the stack
       if (stack.size() < 2) { continue; }
 
-      const [y, x] = [stack.pop()!, stack.pop()!];
+      const [y, x] = [stack.pop(), stack.pop()];
+      if (!x || !y) { continue; }
+
       stack.push(applyOperator(i.value, x, y));
     }
   }

@@ -1,5 +1,6 @@
 import { SubViewParams } from "../../AlgorithmVisualizerView";
 import { SortView } from "../Containers/SortingView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { SortingAlgorithmContainer } from "../Containers/SortingAlgorithmContainer";
 
 async function bubbleSort(view: SortView, abortSignal: AbortSignal) {
@@ -22,6 +23,6 @@ export default function BubbleSort(params: SubViewParams) {
     params,
     entrypoint: bubbleSort,
     title: 'Bubble sort',
-    options: params.algorithmOptions!
+    options: getAlgorithmOptions(params)
   });
 }

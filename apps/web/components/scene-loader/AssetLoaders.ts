@@ -13,7 +13,6 @@ const MonitorName = "Monitor";
 const ComputerName = "Computer";
 const DeskName = "Desk";
 const NamePlateName = "NamePlate";
-const FloorName = "Floor";
 
 async function loadTexture(context: AssetManagerContext, asset: string): Promise<Texture> {
   const texture = await context.textureLoader.loadAsync(asset);

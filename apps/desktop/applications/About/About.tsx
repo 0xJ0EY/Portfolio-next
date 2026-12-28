@@ -64,9 +64,5 @@ export class AboutApplication extends Application {
     if (event.kind === 'application-open') {
       this.createNewWindow(event);
     }
-
-    if (event.kind === 'application-quit') {
-      if (!windowContext) {  }
-    }
   }
 }

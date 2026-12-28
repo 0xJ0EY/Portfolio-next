@@ -154,7 +154,7 @@ class Runner {
     this.active = false;
 
     this.changeVolume(0);
-    this.ci?.exit();
+    this.ci?.exit().catch((error: unknown) => { console.error("Unable to stop the emulator", error); });
   }
 }
 
@@ -217,7 +217,10 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
       if (!canvasRef.current) { return; }
       const canvas = canvasRef.current;
 
-      canvas.requestPointerLock();
+      // Older browsers return undefined instead of a promise
+      Promise.resolve(canvas.requestPointerLock()).catch((error: unknown) => {
+        console.warn("Unable to lock the pointer", error);
+      });
     };
 
     const handleMouseDown = (evt: MouseEvent) => {
@@ -279,7 +282,11 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
         height
       },
       props.gameLocation
-    ).then(() => { setIsLoading(false); });
+    ).then(() => {
+      setIsLoading(false);
+    }).catch((error: unknown) => {
+      console.error("Unable to start the emulator", error);
+    });
 
     observer.observe(canvasContainerRef.current);
 

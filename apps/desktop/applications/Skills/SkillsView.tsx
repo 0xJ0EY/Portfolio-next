@@ -21,7 +21,7 @@ function SkillEntry(props: { language: string, icon: { src: string, alt: string 
   </>);
 }
 
-export default function SkillsView(props: WindowProps) {
+export default function SkillsView(_props: WindowProps) {
   const { t } = useTranslation('common');
 
   return (

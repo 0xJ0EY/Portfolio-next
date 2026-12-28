@@ -55,8 +55,6 @@ function RenderSubView(view: AlgorithmSubView, params: SubViewParams): JSX.Eleme
 }
 
 export default function AlgorithmVisualizerView(props: WindowProps) {
-  const { application, windowContext } = props;
-
   const [subView, setSubView] = useState<AlgorithmSubView>('home');
   const [algorithmOptions, setAlgorithmOptions] = useState<AlgorithmOptions | null>(null);
 

@@ -61,7 +61,7 @@ export class SoundService extends ObserverSubject<boolean> {
       this.applyMasterVolume();
 
       for (const source of this.fetchedSources.keys()) {
-        this.decodeSource(context, source);
+        void this.decodeSource(context, source);
       }
     }
 
@@ -104,9 +104,9 @@ export class SoundService extends ObserverSubject<boolean> {
   public preload(sources: string[]): void {
     for (const source of sources) {
       if (this.output) {
-        this.decodeSource(this.output.context, source);
+        void this.decodeSource(this.output.context, source);
       } else {
-        this.fetchSource(source);
+        void this.fetchSource(source);
       }
     }
   }
@@ -197,6 +197,9 @@ export class SoundService extends ObserverSubject<boolean> {
       node.start();
 
       sound.node = node;
+    }).catch((error: unknown) => {
+      console.error(`Cannot play audio: ${source}`, error);
+      this.release(index, sound);
     });
 
     return index;

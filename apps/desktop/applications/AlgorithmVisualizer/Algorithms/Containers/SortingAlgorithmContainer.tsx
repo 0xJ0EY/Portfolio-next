@@ -85,7 +85,9 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
     if (!barGraph.bind(graphRef.current)) { return; }
 
     function onResize() {
-      const current = parent.current!;
+      if (!parent.current) { return; }
+
+      const current = parent.current;
 
       const width = current.scrollWidth;
       const height = width / (16 / 8);
@@ -110,12 +112,13 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
 
     let isSorted = false;
 
-    entrypoint(view.current, abortController.current.signal).then(() => {
-      verifySort(view.current, abortController.current.signal).then(() => {
+    entrypoint(view.current, abortController.current.signal)
+      .then(() => verifySort(view.current, abortController.current.signal))
+      .catch((error: unknown) => { console.error("Sorting failed", error); })
+      .finally(() => {
         isSorted = true;
         setSorting(false);
       });
-    });
 
     const audioContext = new AudioContext();
     const gainNode = audioContext.createGain();

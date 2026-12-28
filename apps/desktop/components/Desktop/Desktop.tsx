@@ -1,10 +1,10 @@
 import styles from './Desktop.module.css';
-import React, { useEffect, useRef, useReducer, useState } from "react";
+import React, { useEffect, useRef, useReducer } from "react";
 import { Window, WindowApplication, WindowCompositor } from '../WindowManagement/WindowCompositor';
 import { WindowEvent } from '../WindowManagement/WindowEvents';
 import dynamic from 'next/dynamic';
 import { SystemAPIs } from '../OperatingSystem';
-import { DirectoryEntry, FileSystemNode } from '@/apis/FileSystem/FileSystem';
+import { FileSystemNode } from '@/apis/FileSystem/FileSystem';
 import { ApplicationManager } from '@/applications/ApplicationManager';
 import { constructPath } from '@/apis/FileSystem/util';
 

@@ -1,6 +1,7 @@
-import { Point, pointMagnitude } from "@/applications/math";
+import { Point } from "@/applications/math";
 import { SubViewParams } from "../../AlgorithmVisualizerView";
 import { AreaView } from "../Containers/AreaView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { PathFindingAlgorithmContainer } from "../Containers/PathFindingAlgorithmContainer";
 import { adjacentEdges, pointToString } from "../../Util";
 
@@ -17,12 +18,12 @@ async function astar(view: AreaView, abortSignal: AbortSignal) {
 
   async function discover(start: Point, goal: Point, h: (x: Point) => number): Promise<boolean> {
     function reconstructPath(cameFrom: Map<Point, Point>, current: Point): Point[] {
-      let active = current;
-      const path: Point[] = [active];
+      const path: Point[] = [current];
+      let previous = cameFrom.get(current);
 
-      while (cameFrom.has(active)) {
-        active = cameFrom.get(active)!;
-        path.push(active);
+      while (previous) {
+        path.push(previous);
+        previous = cameFrom.get(previous);
       }
 
       return path;
@@ -109,6 +110,6 @@ export default function Astar(params: SubViewParams) {
     params,
     entrypoint: astar,
     title: 'A* Search',
-    options: params.algorithmOptions!
+    options: getAlgorithmOptions(params)
   });
 }

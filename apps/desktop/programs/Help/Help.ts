@@ -1,4 +1,3 @@
-import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig } from "../Programs";
 import { Shell } from "@/applications/Terminal/Shell";
 import { greenBright } from "ansi-colors";
@@ -13,7 +12,7 @@ function command(name: string, description: string): string {
   return command + description;
 }
 
-function Help(shell: Shell, args: string[], apis: SystemAPIs): void {
+function Help(shell: Shell): void {
   shell.getTerminal().writeResponseLines([
     'Available commands:',
     command('cat', 'Print file content.'),

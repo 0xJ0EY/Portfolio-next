@@ -1,9 +1,8 @@
 import { Shell } from "@/applications/Terminal/Shell";
-import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig } from "../Programs";
 import { greenBright, white } from "ansi-colors";
 
-function Neofetch(shell: Shell, args: string[], apis: SystemAPIs): void {
+function Neofetch(shell: Shell): void {
   function entry(key: string, value: string): string {
     return `${greenBright(key)} ${white(value)}`;
   }
