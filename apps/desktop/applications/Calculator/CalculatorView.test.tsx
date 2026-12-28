@@ -164,6 +164,58 @@ describe("CalculatorView", () => {
     });
   });
 
+  describe("rounding", () => {
+    it.each([
+      ['0.1 + 0.2', '0.3'],
+      ['1.1 * 3', '3.3'],
+      ['1 / 3', '0.333333'],
+      ['2 / 3', '0.666667'],
+      ['0 - 2 / 3', '-0.666667'],
+      ['1 / 8', '0.125'],
+      ['0.1 + 0.2 - 0.3', '0'],
+      ['0 - 1 / 9000000', '0'],
+      ['1000000 * 1000000', '1000000000000']
+    ])("shows the answer of %s with at most 6 decimals", (equation, expected) => {
+      expect(calculate(equation)).toBe(expected);
+    });
+
+    it("continues with the exact answer", () => {
+      calculate('1 / 3');
+      type('* 3');
+      expect(current()).toBe('0.333333 * 3');
+
+      press('Enter');
+      expect(current()).toBe('1');
+      expect(history()).toBe('0.333333 * 3');
+    });
+
+    it("stays rounded when the answer is inverted", () => {
+      calculate('1 / 3');
+      click('inv');
+
+      expect(current()).toBe('-0.333333');
+    });
+
+    it("edits the number as it is shown", () => {
+      calculate('1 / 3');
+      type('+');
+      press('Backspace', 'Backspace');
+      expect(current()).toBe('0.33333');
+
+      type('5');
+      expect(current()).toBe('0.333335');
+    });
+
+    it("doesn't round the numbers that are entered", () => {
+      type('0.12345678');
+      expect(current()).toBe('0.12345678');
+
+      type('* 100');
+      press('Enter');
+      expect(current()).toBe('12.345678');
+    });
+  });
+
   describe("after an answer", () => {
     beforeEach(() => { calculate('2 + 3'); });
 
@@ -197,8 +249,7 @@ describe("CalculatorView", () => {
     expect(current()).toBe('0');
   });
 
-  // FIXME: Known bug, jsNumberToNumber() throws on infinite numbers and NaN, which isn't handled by computeRPN(). Replace it.fails with it once fixed.
-  it.fails.each(['1 / 0', '0 / 0'])("shows a math error for %s", (equation) => {
+  it.each(['1 / 0', '0 / 0'])("shows a math error for %s", (equation) => {
     // An error within an event handler doesn't reach the test, and would be reported as an uncaught error
     const onError = vi.fn((evt: ErrorEvent) => { evt.preventDefault(); });
     window.addEventListener('error', onError);
@@ -211,26 +262,44 @@ describe("CalculatorView", () => {
     }
   });
 
-  // FIXME: Known bug, isBaseState() sees every number that starts with a zero as an empty equation. Replace it.fails with it once fixed.
-  it.fails("can subtract from a number below one", () => {
+  it("can subtract from a number below one", () => {
     expect(calculate('0.5 - 2')).toBe('-1.5');
   });
 
-  // FIXME: Known bug, isBaseState() sees every number that starts with a zero as an empty equation. Replace it.fails with it once fixed.
-  it.fails("can multiply a number below one with a group", () => {
+  it("can multiply a number below one with a group", () => {
     expect(calculate('0.5(2 + 2)')).toBe('2');
   });
 
-  // FIXME: Known bug, clickInverse() doesn't look for a negation in front of a number, which results in "--5". Replace it.fails with it once fixed.
-  it.fails("inverts a number that has been entered as a negative number", () => {
-    type('-5');
+  it.each([
+    ['-5', '5'],
+    ['-10%', '10%'],
+    ['2 * (-5', '2 * ( 5']
+  ])("inverts %s, which has been entered as a negative number", (keys, expected) => {
+    type(keys);
     click('inv');
 
-    expect(current()).toBe('5');
+    expect(current()).toBe(expected);
   });
 
-  // FIXME: Known bug, a negation can be replaced by an operator without a left operand, after which "- 5" is calculated as 5. Replace it.fails with it once fixed.
-  it.fails("keeps a number negative after correcting its sign", () => {
+  it("keeps a number negative after correcting its sign", () => {
     expect(calculate('- + - 5')).toBe('-5');
+  });
+
+  it.each([
+    ['+', '2 +', '7'],
+    ['-', '2 * -', '-10']
+  ])("handles %s after a negation within an equation", (operator, expected, answer) => {
+    // Only leaves the negation of the second number
+    type('2 * 5');
+    click('inv');
+    press('Backspace');
+    expect(current()).toBe('2 * -');
+
+    type(operator);
+    expect(current()).toBe(expected);
+
+    type('5');
+    press('Enter');
+    expect(current()).toBe(answer);
   });
 });
