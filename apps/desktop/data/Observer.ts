@@ -20,7 +20,7 @@ export class ObserverSubject<T> {
   public unsubscribe(listener: Observer<T>): void {
     for (const [index, observer] of this.observers.entries()) {
       if (observer === listener) {
-        this.observers.splice(index);
+        this.observers.splice(index, 1);
         return;
       }
     }

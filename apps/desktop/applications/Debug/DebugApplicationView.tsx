@@ -6,23 +6,23 @@ function getTargetUrl(time: number): string {
 
   if (env === 'local') {
     return `http://192.168.178.134:8080/waifu?t=${time}`;
-  } else {
-    return `https://waifu.joeyderuiter.me/waifu?t=${time}`;
   }
+  return `https://waifu.joeyderuiter.me/waifu?t=${time}`;
+
 }
 
 export default function DebugApplicationView(props: WindowProps) {
-  const { application, windowContext } = props;
+  const { application } = props;
 
-  const [time, _] = useState(Date.now());
+  const [time] = useState(() => Date.now());
   const url = getTargetUrl(time);
-  
+
   function onClickButton() {
     application.apis.sound.play('/sounds/meow.mp3', 0.25);
   }
 
-  useEffect(() => { 
-    return () => { }
+  useEffect(() => {
+    return () => { };
   }, []);
 
   return (
@@ -38,5 +38,5 @@ export default function DebugApplicationView(props: WindowProps) {
         backgroundRepeat: 'no-repeat'
       }}></div>
     </>
-  )
-} 
+  );
+}

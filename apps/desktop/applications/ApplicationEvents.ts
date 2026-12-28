@@ -2,38 +2,38 @@ export type ApplicationOpenEvent = {
   kind: 'application-open',
   isFirst: boolean,
   args: string
-}
+};
 
 export type ApplicationQuitEvent = {
-  kind: 'application-quit',
-}
+  kind: 'application-quit'
+};
 
 export type ApplicationKillEvent = {
   kind: 'application-kill'
-}
+};
 
 export type WindowOpenEvent = {
   kind: 'window-open',
   windowId: number
-}
+};
 
 export type WindowCloseEvent = {
   kind: 'window-close',
   windowId: number
-}
+};
 
 export type AllWindowsClosedEvent = {
-  kind: 'all-windows-closed',
-}
+  kind: 'all-windows-closed'
+};
 
 export type FinderOpenFileEvent = {
   kind: 'finder-open-file-event',
   path: string
-}
+};
 
 export type AboutOpenContactEvent = {
-  kind: 'about-open-contact-event',
-}
+  kind: 'about-open-contact-event'
+};
 
 export function createApplicationOpenEvent(isFirst: boolean, args: string): ApplicationOpenEvent {
   return { kind: 'application-open', isFirst, args };
@@ -68,11 +68,11 @@ export type ApplicationEvent = BaseApplicationEvents | FinderApplicationEvents |
 export type ApplicationWindowMessage = {
   kind: 'message',
   message: string
-}
+};
 
 export type FinderChangePath = {
   kind: 'finder-change-path',
   path: string
-}
+};
 
 export type ApplicationWindowEvent = ApplicationWindowMessage | FinderChangePath;

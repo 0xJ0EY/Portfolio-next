@@ -44,7 +44,9 @@ export class CalculatorApplication extends Application {
     const y = 90;
     const x = (window.innerWidth - width) / 2;
 
-    return this.compositor.open({x, y,
+    return this.compositor.open({
+      x,
+      y,
       height,
       width,
       title: `Calculator`,
@@ -69,7 +71,7 @@ export class CalculatorApplication extends Application {
       } else {
         this.focusWindow();
       }
-    };
+    }
 
     if (event.kind === 'application-quit') {
       this.currentWindow = null;

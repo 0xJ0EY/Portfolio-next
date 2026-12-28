@@ -1,14 +1,16 @@
+import { ScreenService } from "@/apis/Screen/ScreenService";
 import { TouchData } from "@/data/TouchData";
+import { useCallback, useSyncExternalStore } from "react";
 
 export const clamp = (val: number, min: number, max: number): number => {
   return Math.max(Math.min(max, val), min);
-}
+};
 
 export type Action<T> = () => T;
 
 export const minimumDigits = (value: number, digits: number): string => {
   return (value).toLocaleString(undefined, { minimumIntegerDigits: digits });
-}
+};
 
 
 export function isTouchTap(data: TouchData): boolean {
@@ -36,7 +38,7 @@ export const isSafari = (): boolean => /^((?!chrome|android).)*safari/i.test(nav
  * They also implement the touch events in a slightly different way, so we need to be able to differentiate between these browser
  */
 export function isPhoneSafari(): boolean {
-  if (!isSafari) { return false; }
+  if (!isSafari()) { return false; }
 
   // We can check if it is an iOS device by checking the userAgent
   // Both the iPad do not have "Mobile" in the userAgent. Example:
@@ -60,4 +62,14 @@ export function isEmpty(value: string): boolean {
 export function isEmail(email: string): boolean {
   const re = /\S+@\S+\.\S+/;
   return re.test(email);
+}
+
+export function useNeedsMobileView(screen: ScreenService): boolean {
+  const subscribe = useCallback((onChange: () => void) => screen.subscribe(onChange), [screen]);
+
+  return useSyncExternalStore(
+    subscribe,
+    () => screen.getResolution()?.isMobileDevice() ?? false,
+    () => false
+  );
 }

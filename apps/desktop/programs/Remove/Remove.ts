@@ -1,8 +1,7 @@
 import { Shell } from "@/applications/Terminal/Shell";
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig, getAbsolutePathFromArgs } from "../Programs";
-import { FileSystemDirectory, FileSystem, FileSystemNode } from "@/apis/FileSystem/FileSystem";
-import { constructPath } from "@/apis/FileSystem/util";
+import { FileSystem, FileSystemNode } from "@/apis/FileSystem/FileSystem";
 
 function findNode(absolutePath: string, fs: FileSystem): FileSystemNode | null {
   const isDirectory = absolutePath.endsWith('/');
@@ -52,7 +51,7 @@ function RemoveDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
       return;
     }
 
-    if (!recursive && (node as FileSystemDirectory).children.count() > 0) {
+    if (!recursive && (node).children.count() > 0) {
       shell.getTerminal().writeResponse(`rm: ${path}: Directory not empty`);
       return;
     }
@@ -68,19 +67,13 @@ function RemoveDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
     return;
   }
 
-  const nodeParent = node.parent!;
-
-  fs.removeNodeFromDirectory(node);
-
-  // If for some reason (users) our current working directory has been deleted, change to the parent of the just deleted node
-  if (!fs.getDirectory(shell.getPath()).ok) {
-    shell.changeDirectory(constructPath(nodeParent))
-  }
+  // If for some reason (users) our current working directory has been deleted, the shell moves itself to a directory that still exists
+  fs.deleteNode(node);
 }
 
 export class RemoveConfig implements ProgramConfig {
-  public readonly appName = "rm"
-  public readonly program = RemoveDirectory
+  public readonly appName = "rm";
+  public readonly program = RemoveDirectory;
 }
 
 export const rmConfig = new RemoveConfig();

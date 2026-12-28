@@ -1,11 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { SystemAPIs } from "../OperatingSystem";
 import { SoundService } from "@/apis/Sound/Sound";
 
 type AudioFragment = {
   onDown?: string,
-  onUp?: string,
-}
+  onUp?: string
+};
 
 const PointerPrimaryKey = "pointer_primary";
 const PointerSecondaryKey = "pointer_secondary";
@@ -75,7 +75,7 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
 
   const activeSounds = useRef<Record<string, AudioFragment>>({});
 
-  function onKeyDown(evt: KeyboardEvent) {
+  const onKeyDown = useEffectEvent((evt: KeyboardEvent) => {
     if (evt.repeat) { return; }
 
     const code = evt.code;
@@ -89,11 +89,11 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     if (audioSource) {
       soundService.play(audioSource, 0.6);
     }
-  }
+  });
 
-  function onKeyUp(evt: KeyboardEvent) {
+  const onKeyUp = useEffectEvent((evt: KeyboardEvent) => {
     if (evt.repeat) { return; }
-    
+
     const code = evt.code;
 
     if (!activeSounds.current[code]) { return; }
@@ -103,9 +103,9 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     if (audioSource) {
       soundService.play(audioSource, 0.6);
     }
-  }
+  });
 
-  function onPointerDown(evt: PointerEvent) {
+  const onPointerDown = useEffectEvent((evt: PointerEvent) => {
     const key = evt.button === PrimaryMouseButton ? PointerPrimaryKey : PointerSecondaryKey;
     const fragments = evt.button === PrimaryMouseButton ? LeftMouseButtonAudioFragments : RightMouseButtonAudioFragments;
 
@@ -115,9 +115,9 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     if (audioSource) {
       soundService.play(audioSource, 1.0);
     }
-  }
+  });
 
-  function onPointerUp(evt: PointerEvent) {
+  const onPointerUp = useEffectEvent((evt: PointerEvent) => {
     const key = evt.button === PrimaryMouseButton ? PointerPrimaryKey : PointerSecondaryKey;
 
     if (!activeSounds.current[key]) { return; }
@@ -126,25 +126,30 @@ export function PeripheralSounds(props: { apis: SystemAPIs }) {
     if (audioSource) {
       soundService.play(audioSource, 1.0);
     }
-  }
+  });
 
   useEffect(() => {
     soundService.preload(AllAudioSources);
 
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
+    const handleKeyDown = (evt: KeyboardEvent) => onKeyDown(evt);
+    const handleKeyUp = (evt: KeyboardEvent) => onKeyUp(evt);
+    const handlePointerDown = (evt: PointerEvent) => onPointerDown(evt);
+    const handlePointerUp = (evt: PointerEvent) => onPointerUp(evt);
 
-    window.addEventListener('pointerdown', onPointerDown);
-    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+
+    window.addEventListener('pointerdown', handlePointerDown);
+    window.addEventListener('pointerup', handlePointerUp);
 
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      
-      window.removeEventListener('pointerdown', onPointerDown);
-      window.removeEventListener('pointerup', onPointerUp);
-    }
-  }, []);
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
 
-  return <></>
+      window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [soundService]);
+
+  return <></>;
 }

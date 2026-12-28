@@ -1,6 +1,7 @@
 import { Point } from "@/applications/math";
 import { SubViewParams } from "../../AlgorithmVisualizerView";
 import { AreaView } from "../Containers/AreaView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { PathFindingAlgorithmContainer } from "../Containers/PathFindingAlgorithmContainer";
 import { Queue } from "@/data/Queue";
 import { pointToString, equals, adjacentEdges } from "../../Util";
@@ -11,7 +12,7 @@ interface BfsContainer {
 }
 
 function toHappyFlow(container: BfsContainer): Point[] {
-  let nodes: Point[] = [];
+  const nodes: Point[] = [];
   let node: BfsContainer | null = container;
 
   while (node !== null) {
@@ -40,7 +41,9 @@ async function bfs(view: AreaView, abortSignal: AbortSignal) {
   while (queue.size() > 0) {
     if (abortSignal.aborted) { return; }
 
-    const container = queue.dequeue()!;
+    const container = queue.dequeue();
+    if (!container) { return; }
+
     const value = container.value;
 
     view.setHappyPath(toHappyFlow(container));
@@ -72,6 +75,6 @@ export default function Bfs(params: SubViewParams) {
     params,
     entrypoint: bfs,
     title: 'Breath-first search',
-    options: params.algorithmOptions!
+    options: getAlgorithmOptions(params)
   });
 }

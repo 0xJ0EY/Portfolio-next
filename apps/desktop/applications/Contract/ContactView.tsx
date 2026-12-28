@@ -1,7 +1,7 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import { useTranslation } from "react-i18next";
 import styles from './ContactView.module.css';
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { isEmail, isEmpty } from "@/components/util";
 import Image from 'next/image';
 
@@ -33,8 +33,7 @@ function EnglishContent() {
   </>);
 }
 
-export default function ContactApplicationView(props: WindowProps) {
-  const { application, args, windowContext } = props;
+export default function ContactApplicationView(_props: WindowProps) {
   const nameRef = useRef<HTMLInputElement>(null);
 
   const { t, i18n } = useTranslation('common');
@@ -51,9 +50,9 @@ export default function ContactApplicationView(props: WindowProps) {
   const [loading, setLoading] = useState(false);
   const [processed, setProcessed] = useState(false);
 
-  function handleChange(e: any) {
+  function handleChange(e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) {
     setInputFields({ ...inputFields, [e.target.name]: e.target.value });
-  } 
+  }
 
   function resetInput() {
     setInputFields({
@@ -61,7 +60,7 @@ export default function ContactApplicationView(props: WindowProps) {
       email: "",
       company: "",
       message: ""
-    })
+    });
   }
 
   async function sendEmail() {
@@ -83,14 +82,14 @@ export default function ContactApplicationView(props: WindowProps) {
   }
 
   function validateForm(): ValidationError[] {
-    let errors: ValidationError[] = [];
+    const errors: ValidationError[] = [];
 
     if (isEmpty(inputFields.name)) { errors.push('empty-name'); }
     if (isEmpty(inputFields.email)) { errors.push('empty-email'); }
     if (isEmpty(inputFields.message)) { errors.push('empty-message'); }
 
     if (!isEmail(inputFields.email)) { errors.push('invalid-email'); }
-    
+
     return errors;
   }
 
@@ -113,7 +112,12 @@ export default function ContactApplicationView(props: WindowProps) {
     setProcessed(false);
 
     if (isFormValid()) {
-      sendEmail().then(() => resetInput());
+      sendEmail()
+        .then(() => resetInput())
+        .catch((error: unknown) => {
+          console.error("Unable to send the email", error);
+          setLoading(false);
+        });
     } else {
       handleFromErrors();
     }
@@ -145,7 +149,7 @@ export default function ContactApplicationView(props: WindowProps) {
                   <span>{t("contact.processed")}</span>
                 </div> : <></>
               }
-              
+
               <div className={styles['form-row']}>
                 <label htmlFor="name"><span className={styles.required}>*</span>{t("contact.name")}:</label>
                 <input
@@ -202,12 +206,12 @@ export default function ContactApplicationView(props: WindowProps) {
                   value={inputFields.message}
                   onChange={handleChange}
                   required
-                  />
+                />
               </div>
 
               <div className={styles['form-row']}>
                 <input type="submit" className="system-button" disabled={!isFormValid() || loading} value={t("contact.send")}/>
-                
+
                 <div className={styles['instructions']}>
                   <span>{t("contact.message_forwarding_instructions")}</span>
                   <span className={styles['required-instructions']}><span className={styles.required}>*</span> = {t("contact.required")}</span>

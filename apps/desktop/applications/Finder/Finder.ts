@@ -36,7 +36,7 @@ export class Finder extends Application {
       items: [
         { kind: 'action', value: 'Open window', action: () => this.openNewWindow('/Users/joey/') },
       ]
-    }]
+    }];
   }
 
   private openNewWindow(path: string) {
@@ -57,16 +57,15 @@ export class Finder extends Application {
 
   on(event: ApplicationEvent, windowContext?: WindowContext): void {
     if (event.kind === 'application-open') {
-
       // Do not open a Finder window on the first start, due to the Operating system starting Finder at "boot"
       if (event.isFirst) { return; }
 
       const path = event.args.length !== 0 ? event.args : '/Users/joey/';
       this.openNewWindow(path);
-    };
+    }
 
     if (event.kind === 'finder-open-file-event') {
-      if (!windowContext) { return }
+      if (!windowContext) { return; }
 
       this.manager.open(`"${event.path}"`);
     }

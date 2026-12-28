@@ -1,12 +1,11 @@
 import { ApplicationManager } from "@/applications/ApplicationManager";
 import { WindowCompositor } from "./WindowManagement/WindowCompositor";
 import { DragAndDropService } from "@/apis/DragAndDrop/DragAndDrop";
-import { addDebugAppToFileSystem, createBaseFileSystem, removeDebugAppFromFileSystem } from "@/apis/FileSystem/FileSystem";
-import { RefObject, useEffect, useRef } from "react";
+import { FileSystem, addDebugAppToFileSystem, createBaseFileSystem, removeDebugAppFromFileSystem } from "@/apis/FileSystem/FileSystem";
+import { RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { MenuBar } from "./MenuBar";
 import { Desktop } from "./Desktop/Desktop";
 import { Dock } from "./Dock/Dock";
-import { FileSystem } from '@/apis/FileSystem/FileSystem';
 import styles from './OperatingSystem.module.css';
 import { DragAndDropView } from "./DragAndDropView";
 import { parseMessageFromParent, sendRequestToParent } from "rpc";
@@ -67,7 +66,7 @@ function handleParentResponsesClosure(
         break;
       }
     }
-  }
+  };
 }
 
 function clickedInteractiveWindowElement(element: HTMLElement): boolean {
@@ -81,13 +80,9 @@ export const OperatingSystem = () => {
   const initialCamera = useRef<Camera | null>(null);
   const camera = useRef<Camera | null>(null);
 
-  function handleGestureStart(evt: Event): void {
-    evt.preventDefault();
-  }
-
-  function handleTouchStartEvent(evt: TouchEvent) {
+  const onTouchStart = useEffectEvent((evt: TouchEvent) => {
     if (isPhoneSafari()) {
-      let target = clickedInteractiveWindowElement(evt.target as HTMLElement);
+      const target = clickedInteractiveWindowElement(evt.target as HTMLElement);
       if (target) { evt.preventDefault(); }
     }
 
@@ -96,7 +91,7 @@ export const OperatingSystem = () => {
     if (evt.touches.length === 2) {
       touchOrigin.current = TouchData.fromTouchEvent('start', evt);
     }
-  }
+  });
 
   function handleMoveCameraEvent(camera: Camera, coords: PointerCoordinates): [number, number] {
     if (touchOrigin.current === null) { return [0, 0]; }
@@ -104,15 +99,15 @@ export const OperatingSystem = () => {
     const sensitivity = 0.005;
     const originCoords = touchOrigin.current.pointerCoordinates();
 
-    let vertical   = (coords.y - originCoords.y) * sensitivity;
-    let horizontal = -(coords.x - originCoords.x) * sensitivity;
+    const vertical   = (coords.y - originCoords.y) * sensitivity;
+    const horizontal = -(coords.x - originCoords.x) * sensitivity;
 
     return [camera.horizontalOffset + horizontal, camera.verticalOffset + vertical];
   }
 
   function handleZoomCameraEvent(camera: Camera, origin: TouchData, data: TouchData): number {
     const { min, max, current } = camera.zoom;
-    
+
     const bb1 = origin.boundingBox();
     const bb2 = data.boundingBox();
 
@@ -124,7 +119,7 @@ export const OperatingSystem = () => {
     return clampedZoomDistance;
   }
 
-  function handleTouchMoveEvent(evt: TouchEvent) {
+  const onTouchMove = useEffectEvent((evt: TouchEvent) => {
     const data = TouchData.fromTouchEvent('move', evt);
 
     // We provide our own zooming of the page, by zoom/move the camera instead of the page
@@ -137,7 +132,7 @@ export const OperatingSystem = () => {
     const initialCam = initialCamera.current;
 
     const origin = touchOrigin.current;
-    
+
     if (isTouchMoveCamera(data)) {
       [cam.horizontalOffset, cam.verticalOffset] = handleMoveCameraEvent(initialCam, data.pointerCoordinates());
     }
@@ -153,9 +148,9 @@ export const OperatingSystem = () => {
       horizontalOffset: cam.horizontalOffset,
       verticalOffset: cam.verticalOffset,
     });
-  }
+  });
 
-  function handleTouchEndEvent(evt: TouchEvent) {
+  const onTouchEnd = useEffectEvent((evt: TouchEvent) => {
     if (evt.touches.length !== 0) { return; }
     if (camera.current === null) { return; }
 
@@ -167,21 +162,30 @@ export const OperatingSystem = () => {
       verticalOffset: cam.verticalOffset,
       horizontalOffset: cam.horizontalOffset,
     });
-  }
+  });
 
-  function disableBrowserZoomTouchInteraction(element: HTMLElement): void {
+  // Replace the zooming of the browser with our own touch interaction
+  useEffect(() => {
+    if (!ref.current) { return; }
+    const element = ref.current;
+
+    const handleGestureStart = (evt: Event) => evt.preventDefault();
+    const handleTouchStart = (evt: TouchEvent) => onTouchStart(evt);
+    const handleTouchMove = (evt: TouchEvent) => onTouchMove(evt);
+    const handleTouchEnd = (evt: TouchEvent) => onTouchEnd(evt);
+
     element.addEventListener('gesturestart', handleGestureStart, { passive: false });
-    element.addEventListener('touchstart', handleTouchStartEvent, { passive: false });
-    element.addEventListener('touchmove', handleTouchMoveEvent, { passive: true });
-    element.addEventListener('touchend', handleTouchEndEvent, { passive: true });
-  }
+    element.addEventListener('touchstart', handleTouchStart, { passive: false });
+    element.addEventListener('touchmove', handleTouchMove, { passive: true });
+    element.addEventListener('touchend', handleTouchEnd, { passive: true });
 
-  function enableBrowserZoomTouchInteraction(element: HTMLElement): void {
-    element.removeEventListener('gesturestart', handleGestureStart);
-    element.removeEventListener('touchstart', handleTouchStartEvent);
-    element.removeEventListener('touchmove', handleTouchMoveEvent);
-    element.removeEventListener('touchend', handleTouchEndEvent);
-  }
+    return () => {
+      element.removeEventListener('gesturestart', handleGestureStart);
+      element.removeEventListener('touchstart', handleTouchStart);
+      element.removeEventListener('touchmove', handleTouchMove);
+      element.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, []);
 
   useEffect(() => {
     system.init();
@@ -190,10 +194,6 @@ export const OperatingSystem = () => {
 
     applicationManager.open('/Applications/Finder.app');
     applicationManager.open('/Applications/About.app');
-
-    if (ref.current) {
-      disableBrowserZoomTouchInteraction(ref.current)
-    }
 
     const handleParentEvent = handleParentResponsesClosure(initialCamera, camera, apis);
     window.addEventListener('message', handleParentEvent, false);
@@ -207,21 +207,17 @@ export const OperatingSystem = () => {
 
       if (system.isDebug()) { removeDebugAppFromFileSystem(fileSystem); }
 
-      if (ref.current) {
-        enableBrowserZoomTouchInteraction(ref.current);
-      }
-
       window.removeEventListener('message', handleParentEvent, false);
-    }
+    };
   }, []);
 
   return <>
-   <div ref={ref} className={styles.operatingSystem}>
+    <div ref={ref} className={styles.operatingSystem}>
       <MenuBar manager={applicationManager}/>
       <Desktop apis={apis} manager={applicationManager} windowCompositor={windowCompositor} />
       <Dock apis={apis} manager={applicationManager} windowCompositor={windowCompositor}></Dock>
       <DragAndDropView apis={apis}/>
       <PeripheralSounds apis={apis}/>
     </div>
-  </>
-}
+  </>;
+};

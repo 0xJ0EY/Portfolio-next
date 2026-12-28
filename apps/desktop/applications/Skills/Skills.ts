@@ -33,7 +33,7 @@ export class SkillsApplication extends Application {
       displayOptions: { boldText: true },
       name: 'Skills',
       items: []
-    }]
+    }];
   }
 
   on(event: ApplicationEvent, windowContext?: WindowContext | undefined): void {
@@ -46,13 +46,15 @@ export class SkillsApplication extends Application {
       const x       = (window.innerWidth - width) / 2;
 
       this.compositor.open({
-        x, y,
-        height, width,
+        x,
+        y,
+        height,
+        width,
         title: `Skills`,
         application: this,
         args: event.args,
         generator: () => { return View; }
-      })
+      });
     }
   }
 }

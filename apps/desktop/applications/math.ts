@@ -23,14 +23,14 @@ export const rectangleIntersection = (
   const vertical    = a.y1 < b.y2 && a.y2 > b.y1;
 
   return horizontal && vertical;
-}
+};
 
 export const rectangleAnyIntersection = (
   rect: Rectangle,
   others: Rectangle[]
 ): boolean => {
   return others.some(x => rectangleIntersection(rect, x));
-}
+};
 
 export const pointInsideRectangle = (
   point: Point,
@@ -40,25 +40,25 @@ export const pointInsideRectangle = (
   const vertical    = point.y > rect.y1 && point.y < rect.y2;
 
   return horizontal && vertical;
-}
+};
 
 export const pointInsideAnyRectangles = (
   point: Point,
   rects: Rectangle[]
 ): boolean => {
   return rects.some(x => pointInsideRectangle(point, x));
-}
+};
 
 export const pointIndexInsideAnyRectangles = (
   point: Point,
   rects: Rectangle[]
 ): number => {
   return rects.findIndex(x => pointInsideRectangle(point, x));
-}
+};
 
 export const pointMagnitude = (a: Point, b: Point): number => {
   const xAxis = Math.abs(b.x - a.x);
   const yAxis = Math.abs(b.y - a.y);
 
   return Math.sqrt(xAxis * xAxis + yAxis * yAxis);
-}
+};

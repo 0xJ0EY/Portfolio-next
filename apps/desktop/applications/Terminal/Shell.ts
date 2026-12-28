@@ -5,19 +5,20 @@ import ansiColors from "ansi-colors";
 import { parseCommand } from "@/apis/FileSystem/CommandEncoding";
 import { getAbsolutePathFromArgs, getFileNameParts } from "@/programs/Programs";
 import { Err, Ok, Result } from "result";
-import { FileSystem } from "@/apis/FileSystem/FileSystem";
-import { isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
+import { FileSystem, NodeEventType } from "@/apis/FileSystem/FileSystem";
+import { constructPath, isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
 import { stripAnsi } from "./TerminalManager";
 import { AutocompleteResult, autocomplete } from "./Autocomplete";
+import { Action } from "@/components/util";
 
-export const HomeDirectory = '/Users/joey/'
+export const HomeDirectory = '/Users/joey/';
 
 type CommandOutput = { type: 'stdout' } | { type: 'pipe' } | { type: 'output_redirection', filename: string };
 
 type Command = {
   slice: string,
   output: CommandOutput
-}
+};
 
 function parseRedirection(fullCommand: string): Command[] {
   let index = 0;
@@ -33,12 +34,12 @@ function parseRedirection(fullCommand: string): Command[] {
     // Output functions, set last to the current index and transform the result
     function stdout(slice: string): Command {
       last = index;
-      return { slice, output: { type: 'stdout'} };
+      return { slice, output: { type: 'stdout' } };
     }
 
     function pipe(slice: string): Command {
       last = index;
-      return { slice, output: { type: 'pipe'} };
+      return { slice, output: { type: 'pipe' } };
     }
 
     function outputRedirection(slice: string, filename: string): Command {
@@ -64,7 +65,7 @@ function parseRedirection(fullCommand: string): Command[] {
 
     const isAtEnd = index === fullCommand.length;
 
-    let slice = fullCommand.slice(last, isAtEnd ? index : index - 1).trim();
+    const slice = fullCommand.slice(last, isAtEnd ? index : index - 1).trim();
 
     if (isPipe) {
       last = index;
@@ -88,7 +89,7 @@ function parseRedirection(fullCommand: string): Command[] {
     return stdout(slice);
   }
 
-  let slices: Command[] = [];
+  const slices: Command[] = [];
   let slice: Command | null = null;
 
   while (slice = getNextSlice()) {
@@ -105,11 +106,20 @@ export class Shell {
   private path: string = HomeDirectory;
   private relativePath: string = '~';
 
+  private unsubscribeFromDirectory: Action<void> | null = null;
+
   constructor(
     private terminal: TerminalConnector,
     private applicationManager: BaseApplicationManager,
     private apis: SystemAPIs
-  ) {}
+  ) {
+    this.changeDirectory(HomeDirectory);
+  }
+
+  public dispose(): void {
+    this.unsubscribeFromDirectory?.();
+    this.unsubscribeFromDirectory = null;
+  }
 
   public getTerminal(): TerminalConnector {
     return this.terminal;
@@ -137,7 +147,7 @@ export class Shell {
     const TopItems = 3;
 
     const pathItems = path.split('/').filter(x => x.length > 0);
-    if (pathItems.length === 0) { return "/" };
+    if (pathItems.length === 0) { return "/"; }
 
     const topItems = pathItems.slice(-TopItems);
 
@@ -156,14 +166,34 @@ export class Shell {
       if (topItems.length === 1) { return '~'; }
 
       return `${topItems.join('/')}/`;
-    } else {
-      return `/${topItems.join('/')}/`;
     }
+    return `/${topItems.join('/')}/`;
+
   }
 
   public changeDirectory(path: string): void {
     this.path = path;
     this.relativePath = this.buildRelativePath(path);
+
+    this.unsubscribeFromDirectory?.();
+    this.unsubscribeFromDirectory = null;
+
+    const fs = this.apis.fileSystem;
+    const directory = fs.getDirectory(path);
+    if (!directory.ok) { return; }
+
+    this.unsubscribeFromDirectory = fs.subscribe(directory.value, (event) => this.onDirectoryEvent(event));
+  }
+
+  // The current directory can be deleted or renamed by something else, e.g. the Finder or another terminal
+  private onDirectoryEvent(event: NodeEventType): void {
+    switch (event.kind) {
+      case 'delete': this.changeDirectory(constructPath(event.parent)); break;
+      case 'rename': this.changeDirectory(event.path); break;
+      default: return;
+    }
+
+    this.terminal.refreshPrompt();
   }
 
   public changeHostname(hostname: string): void {
@@ -235,7 +265,7 @@ export class Shell {
 
       const node = nodeResult.value;
 
-      if(node.kind !== 'textfile') { return Err('output redirection: Invalid file or directory it needs to be a text file')}
+      if (node.kind !== 'textfile') { return Err('output redirection: Invalid file or directory it needs to be a text file');}
 
       node.content += content;
 
@@ -250,9 +280,9 @@ export class Shell {
 
       if (!nodeResult.ok) {
         return createNewOutputFile(fs, path, content);
-      } else {
-        return appendToExistingOutputFile(fs, path, content);
       }
+      return appendToExistingOutputFile(fs, path, content);
+
     }
 
     const redirection = parseRedirection(command);

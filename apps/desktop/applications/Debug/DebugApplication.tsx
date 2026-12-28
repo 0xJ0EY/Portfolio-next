@@ -34,7 +34,7 @@ export class DebugApplication extends Application {
       displayOptions: { boldText: true },
       name: 'Debug',
       items: []
-    }]
+    }];
   }
 
   on(event: ApplicationEvent, windowContext?: WindowContext): void {
@@ -51,6 +51,6 @@ export class DebugApplication extends Application {
         args: event.args,
         generator: () => { return View; }
       });
-    };
+    }
   }
 }

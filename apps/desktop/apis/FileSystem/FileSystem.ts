@@ -39,20 +39,20 @@ export type DirectorySettings = {
   alwaysOpenAsIconView: boolean,
   sortBy: null, // TODO: Implement this
   sortDirection: 'horizontal' | 'vertical',
-  sortOrigin: 'top-left' | 'top-right',
-}
+  sortOrigin: 'top-left' | 'top-right'
+};
 
 export type ApplicationIcon = {
   src: string,
   alt: string
-}
+};
 
 export type DirectoryContent = {
   view: 'icons' | 'list',
   width: number,
   height: number,
   overflowBehavior: 'overflow' | 'overlay'
-}
+};
 
 export type FileSystemNode = (
   FileSystemDirectory |
@@ -67,20 +67,20 @@ export type DirectoryEntry = {
   node: FileSystemNode,
   x: number,
   y: number
-}
+};
 
 export type FileSystemDirectory = {
   id: number,
-  parent: FileSystemDirectory | null
+  parent: FileSystemDirectory | null,
   kind: 'directory',
   name: string,
   filenameExtension: '',
   icon?: ApplicationIcon,
   settings: DirectorySettings,
   content: DirectoryContent,
-  children: Chain<DirectoryEntry>
+  children: Chain<DirectoryEntry>,
   editable: boolean,
-  editableContent: boolean,
+  editableContent: boolean
 };
 
 export type FileSystemHyperLink = {
@@ -92,11 +92,11 @@ export type FileSystemHyperLink = {
   target: FileSystemNode,
   editable: boolean,
   name: string
-}
+};
 
 export type FileSystemTextFile = {
   id: number,
-  parent: FileSystemDirectory
+  parent: FileSystemDirectory,
   kind: 'textfile',
   filenameExtension: string,
   name: string,
@@ -107,35 +107,35 @@ export type FileSystemTextFile = {
 export type FileSystemImageExtension = '.png' | '.jpg' | '.gif';
 export type FileSystemImage = {
   id: number,
-  parent: FileSystemDirectory
+  parent: FileSystemDirectory,
   kind: 'image',
   filenameExtension: FileSystemImageExtension,
   name: string,
   source: string,
   description: string,
   editable: boolean
-}
+};
 
 export type FileSystemApplication = {
   id: number,
-  parent: FileSystemDirectory
+  parent: FileSystemDirectory,
   icon: ApplicationIcon,
-  kind: 'application'
+  kind: 'application',
   name: string,
   filenameExtension: '',
   editable: boolean,
-  entrypoint: (compositor: LocalWindowCompositor, manager: LocalApplicationManager, apis: SystemAPIs) => Application,
-}
+  entrypoint: (compositor: LocalWindowCompositor, manager: LocalApplicationManager, apis: SystemAPIs) => Application
+};
 
 export type FileSystemProgram = {
   id: number,
-  parent: FileSystemDirectory
+  parent: FileSystemDirectory,
   kind: 'program',
   name: string,
   filenameExtension: '',
   editable: boolean,
-  program: (shell: Shell, args: string[], apis: SystemAPIs) => void;
-}
+  program: (shell: Shell, args: string[], apis: SystemAPIs) => void
+};
 
 function createApplication(
   id: number,
@@ -153,7 +153,7 @@ function createApplication(
     filenameExtension: '',
     editable: false,
     entrypoint
-  }
+  };
 }
 
 function createProgram(
@@ -170,7 +170,7 @@ function createProgram(
     filenameExtension: '',
     editable: false,
     program
-  }
+  };
 }
 
 function createRootNode(): FileSystemDirectory {
@@ -195,7 +195,7 @@ function createRootNode(): FileSystemDirectory {
     editable: false,
     editableContent: false,
     children: new Chain()
-  }
+  };
 }
 
 function createDirectory(id: number, parent: FileSystemDirectory, name: string, editable: boolean, editableContent: boolean, icon?: ApplicationIcon): FileSystemDirectory {
@@ -221,7 +221,7 @@ function createDirectory(id: number, parent: FileSystemDirectory, name: string, 
     editable,
     editableContent,
     children: new Chain()
-  }
+  };
 }
 
 function createTextFile(id: number, parent: FileSystemDirectory, name: string, content: string, editable: boolean, extension: string): FileSystemTextFile {
@@ -233,7 +233,7 @@ function createTextFile(id: number, parent: FileSystemDirectory, name: string, c
     filenameExtension: extension,
     content,
     editable,
-  }
+  };
 }
 
 function createImage(id: number, parent: FileSystemDirectory, name: string, filenameExtension: FileSystemImageExtension, source: string, description: string, editable: boolean): FileSystemImage {
@@ -246,7 +246,7 @@ function createImage(id: number, parent: FileSystemDirectory, name: string, file
     source,
     description,
     editable
-  }
+  };
 }
 
 function createHyperLink(id: number, parent: FileSystemDirectory, target: FileSystemNode, name: string, icon: ApplicationIcon, editable: boolean): FileSystemHyperLink {
@@ -259,7 +259,7 @@ function createHyperLink(id: number, parent: FileSystemDirectory, target: FileSy
     icon,
     name,
     editable
-  }
+  };
 }
 
 export function getIconFromNode(node: FileSystemNode): ApplicationIcon {
@@ -271,9 +271,9 @@ export function getIconFromNode(node: FileSystemNode): ApplicationIcon {
       return { src: '/icons/folder-icon.png', alt: 'Directory icon' };
     }
     case "hyperlink": return { src: '/icons/folder-icon.png', alt: 'Hyperlink icon' };
-    case "textfile": return { src: '/icons/file-icon.png', alt: 'File icon' }
-    case "image": return { src: '/icons/file-icon.png', alt: 'Image icon' }
-    case "program":  return { src: '/icons/file-icon.png', alt: 'Program icon' }
+    case "textfile": return { src: '/icons/file-icon.png', alt: 'File icon' };
+    case "image": return { src: '/icons/file-icon.png', alt: 'Image icon' };
+    case "program":  return { src: '/icons/file-icon.png', alt: 'Program icon' };
   }
 }
 
@@ -372,7 +372,7 @@ export function removeDebugAppFromFileSystem(fs: FileSystem): void {
 
   if (!debugApplication.ok) { return; }
 
-  fs.removeNodeFromDirectory(debugApplication.value);
+  fs.deleteNode(debugApplication.value);
 }
 
 function entriesWithinSelection(entries: Point[], x: number, y: number, dimensions: { width: number, height: number }): number {
@@ -439,11 +439,11 @@ function generatePosition(iteration: number, settings: DirectorySettings, conten
   return { x, y };
 }
 
-function generatePositionRange(settings: DirectorySettings, content: DirectoryContent, boundingBox: { width: number, height: number}): { x: number, y: number }[] {
+function generatePositionRange(settings: DirectorySettings, content: DirectoryContent, boundingBox: { width: number, height: number }): { x: number, y: number }[] {
   const horizontalSteps = Math.floor(content.width / boundingBox.width);
   const verticalSteps = Math.floor(content.height / boundingBox.height);
 
-  let steps = [];
+  const steps = [];
 
   const iterations = horizontalSteps * verticalSteps;
 
@@ -477,7 +477,7 @@ export function calculateNodePosition(
       } while (entriesWithinSelection(others, position.x, position.y, nodeBoundingBox) !== 0);
 
       return position;
-    };
+    }
     case 'overlay': {
       let iteration = 0;
       let round = 1;
@@ -491,7 +491,7 @@ export function calculateNodePosition(
           round++;
         }
 
-      } while(entriesWithinSelection(others, position.x, position.y, nodeBoundingBox) > round);
+      } while (entriesWithinSelection(others, position.x, position.y, nodeBoundingBox) > round);
 
       return position;
     }
@@ -541,7 +541,7 @@ export function getAbsolutePath(path: string, appendDirectorySlash?: boolean): s
   let isDirectory = path.endsWith('/') || appendDirectorySlash;
   const pathParts = path.split('/').filter(x => x.length > 0);
 
-  let stack: string[] = [];
+  const stack: string[] = [];
 
   for (let i = 0; i < pathParts.length; i++) {
     const isLast = i === pathParts.length - 1;
@@ -562,16 +562,18 @@ export function getAbsolutePath(path: string, appendDirectorySlash?: boolean): s
     }
   }
 
-  if (stack.length === 0) { return '/' };
+  if (stack.length === 0) { return '/'; }
 
   return '/' + stack.join('/') + (isDirectory ? '/' : '');
 }
 
-export type NodeRefreshEvent = { kind: 'refresh' }
-export type NodeUpdateEvent = { kind: 'update' }
-export type NodeRenameEvent = { kind: 'rename', path: string }
+export type NodeRefreshEvent = { kind: 'refresh' };
+export type NodeUpdateEvent = { kind: 'update' };
+export type NodeRenameEvent = { kind: 'rename', path: string };
+// The parent is the closest directory that still exists
+export type NodeDeleteEvent = { kind: 'delete', parent: FileSystemDirectory };
 
-export type NodeEventType = NodeRefreshEvent | NodeUpdateEvent | NodeRenameEvent;
+export type NodeEventType = NodeRefreshEvent | NodeUpdateEvent | NodeRenameEvent | NodeDeleteEvent;
 export type NodeListener = (type: NodeEventType) => void;
 
 export class FileSystem {
@@ -595,13 +597,13 @@ export class FileSystem {
 
     this.nodeListeners[node.id].push(listener);
 
-    return () => { this.unsubscribe(node, listener); }
+    return () => { this.unsubscribe(node, listener); };
   }
 
   public unsubscribe(node: FileSystemNode, listener: NodeListener) {
     for (const [index, entry] of this.nodeListeners[node.id].entries()) {
       if (entry === listener) {
-        this.nodeListeners[node.id].splice(index);
+        this.nodeListeners[node.id].splice(index, 1);
         return;
       }
     }
@@ -611,7 +613,8 @@ export class FileSystem {
     const listeners = this.nodeListeners[node.id];
     if (!listeners) { return; }
 
-    for (const listener of listeners) { listener(type); }
+    // Listeners can unsubscribe while handling the event, so iterate over a copy
+    for (const listener of [...listeners]) { listener(type); }
   }
 
   public getNode(path: string): Result<FileSystemNode, Error> {
@@ -633,7 +636,7 @@ export class FileSystem {
         const newLookupPath = constructPath(node);
         this.lookupTable[newLookupPath] = node;
 
-        this.propagateNodeEvent(node, {kind: 'rename', path: newLookupPath});
+        this.propagateNodeEvent(node, { kind: 'rename', path: newLookupPath });
       });
   }
 
@@ -666,7 +669,7 @@ export class FileSystem {
     }
 
     this.propagateNodeEvent(node, { kind: 'rename', path: newLookupPath });
-    this.propagateNodeEvent(node.parent!, { kind: 'update' });
+    if (node.parent) { this.propagateNodeEvent(node.parent, { kind: 'update' }); }
 
     return Ok(entry);
   }
@@ -757,7 +760,7 @@ export class FileSystem {
     if (!node.ok) { return node; }
 
     if (node.value.kind !== 'application') {
-      return Err(Error("Node is not an application"))
+      return Err(Error("Node is not an application"));
     }
 
     return Ok(node.value);
@@ -783,7 +786,7 @@ export class FileSystem {
     if (!node.ok) { return node; }
 
     if (node.value.kind !== 'image') {
-      return Err(Error("Node is not an image"))
+      return Err(Error("Node is not an image"));
     }
 
     return Ok(node.value);
@@ -884,24 +887,43 @@ export class FileSystem {
     return entry;
   }
 
-  public removeNodeFromDirectory(node: FileSystemNode) {
+  public deleteNode(node: FileSystemNode): void {
+    const parentDirectory = node.parent;
+    if (!parentDirectory) { return; }
+
+    const deletedNodes = this.listNodeWithDescendants(node);
+
+    for (const deletedNode of deletedNodes) {
+      delete this.lookupTable[constructPath(deletedNode)];
+    }
+
+    this.removeNodeFromDirectory(node);
+
+    for (const deletedNode of deletedNodes) {
+      this.propagateNodeEvent(deletedNode, { kind: 'delete', parent: parentDirectory });
+    }
+
+    this.propagateNodeEvent(parentDirectory, { kind: 'update' });
+  }
+
+  public exists(node: FileSystemNode): boolean {
+    return this.lookupTable[constructPath(node)] === node;
+  }
+
+  private listNodeWithDescendants(node: FileSystemNode): FileSystemNode[] {
+    if (node.kind !== 'directory') { return [node]; }
+
+    return [node, ...node.children.toArray().flatMap(child => this.listNodeWithDescendants(child.node))];
+  }
+
+  // Only detaches the node from its parent, so it can be moved to another directory. Use deleteNode to delete it.
+  private removeNodeFromDirectory(node: FileSystemNode) {
     const parentDirectory = node.parent;
     if (!parentDirectory) { return; }
 
     const chainNode = findNodeInDirectoryChain(parentDirectory, node);
     if (!chainNode.ok) { return; }
 
-    const result = chainNode.value;
-    parentDirectory.children.unlink(result);
-
-    const resultNode = result.value.node;
-
-    if (resultNode.kind === 'directory') {
-      const path = constructPath(node);
-
-      if (this.lookupTable[path]) {
-        delete this.lookupTable[path];
-      }
-    }
+    parentDirectory.children.unlink(chainNode.value);
   }
 }

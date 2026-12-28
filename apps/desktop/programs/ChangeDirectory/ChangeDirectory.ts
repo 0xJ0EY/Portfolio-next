@@ -20,8 +20,8 @@ function ChangeDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class ChangeDirectoryConfig implements ProgramConfig {
-  public readonly appName = "cd"
-  public readonly program = ChangeDirectory
+  public readonly appName = "cd";
+  public readonly program = ChangeDirectory;
 }
 
 export const cdConfig = new ChangeDirectoryConfig();

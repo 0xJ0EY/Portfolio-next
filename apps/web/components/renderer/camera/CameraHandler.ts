@@ -68,7 +68,7 @@ export class CameraHandler {
     private onChangeState?: (state: CameraHandlerState) => void
   ) {
     this.ctx = new CameraHandlerContext(cameraController, webglNode);
-    this.state = this.stateToInstance(CameraHandlerState.Cinematic)!;
+    this.state = this.stateToInstance(CameraHandlerState.Cinematic);
 
     this.state.transition();
 
@@ -93,7 +93,7 @@ export class CameraHandler {
   }
 
   public changeState(state: CameraHandlerState) {
-    if (this.state.isTransitioning()) return;
+    if (this.state.isTransitioning()) {return;}
 
     this.getContext().setCursor('default');
 

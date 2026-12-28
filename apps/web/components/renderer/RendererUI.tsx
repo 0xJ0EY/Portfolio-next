@@ -1,7 +1,7 @@
 import { RefObject, useEffect, useRef, useState } from "react";
 import { CameraHandler, CameraHandlerState } from "./camera/CameraHandler";
 import { joinStyles, writeOutChars, writeOutCharsStreaming } from "./util";
-import styles from "./RendererUI.module.css"
+import styles from "./RendererUI.module.css";
 import { SoundService } from "./sound/SoundService";
 
 const MStoWriteChar = 35;
@@ -24,44 +24,39 @@ function useSoundManagement(soundService: SoundService) {
 
   function disableSound() {
     setSoundEnabled(false);
-    soundService.disable(); 
+    soundService.disable();
   }
 
-  return {isSoundEnabled, toggleSound, enableSound, disableSound};
+  return { isSoundEnabled, toggleSound, enableSound, disableSound };
 }
 
 export type RendererUIProps = {
   cameraHandlerState: CameraHandlerState,
   cameraHandler: RefObject<CameraHandler | null>,
   soundService: SoundService
-}
+};
 
 type SubViewSound = {
   isSoundEnabled: boolean,
   toggleSound: () => void
-}
-
-type ElementStateProps = {
-  state: CameraHandlerState
-}
+};
 
 type SubViewProps = {
   state: CameraHandlerState,
-  sound: SubViewSound,
-}
-
+  sound: SubViewSound
+};
 
 
 function SoundManagementButton(props: { sound: SubViewSound }) {
   const { isSoundEnabled, toggleSound } = props.sound;
 
-  const icon = isSoundEnabled ? "/icons/mute-icon.svg" : "/icons/unmute-icon.svg"
+  const icon = isSoundEnabled ? "/icons/mute-icon.svg" : "/icons/unmute-icon.svg";
 
   return (
     <button className={styles['mute-button']} onClick={() => toggleSound()}>
-      <img draggable={false} src={icon} width={25} height={20}/>
+      <img draggable={false} src={icon} alt={isSoundEnabled ? "Mute sound" : "Unmute sound"} width={25} height={20}/>
     </button>
-  )
+  );
 }
 
 function ChangeSceneButton(props: { targetState: CameraHandlerState, cameraHandler: RefObject<CameraHandler | null> }) {
@@ -76,15 +71,23 @@ function ChangeSceneButton(props: { targetState: CameraHandlerState, cameraHandl
 
   return (
     <button className={styles['camera-button']} onClick={() => changeScene()}>
-      <img draggable={false} src={icon} width={25} height={20}/>
+      <img draggable={false} src={icon} alt="Change camera view" width={25} height={20}/>
     </button>
   );
+}
+
+function formatTime(dateTime: Date): string {
+  const hours   = String(dateTime.getHours()).padStart(2, '0');
+  const minutes = String(dateTime.getMinutes()).padStart(2, '0');
+  const seconds = String(dateTime.getSeconds()).padStart(2, '0');
+
+  return `${hours}:${minutes}:${seconds}`;
 }
 
 function NameAndTime(props: {
   state: CameraHandlerState,
   cameraHandler: RefObject<CameraHandler | null>,
-  sound: SubViewSound,
+  sound: SubViewSound
 }) {
   const { state, cameraHandler, sound } = props;
 
@@ -97,41 +100,33 @@ function NameAndTime(props: {
 
   const isActive = state === CameraHandlerState.FreeRoam;
 
-  function formatTime(dateTime: Date): string {
-    const hours   = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const seconds = String(dateTime.getSeconds()).padStart(2, '0');
+  useEffect(() => {
+    function writeOutContent() {
+      function writeAfterDelay(stream: () => string, setter: (value: string) => void, charDelay: number): void {
+        setTimeout(() => writeOutCharsStreaming(stream, setter, MStoWriteChar), charDelay * MStoWriteChar);
+      }
 
-    return `${hours}:${minutes}:${seconds}`;
-  }
+      const name = "Joey de Ruiter";
+      const title = "Software engineer";
 
-  function writeOutContent() {
-    function writeAfterDelay(stream: () => string, setter: (value: string) => void, charDelay: number): void {
-      setTimeout(() => writeOutCharsStreaming(stream, setter, MStoWriteChar), charDelay * MStoWriteChar);
+      // Write all the content
+      writeAfterDelay(() => name, setName, 0);
+      writeAfterDelay(() => title, setTitle, name.length + 1);
+      writeAfterDelay(() => formatTime(new Date()), setTime, name.length + title.length + 2);
+
+      // After everything is done writing, start a loop to update the time
+      const timeLength = 8;
+      const totalWaitTime = (timeLength + name.length + title.length + 2) * MStoWriteChar;
+
+      setTimeout(() => {
+        setInterval(() => { setTime(formatTime(new Date())); }, 1000);
+      }, totalWaitTime);
+
+      setTimeout(() => {
+        setDone(true);
+      }, totalWaitTime + MStoWriteChar);
     }
 
-    const name = "Joey de Ruiter";
-    const title = "Software engineer";
-
-    // Write all the content
-    writeAfterDelay(() => name, setName, 0);
-    writeAfterDelay(() => title, setTitle, name.length + 1);
-    writeAfterDelay(() => formatTime(new Date()), setTime, name.length + title.length + 2);
-
-    // After everything is done writing, start a loop to update the time
-    const timeLength = 8;
-    const totalWaitTime = (timeLength + name.length + title.length + 2) * MStoWriteChar;
-
-    setTimeout(() => {
-      setInterval(() => { setTime(formatTime(new Date())); }, 1000);
-    }, totalWaitTime);
-
-    setTimeout(() => {
-      setDone(true);
-    }, totalWaitTime + MStoWriteChar);
-  }
-
-  useEffect(() => {
     if (!isActive) { return; }
     const isFirstTime = firstTime.current;
 
@@ -139,7 +134,7 @@ function NameAndTime(props: {
       writeOutContent();
       firstTime.current = false;
     }
-  }, [state])
+  }, [isActive]);
 
   return (
     <div className={joinStyles([
@@ -160,22 +155,22 @@ function NameAndTime(props: {
 function UserInteractionButtons(props: {
   state: CameraHandlerState,
   cameraHandler: RefObject<CameraHandler | null>,
-  sound: SubViewSound,
+  sound: SubViewSound
 }) {
   const { state, cameraHandler, sound } = props;
 
   const isActive = (
     state === CameraHandlerState.Cinematic ||
-    state === CameraHandlerState.MonitorView 
+    state === CameraHandlerState.MonitorView
   );
 
   return (<>
     <div className={joinStyles([
-        styles['sound-container'],
-        !isActive ? styles['fade-out'] : null
-      ])}>
-        <SoundManagementButton sound={sound}/>
-        <ChangeSceneButton targetState={state === CameraHandlerState.Cinematic ? CameraHandlerState.MonitorView : CameraHandlerState.Cinematic} cameraHandler={cameraHandler}/>
+      styles['sound-container'],
+      !isActive ? styles['fade-out'] : null
+    ])}>
+      <SoundManagementButton sound={sound}/>
+      <ChangeSceneButton targetState={state === CameraHandlerState.Cinematic ? CameraHandlerState.MonitorView : CameraHandlerState.Cinematic} cameraHandler={cameraHandler}/>
     </div>
   </>);
 }
@@ -192,9 +187,9 @@ function CinematicInstructions(props: SubViewProps) {
 
     const cancelation = writeOutChars("Click anywhere to start", setInstructions, MStoWriteChar);
 
-    return () => { cancelation(); }
+    return () => { cancelation(); };
 
-  }, [state]);
+  }, [isActive]);
 
   return (<>
     <div className={styles['cinematic-container']}>

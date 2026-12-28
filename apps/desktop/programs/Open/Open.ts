@@ -6,7 +6,7 @@ import { getAbsolutePath } from "@/apis/FileSystem/FileSystem";
 function Open(shell: Shell, args: string[], apis: SystemAPIs): void {
   function openNode(shell: Shell, path: string): boolean {
     const node = fs.getNode(path);
-    if (!node.ok) { return false}
+    if (!node.ok) { return false;}
 
     shell.openNewProcess(path);
 
@@ -43,8 +43,8 @@ function Open(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class OpenConfig implements ProgramConfig {
-  public readonly appName = "open"
-  public readonly program = Open
+  public readonly appName = "open";
+  public readonly program = Open;
 }
 
 export const openConfig = new OpenConfig();

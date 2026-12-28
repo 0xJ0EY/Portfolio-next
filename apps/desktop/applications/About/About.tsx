@@ -33,7 +33,7 @@ export class AboutApplication extends Application {
       displayOptions: { boldText: true },
       name: 'About',
       items: []
-    }]
+    }];
   }
 
   private createNewWindow(event: ApplicationOpenEvent): Window {
@@ -43,7 +43,8 @@ export class AboutApplication extends Application {
     const x       = (window.innerWidth - width) / 2;
 
     return this.compositor.open({
-      x, y,
+      x,
+      y,
       height,
       width,
       title: "About",
@@ -62,10 +63,6 @@ export class AboutApplication extends Application {
 
     if (event.kind === 'application-open') {
       this.createNewWindow(event);
-    };
-
-    if (event.kind === 'application-quit') {
-      if (!windowContext) { return; }
     }
   }
 }

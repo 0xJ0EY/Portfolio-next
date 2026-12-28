@@ -74,8 +74,14 @@ function moveFiles(source: string, target: string, fs: FileSystem, shell: Shell)
     return;
   }
 
-  const name = stripExtension(pathLastEntry(targetAbsolutePath)!);
-  fs.renameAndMove(sourceNode, name, rootDirectory);
+  const targetName = pathLastEntry(targetAbsolutePath);
+
+  if (!targetName) {
+    shell.getTerminal().writeResponse(`mv: rename ${source} to ${target}: Invalid argument`);
+    return;
+  }
+
+  fs.renameAndMove(sourceNode, stripExtension(targetName), rootDirectory);
 }
 
 function Move(shell: Shell, args: string[], apis: SystemAPIs): void {
@@ -111,8 +117,8 @@ function Move(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class MoveConfig implements ProgramConfig {
-  public readonly appName = "mv"
-  public readonly program = Move
+  public readonly appName = "mv";
+  public readonly program = Move;
 }
 
 export const moveConfig = new MoveConfig();

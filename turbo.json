@@ -24,6 +24,11 @@
       ]
     },
     "lint": {
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/eslint.config.mjs",
+        "$TURBO_ROOT$/packages/eslint-config-custom/*.{js,json}"
+      ],
       "outputs": []
     },
     "dev": {

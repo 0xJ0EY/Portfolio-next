@@ -26,10 +26,10 @@ export class LocalWindowCompositor {
 
       if (!event) { return false; }
 
-      return event.windowId == windowId;
+      return event.windowId === windowId;
     }
 
-    return this.compositor.subscribeWithFilter(filterOnWindowId, handler)
+    return this.compositor.subscribeWithFilter(filterOnWindowId, handler);
   }
 
   public subscribeWithFilter(windowId: number, predicate: FilterPredicate, handler: WindowEventHandler): Action<void> {

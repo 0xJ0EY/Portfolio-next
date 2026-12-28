@@ -8,7 +8,7 @@ export class SoundService {
   private enabled: boolean = false;
 
   private index = 0;
-  private activeAudio: HTMLAudioElement[] = [];
+  private activeAudio = new Map<number, HTMLAudioElement>();
 
   private notifyOtherWebpage(enabled: boolean) {
     sendMessageToIframe({ method: 'enable_sound_message', enabled });
@@ -22,18 +22,20 @@ export class SoundService {
 
   public enable(): void {
     this.enabled = true;
+    this.unmuteAll();
     this.notify(this.enabled);
     this.notifyOtherWebpage(this.enabled);
   }
 
   public disable(): void {
     this.enabled = false;
+    this.muteAll();
     this.notify(this.enabled);
     this.notifyOtherWebpage(this.enabled);
   }
 
   public mute(index: number): void {
-    const audio = this.activeAudio[index] ?? null;
+    const audio = this.activeAudio.get(index);
 
     if (!audio) { return; }
 
@@ -41,7 +43,7 @@ export class SoundService {
   }
 
   public unmute(index: number): void {
-    const audio = this.activeAudio[index] ?? null;
+    const audio = this.activeAudio.get(index);
 
     if (!audio) { return; }
 
@@ -49,7 +51,7 @@ export class SoundService {
   }
 
   public volume(index: number, volume: number): void {
-    const audio = this.activeAudio[index] ?? null;
+    const audio = this.activeAudio.get(index);
 
     if (!audio) { return; }
 
@@ -71,17 +73,30 @@ export class SoundService {
   }
 
   public stop(index: number): void {
-    const audio = this.activeAudio[index] ?? null;
+    const audio = this.activeAudio.get(index);
 
     if (!audio) { return; }
 
     audio.pause();
-    delete this.activeAudio[index];
+    this.activeAudio.delete(index);
   }
 
   public clear(): void {
+    for (const audio of this.activeAudio.values()) {
+      audio.pause();
+    }
+
     this.index = 0;
-    this.activeAudio = [];
+    this.activeAudio.clear();
+  }
+
+  private startPlayback(audio: HTMLAudioElement): void {
+    audio.play().catch((error: unknown) => {
+      // Stopping audio before it has started playing rejects with an AbortError, which is expected
+      if (error instanceof DOMException && error.name === 'AbortError') { return; }
+
+      console.warn(`Unable to play ${audio.src}`, error);
+    });
   }
 
   public play(source: string, volume: number = 1.0): number {
@@ -90,10 +105,10 @@ export class SoundService {
     const audio = new Audio(source);
     audio.volume = volume;
     audio.muted = !this.enabled;
-    audio.play();
+    this.startPlayback(audio);
 
-    this.activeAudio[currentIndex] = audio;
-    audio.addEventListener('ended', () => { delete this.activeAudio[currentIndex]; });
+    this.activeAudio.set(currentIndex, audio);
+    audio.addEventListener('ended', () => { this.activeAudio.delete(currentIndex); });
 
     return currentIndex;
   }
@@ -104,11 +119,15 @@ export class SoundService {
     const audio = new Audio(source);
     audio.volume = volume;
     audio.muted = !this.enabled;
-    audio.play();
+    this.startPlayback(audio);
 
-    this.activeAudio[currentIndex] = audio;
+    this.activeAudio.set(currentIndex, audio);
 
-    audio.addEventListener('ended', () => { this.activeAudio[currentIndex]?.play(); });
+    audio.addEventListener('ended', () => {
+      const activeAudio = this.activeAudio.get(currentIndex);
+
+      if (activeAudio) { this.startPlayback(activeAudio); }
+    });
 
     return currentIndex;
   }
@@ -122,7 +141,7 @@ export class SoundService {
   public unsubscribe(listener: SoundServiceObserver): void {
     for (const [index, observer] of this.observers.entries()) {
       if (observer === listener) {
-        this.observers.splice(index);
+        this.observers.splice(index, 1);
         return;
       }
     }

@@ -1,5 +1,5 @@
 import { LoadingManager, TextureLoader } from "three";
-import { GLTF, GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RendererScenes } from "../renderer/Renderer";
 import { sleep } from "./util";
 
@@ -13,7 +13,7 @@ export type AssetLoader = {
   downloader: AssetDownloader | null,
   builder: AssetBuilder | null,
   builderProcessTime: number
-}
+};
 
 export type AssetContext = {
   name: string,
@@ -23,13 +23,13 @@ export type AssetContext = {
   order: number,
 
   downloaded: boolean,
-  processed: boolean,
-}
+  processed: boolean
+};
 
-export type LoadingProgressEntry = { name: string, downloaded: boolean, processed: boolean }
-export type TotalProgressPerEntry = { entry: LoadingProgressEntry, total: number }
+export type LoadingProgressEntry = { name: string, downloaded: boolean, processed: boolean };
+export type TotalProgressPerEntry = { entry: LoadingProgressEntry, total: number };
 
-type LoadingResult = Promise<{updateActions: UpdateAction[]}>;
+type LoadingResult = Promise<{ updateActions: UpdateAction[] }>;
 
 export class AssetManagerContext {
   constructor(
@@ -47,7 +47,7 @@ export class LoadingProgress {
     return {
       loaded: this.listLoadedEntries().length,
       total: this.listAllEntries().length
-    }
+    };
   }
 
   public listAllEntries(): LoadingProgressEntry[] {
@@ -66,7 +66,7 @@ export class LoadingProgress {
       return {
         entry,
         total: progressPerEntry * (index + 1)
-      }
+      };
     });
 
     if (limit) {
@@ -88,11 +88,11 @@ export class AssetManager {
   private context: AssetManagerContext | null = null;
 
   private index = 0;
-  private assets: Record<string, AssetContext> = {}
+  private assets: Record<string, AssetContext> = {};
 
   constructor(private rendererScenes: RendererScenes, private loadingManager?: LoadingManager) {}
 
-  public init(debug: boolean): void {
+  public init(debug: boolean): AssetManagerContext {
     const textureLoader = new TextureLoader(this.loadingManager);
     const gltfLoader = new GLTFLoader(this.loadingManager);
 
@@ -102,6 +102,8 @@ export class AssetManager {
       gltfLoader,
       this.rendererScenes
     );
+
+    return this.context;
   }
 
   public setDebug(enabled: boolean): void {
@@ -125,7 +127,7 @@ export class AssetManager {
       order: this.index++,
       downloaded: noDownloadNeeded,
       processed: noProcessNeeded,
-    }
+    };
   }
 
   public reset(): void {
@@ -142,24 +144,28 @@ export class AssetManager {
   public loadingProgress(): LoadingProgress {
     const entries: LoadingProgressEntry[] = Object.values(this.assets)
       .sort((a, b) => a.order - b.order)
-      .map((entry) => { return {
-        name: entry.name,
-        downloaded: entry.downloaded,
-        processed: entry.processed
-      }
-    });
+      .map((entry) => {
+        return {
+          name: entry.name,
+          downloaded: entry.downloaded,
+          processed: entry.processed
+        };
+      });
 
     return new LoadingProgress(entries);
   }
 
   public async load(signal?: AbortSignal, onUpdate?: () => void): LoadingResult {
-    if (!this.context) { this.init(false); }
+    const context = this.context ?? this.init(false);
 
-    let allUpdateActions: UpdateAction[] = [];
+    const allUpdateActions: UpdateAction[] = [];
 
     function update() {
       if (onUpdate) { onUpdate(); }
     }
+
+    // Report which assets are going to be loaded, before the first one is done
+    update();
 
     const downloadActions = Object.values(this.assets).map(asset => {
       return (async () => {
@@ -168,7 +174,7 @@ export class AssetManager {
         if (!downloader) { return; }
         if (asset.downloaded) { return; }
 
-        await downloader(this.context!);
+        await downloader(context);
         asset.downloaded = true;
 
         update();
@@ -189,9 +195,9 @@ export class AssetManager {
         await sleep(asset.assetLoader.builderProcessTime);
       }
 
-      if (signal && signal.aborted) { return { updateActions: [] }};
+      if (signal?.aborted) { return { updateActions: [] };}
 
-      const updateActions = builder(this.context!);
+      const updateActions = builder(context);
       asset.processed = true;
 
       if (updateActions) {
@@ -203,6 +209,6 @@ export class AssetManager {
       update();
     }
 
-    return { updateActions: allUpdateActions }
+    return { updateActions: allUpdateActions };
   }
 }

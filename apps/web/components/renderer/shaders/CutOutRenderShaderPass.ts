@@ -1,4 +1,3 @@
-
 import {
   Camera,
   DepthTexture,
@@ -8,6 +7,7 @@ import {
   ShaderMaterial,
   UniformsUtils,
   UnsignedIntType,
+  WebGLRenderer,
   WebGLRenderTarget
 } from 'three';
 import { FullScreenQuad, Pass } from "three/examples/jsm/postprocessing/Pass.js";
@@ -16,7 +16,7 @@ import { CutOutShader } from "./CutOutRenderShader";
 const RENDER_SAMPLES: number = 4;
 
 export class CutOutRenderShaderPass extends Pass {
-  private uniforms: {[uniform: string]: IUniform};
+  private uniforms: { [uniform: string]: IUniform };
   private material: ShaderMaterial;
   private fsQuad: FullScreenQuad;
 
@@ -80,7 +80,7 @@ export class CutOutRenderShaderPass extends Pass {
     this.fsQuad = new FullScreenQuad(this.material);
   }
 
-  render(renderer: any, writeBuffer: any, readBuffer: any /*, deltaTime, maskActive */ ) {
+  render(renderer: WebGLRenderer, writeBuffer: WebGLRenderTarget /*, readBuffer, deltaTime, maskActive */ ) {
     // Render the source output to the sourceTarget buffer
     renderer.setRenderTarget(this.sourceTarget);
     renderer.render(this.sourceScene, this.camera);
@@ -106,7 +106,9 @@ export class CutOutRenderShaderPass extends Pass {
       renderer.setRenderTarget(writeBuffer);
 
       // TODO: Avoid using autoClear properties, see https://github.com/mrdoob/three.js/pull/15571#issuecomment-465669600
-      if (this.clear) renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil);
+      if (this.clear) {
+        renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil);
+      }
     }
 
     // Render the fullscreen quad with a composition of the sourceTexture and cutout

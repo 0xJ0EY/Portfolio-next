@@ -44,22 +44,19 @@ function EditTitle(props: { entry: FolderIconEntry }) {
 
   const ref = useRef<HTMLInputElement>(null);
 
-  const [isEditing, setIsEditing] = useState(false);
   const [editText, setEditText] = useState(entry.editing.value);
 
   useEffect(() => {
-    if (ref.current) {
-      ref.current.focus();
-    }
-  }, [isEditing])
+    // The input is created while the pointer is still being pressed, after which the browser moves the focus away again.
+    // So wait until that is done, before focusing the input
+    const timeout = setTimeout(() => { ref.current?.focus(); }, 0);
 
-  useEffect(() => {
-    setIsEditing(true);
+    return () => { clearTimeout(timeout); };
   }, []);
 
   function onChange(value: string) {
     setEditText(value);
-    entry.editing.value = value;
+    entry.editing.onChange?.(value);
   }
 
   function onSave() {
@@ -77,7 +74,7 @@ function EditTitle(props: { entry: FolderIconEntry }) {
       onChange={evt => onChange(evt.target.value)}
       onKeyDown={evt => evt.key === 'Enter' && onSave() }
     />
-  )
+  );
 }
 
 
@@ -93,8 +90,8 @@ function chunkString(lineLength: number, value: string): string[] {
 }
 
 function contentAwareSplitTitle(lineLength: number, maxLines: number, title: string): string[] {
-  let chunks = title.split(' ');
-  let lines: string[] = [];
+  const chunks = title.split(' ');
+  const lines: string[] = [];
   let line = "";
 
   function limitLineOutput(lines: string[]): string[] {
@@ -144,17 +141,17 @@ function RenderTitle(props: { title: string }) {
 
   const elements = lines.map((x, index) => {
     if (x.length === 0) {
-      return <span className={styles.titleLine} key={index}>&nbsp;</span>
+      return <span className={styles.titleLine} key={index}>&nbsp;</span>;
     }
 
-    return <span className={styles.titleLine} key={index}>{x}</span>
+    return <span className={styles.titleLine} key={index}>{x}</span>;
   });
-  return <div className={styles.title}>{ elements }</div>
+  return <div className={styles.title}>{ elements }</div>;
 }
 
 function calculateZIndex(entry: FolderIconEntry, index: number): number {
   let result = entry.dragging ? 100_000 : 0;
-  
+
   result += index;
 
   return result;
@@ -163,11 +160,11 @@ function calculateZIndex(entry: FolderIconEntry, index: number): number {
 export type FolderIconEntry = {
   entry: DirectoryEntry,
   x: number,
-  y: number
+  y: number,
   selected: boolean,
   dragging: boolean,
-  editing: { active: boolean, value: string, onSave?: () => void }
-}
+  editing: { active: boolean, value: string, onChange?: (value: string) => void, onSave?: () => void }
+};
 
 export default function FolderIcon(props: { folderIconEntry: FolderIconEntry, index: number }) {
   const { folderIconEntry: folderIconEntry, index } = props;
@@ -195,7 +192,7 @@ export default function FolderIcon(props: { folderIconEntry: FolderIconEntry, in
             alt={icon.alt}
             width={ImageWidth}
             height={ImageHeight}
-            />
+          />
         </div>
       </div>
 
@@ -203,5 +200,5 @@ export default function FolderIcon(props: { folderIconEntry: FolderIconEntry, in
         {title}
       </div>
     </div>
-  </>
+  </>;
 }

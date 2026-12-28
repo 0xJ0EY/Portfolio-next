@@ -12,9 +12,11 @@
     "start": "turbo run start",
     "start-clean": "turbo run build && turbo run start",
     "lint": "turbo run lint",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,tsx,md}\""
   },
   "devDependencies": {
+    "eslint": "^10.17.0",
     "eslint-config-custom": "*",
     "prettier": "latest",
     "raw-loader": "^4.0.2",

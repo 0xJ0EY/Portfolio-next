@@ -1,5 +1,4 @@
 import { Shell } from "@/applications/Terminal/Shell";
-import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig, getParameters } from "../Programs";
 import { PRNG } from "@/data/PRNG";
 import { unwrap } from "result";
@@ -67,7 +66,7 @@ function replaceWord(source: string, replacement: string, index: number, sliceLe
   return start + replacement + end;
 }
 function passesThreshold(rng: PRNG, threshold: number): boolean {
-  return unwrap(rng.random())! > (1 - threshold);
+  return (unwrap(rng.random()) ?? 0) > (1 - threshold);
 }
 
 function replaceWords(words: string[], changeTracker: Set<number>): string[] {
@@ -91,7 +90,7 @@ function replaceWords(words: string[], changeTracker: Set<number>): string[] {
     const searchWord = word.toLowerCase();
 
     for (const [pattern, replacement] of replacementsMap) {
-      let searchIndex = searchWord.indexOf(pattern);
+      const searchIndex = searchWord.indexOf(pattern);
       if (searchIndex < 0) { continue; }
 
       const slice = word.slice(searchIndex, searchIndex + pattern.length);
@@ -120,7 +119,7 @@ function nyaify(words: string[], rng: PRNG, changeTracker: Set<number>): string[
     }
 
     return word;
-  })
+  });
 }
 
 function stutter(words: string[], rng: PRNG): string[] {
@@ -172,7 +171,7 @@ function emojify(words: string[], rng: PRNG): string[] {
   }
 
   function formatEmojify(word: string, rng: PRNG): string {
-    const index = Math.floor(unwrap(rng.random(0, emojiList.length))!);
+    const index = Math.floor(unwrap(rng.random(0, emojiList.length)) ?? 0);
     const emoji = emojiList[index];
 
     const isNewLine = word[word.length - 1] === '\n';
@@ -214,15 +213,15 @@ function transform(text: string): string {
   return words.join(' ');
 }
 
-function Uwufy(shell: Shell, args: string[], apis: SystemAPIs): void {
+function Uwufy(shell: Shell, args: string[]): void {
   const text = getParameters(args).join(' ');
 
   shell.getTerminal().writeResponse(transform(text));
 }
 
 export class UwufierConfig implements ProgramConfig {
-  public readonly appName = "uwu"
-  public readonly program = Uwufy
+  public readonly appName = "uwu";
+  public readonly program = Uwufy;
 }
 
 export const uwuConfig = new UwufierConfig();

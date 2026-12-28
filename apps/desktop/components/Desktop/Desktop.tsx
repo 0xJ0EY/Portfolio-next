@@ -1,10 +1,10 @@
 import styles from './Desktop.module.css';
-import React, { useEffect, useRef, useReducer, useState } from "react";
+import React, { useCallback, useEffect, useReducer, useState } from "react";
 import { Window, WindowApplication, WindowCompositor } from '../WindowManagement/WindowCompositor';
 import { WindowEvent } from '../WindowManagement/WindowEvents';
 import dynamic from 'next/dynamic';
 import { SystemAPIs } from '../OperatingSystem';
-import { DirectoryEntry, FileSystemNode } from '@/apis/FileSystem/FileSystem';
+import { FileSystemNode } from '@/apis/FileSystem/FileSystem';
 import { ApplicationManager } from '@/applications/ApplicationManager';
 import { constructPath } from '@/apis/FileSystem/util';
 
@@ -16,11 +16,11 @@ interface ApplicationData {
   application: WindowApplication
 }
 
-const applicationReducer = (windowCompositor: WindowCompositor) => {  
+const applicationReducer = (windowCompositor: WindowCompositor) => {
   return (state: ApplicationData[], action: WindowEvent) => {
-    
+
     switch (action.event) {
-      case 'create_window': { 
+      case 'create_window': {
         const window = windowCompositor.getById(action.windowId);
         if (!window) { return state; }
 
@@ -28,10 +28,10 @@ const applicationReducer = (windowCompositor: WindowCompositor) => {
 
         const application = window.generator();
         const entry = { window, application };
-        
+
         state = [...state, entry];
       }
-      break;
+        break;
 
       case 'update_window': {
         const window = windowCompositor.getById(action.windowId);
@@ -45,32 +45,38 @@ const applicationReducer = (windowCompositor: WindowCompositor) => {
           return x;
         });
       }
-      break;
+        break;
 
       case 'update_windows': {
         state = state.map(x => {
           const window = windowCompositor.getById(x.window.id);
-          if (window === null) {  throw new Error('Attempting to update a window that doesn\'t exist') }
+          if (window === null) {  throw new Error('Attempting to update a window that doesn\'t exist'); }
 
           x.window = window;
           return x;
         });
       }
-      break;
+        break;
 
       case 'destroy_window':
         state = state.filter(x => x.window.id !== action.windowId);
-      break;
+        break;
     }
-    
+
     return state;
-  }
+  };
 };
 
 export const Desktop = (props: { windowCompositor: WindowCompositor, manager: ApplicationManager, apis: SystemAPIs }) => {
   const { windowCompositor, manager, apis } = props;
 
-  const parentNode = useRef<HTMLDivElement>(null);
+  const [parentNode, setParentNode] = useState<HTMLDivElement | null>(null);
+
+  const onParentNodeChange = useCallback((node: HTMLDivElement | null) => {
+    setParentNode(node);
+
+    if (node) { windowCompositor.setSize(node.clientWidth, node.clientHeight); }
+  }, [windowCompositor]);
 
   const reducer = applicationReducer(windowCompositor);
   const [applicationWindows, dispatch] = useReducer(reducer, []);
@@ -86,26 +92,16 @@ export const Desktop = (props: { windowCompositor: WindowCompositor, manager: Ap
       dispatch(evt);
     });
 
-    if (parentNode.current) {
-      const desktop = parentNode.current;
+    return () => { unsubscribe(); };
+  }, [windowCompositor]);
 
-      windowCompositor.setSize(
-        desktop.clientWidth,
-        desktop.clientHeight
-      )
-    }
-
-    return () => { unsubscribe(); }
-  }, []);
-
-
-  const applications = applicationWindows.map(x => 
+  const applications = applicationWindows.map(x =>
     <WindowContainer
       key={x.window.id}
       window={x.window}
       WindowApp={x.application}
       windowCompositor={windowCompositor}
-      parent={parentNode.current}
+      parent={parentNode}
     />
   );
 
@@ -119,7 +115,7 @@ export const Desktop = (props: { windowCompositor: WindowCompositor, manager: Ap
         allowOverflow={false}
       />
 
-      <div ref={parentNode} className={styles.applicationContainer}>{applications}</div>
-  </div>
-  )
-}
+      <div ref={onParentNodeChange} className={styles.applicationContainer}>{applications}</div>
+    </div>
+  );
+};

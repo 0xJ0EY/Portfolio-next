@@ -1,6 +1,7 @@
 import { Point } from "@/applications/math";
 import { SubViewParams } from "../../AlgorithmVisualizerView";
 import { AreaView } from "../Containers/AreaView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { PathFindingAlgorithmContainer } from "../Containers/PathFindingAlgorithmContainer";
 import { adjacentEdges, equals, pointToString } from "../../Util";
 
@@ -10,7 +11,7 @@ interface DfsNode {
 }
 
 function toHappyFlow(container: DfsNode): Point[] {
-  let nodes: Point[] = [];
+  const nodes: Point[] = [];
   let node: DfsNode | null = container;
 
   while (node !== null) {
@@ -69,6 +70,6 @@ export default function Dfs(params: SubViewParams) {
     params,
     entrypoint: dfs,
     title: 'Depth-first search',
-    options: params.algorithmOptions!
+    options: getAlgorithmOptions(params)
   });
 }

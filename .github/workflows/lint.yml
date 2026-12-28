@@ -1,0 +1,26 @@
+name: Lint
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # Uses the version in "engines"
+          node-version-file: package.json
+          cache: npm
+
+      - run: npm ci
+
+      # Only errors fail the build, warnings are allowed.
+      # --continue reports the errors of every project, instead of stopping at the first one that fails.
+      - run: npm run lint -- --continue

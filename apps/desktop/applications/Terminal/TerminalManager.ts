@@ -1,6 +1,6 @@
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { Terminal } from "@xterm/xterm";
-import { cursorTo, cursorHide, cursorShow, cursorUp, cursorDown, cursorMove } from "ansi-escapes";
+import { cursorTo, cursorHide, cursorShow } from "ansi-escapes";
 import { BaseApplicationManager } from "../ApplicationManager";
 import { Shell } from "./Shell";
 import { TerminalConnector } from "./TerminalApplicationView";
@@ -57,7 +57,7 @@ function ansiSplit(ansi: string, maxLength: number): { part: string, offset: num
 
   const offset = index < ansi.length ? lastUsableIndex : index;
 
-  return { part: ansi.slice(0, lastUsableIndex), offset: offset };
+  return { part: ansi.slice(0, lastUsableIndex), offset };
 }
 
 export function ansiStringLength(ansi: string): number {
@@ -150,7 +150,7 @@ function splitStringInParts(input: string, cols: number): string[] {
   if (input === '') { return ['']; }
 
   let index = 0;
-  let parts: string[] = [];
+  const parts: string[] = [];
 
   while (index < input.length) {
     const { part, offset } = ansiSplit(input.slice(index), cols);
@@ -162,9 +162,15 @@ function splitStringInParts(input: string, cols: number): string[] {
   return parts;
 }
 
+// The parts of the private api of xterm that are used to determine the size of a character
+type TerminalInternals = Record<'_core', Record<'_renderService', {
+  dimensions: { css: { cell: { width: number, height: number } } }
+}>>;
+
 export class TerminalManager implements TerminalConnector {
   private prompt: string = "";
   private showOutput: boolean = true;
+  private isProcessing: boolean = false;
 
   private promptLines: number = 1;
   private actualPromptLines: number = 1;
@@ -207,7 +213,7 @@ export class TerminalManager implements TerminalConnector {
 
     const baseY = this.promptLine - this.terminal.buffer.active.baseY;
 
-    return { x, y: baseY + y}
+    return { x, y: baseY + y };
   }
 
   private clearPrompt(): void {
@@ -239,6 +245,13 @@ export class TerminalManager implements TerminalConnector {
     this.writePrompt();
     this.updateCursor();
     this.showCursor();
+  }
+
+  public refreshPrompt(): void {
+    // The prompt is already written after processing a command
+    if (this.isProcessing) { return; }
+
+    this.updatePrompt();
   }
 
   public clear(): void {
@@ -372,7 +385,13 @@ export class TerminalManager implements TerminalConnector {
 
     this.newLine();
 
-    this.shell.process(command);
+    this.isProcessing = true;
+
+    try {
+      this.shell.process(command);
+    } finally {
+      this.isProcessing = false;
+    }
 
     if (command.length > 0) {
       this.historyEntries.push(command);
@@ -534,9 +553,8 @@ export class TerminalManager implements TerminalConnector {
     const terminalContainer = this.domElement;
 
     // Build on a private api, just like the FitAddon of xterm itself :ˆ)
-    const core = (this.terminal as any)._core;
-    const dimensions = core._renderService.dimensions;
-    const cell: { height: number, width: number } = dimensions.css.cell;
+    const { _core: core } = this.terminal as unknown as TerminalInternals;
+    const cell = core._renderService.dimensions.css.cell;
 
     const cols = Math.floor(terminalContainer.clientWidth / cell.width);
     const rows = Math.floor(terminalContainer.clientHeight / cell.height);
@@ -560,6 +578,7 @@ export class TerminalManager implements TerminalConnector {
   }
 
   public dispose(): void {
+    this.shell.dispose();
     this.terminal.dispose();
     this.resizeObserver?.disconnect();
   }

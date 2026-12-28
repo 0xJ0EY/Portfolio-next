@@ -1,5 +1,4 @@
-import { SystemAPIs } from "@/components/OperatingSystem"
-import { ProgramConfig } from "../Programs"
+import { ProgramConfig } from "../Programs";
 import { Shell } from "@/applications/Terminal/Shell";
 import { greenBright } from "ansi-colors";
 import { ansiStringPadEnd, ansiStringPadStart } from "@/applications/Terminal/TerminalManager";
@@ -13,7 +12,7 @@ function command(name: string, description: string): string {
   return command + description;
 }
 
-function Help(shell: Shell, args: string[], apis: SystemAPIs): void {
+function Help(shell: Shell): void {
   shell.getTerminal().writeResponseLines([
     'Available commands:',
     command('cat', 'Print file content.'),
@@ -35,8 +34,8 @@ function Help(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class HelpConfig implements ProgramConfig {
-  public readonly appName = "help"
-  public readonly program = Help
+  public readonly appName = "help";
+  public readonly program = Help;
 }
 
 export const helpConfig = new HelpConfig();

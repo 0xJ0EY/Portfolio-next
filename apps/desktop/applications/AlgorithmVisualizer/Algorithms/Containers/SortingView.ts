@@ -4,8 +4,8 @@ export type SortViewEntryColor = 'white' | 'red' | 'green';
 
 export type SortViewEntry = {
   value: number,
-  color: SortViewEntryColor,
-}
+  color: SortViewEntryColor
+};
 
 export async function verifySort(view: SortView, abortSignal: AbortSignal): Promise<boolean> {
   for (let i = 1; i < view.size(); i++) {
@@ -70,7 +70,7 @@ export class SortView {
   }
 
   public rerender(): boolean {
-    let dirty = this.dirty;
+    const dirty = this.dirty;
 
     this.dirty = false;
 
@@ -88,7 +88,7 @@ export class SortView {
     this.maskSound(idx);
     this.maskSound(idy);
 
-    let temp = this.data[idx];
+    const temp = this.data[idx];
     this.data[idx] = this.data[idy];
     this.data[idy] = temp;
 
