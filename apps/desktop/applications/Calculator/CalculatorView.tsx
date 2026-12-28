@@ -13,13 +13,16 @@ type UnaryOperator = 'neg';
 type PostfixOperator = 'percent';
 
 type EquationPart =
-  | { type: 'number', value: Number }
+  // The value of an answer is exact, it is only rounded when it is shown
+  | { type: 'number', value: Number, isAnswer?: boolean }
   | { type: 'operator', value: Operator }
   | { type: 'unary', value: UnaryOperator }
   | { type: 'postfix', value: PostfixOperator }
   | { type: 'grouping', value: GroupingSymbol }
   | { type: 'error', value: 'error' };
 type Equation = (EquationPart)[];
+
+const MaxAnswerDecimals = 6;
 
 function precedencePower(op: Operator): number {
   // Levels taken from the C programming language, the parenthesis get 16 for now, but should be filtered out by the shunting yard algorithm
@@ -78,7 +81,7 @@ function serializeEquation(eq: Equation): string {
 
   function serializePart(part: EquationPart): string {
     switch (part.type) {
-      case "number": return serializeNumber(part.value);
+      case "number": return serializeNumber(part.isAnswer ? roundNumber(part.value) : part.value);
       case "operator": return serializeOperator(part.value);
       case "unary": return serializeUnaryOperator(part.value);
       case "postfix": return serializePostfixOperator(part.value);
@@ -106,7 +109,7 @@ function isRightParenthesis(eqp: EquationPart): boolean {
 }
 
 function isBaseState(eq: Equation): boolean {
-  return eq.length === 1 && eq[0].type === "number" && eq[0].value[0] === "0";
+  return eq.length === 1 && eq[0].type === "number" && eq[0].value.join('') === "0";
 }
 
 function isNegatedBaseState(eq: Equation): boolean {
@@ -168,6 +171,17 @@ function jsNumberToNumber(num: number): Number {
   }
 
   return (sign + str).split('') as Number;
+}
+
+function roundNumber(num: Number): Number {
+  return jsNumberToNumber(parseFloat(numberToJsNumber(num).toFixed(MaxAnswerDecimals)));
+}
+
+// Editing an answer continues with the digits that are visible, instead of the ones that are hidden by the rounding
+function toEditable(part: EquationPart): EquationPart {
+  if (part.type !== "number" || !part.isAnswer) { return part; }
+
+  return { type: "number", value: roundNumber(part.value) };
 }
 
 // Unverified constructors, use with caution, never accept unverified user input with these
@@ -387,7 +401,12 @@ function computeRPN(input: Equation): Equation {
 
   if (!result) { return [{ type: 'error', value: 'error' }]; }
 
-  return [{ type: "number", value: jsNumberToNumber(resolve(result)) }];
+  const answer = resolve(result);
+
+  // E.g. a division by zero
+  if (!Number.isFinite(answer)) { return [{ type: 'error', value: 'error' }]; }
+
+  return [{ type: "number", value: jsNumberToNumber(answer), isAnswer: true }];
 }
 
 /* eslint-disable @stylistic/list-style */
@@ -427,7 +446,7 @@ export default function CalculatorApplicationView(props: WindowProps) {
     // A computed answer is replaced by the new number, rather than appended to
     const eq: Equation = isAnswer ? [num("0")] : current;
 
-    let last: EquationPart = eq[eq.length - 1];
+    let last: EquationPart = toEditable(eq[eq.length - 1]);
     let slice = eq.slice(0, eq.length - 1) ?? [];
 
     // "10%" is a finished operand, an operator has to come next
@@ -517,15 +536,26 @@ export default function CalculatorApplicationView(props: WindowProps) {
       return;
     }
 
-    if (isOperator(last) || isUnaryOperator(last)) {
-      const slice = current.slice(0, current.length - 1) ?? [];
+    const slice = current.slice(0, -1);
+
+    if (isUnaryOperator(last)) {
+      if (operator === "-") { return; }
+
+      // A negation doesn't have a left operand, so it can't be replaced by an operator. Remove it instead
       const beforeLast = slice[slice.length - 1];
 
-      if (beforeLast && isLeftParenthesis(beforeLast)) {
-        if (operator !== "-") { updateCurrent(slice); }
-        return;
+      if (!beforeLast) {
+        updateCurrent([num("0")]);
+      } else if (isOperator(beforeLast)) {
+        updateCurrent(slice.slice(0, -1).concat(op(operator)));
+      } else {
+        updateCurrent(slice);
       }
 
+      return;
+    }
+
+    if (isOperator(last)) {
       updateCurrent(slice.concat(op(operator)));
     } else {
       updateCurrent(current.concat(op(operator)));
@@ -560,10 +590,12 @@ export default function CalculatorApplicationView(props: WindowProps) {
   }
 
   function clickBackspace(): void {
-    const last = current[current.length - 1];
+    if (current.length === 0) { return; }
+
+    const last = toEditable(current[current.length - 1]);
 
     // Like macOS, an answer or a math error can't be edited, only replaced or cleared
-    if (!last || isAnswer || isError(last)) { return; }
+    if (isAnswer || isError(last)) { return; }
 
     const slice = current.slice(0, -1);
     let eq: Equation = slice;
@@ -603,6 +635,13 @@ export default function CalculatorApplicationView(props: WindowProps) {
 
     const before = current.slice(0, start);
     const operand = current[start];
+    const previous = before[before.length - 1];
+
+    // Already negated, either by this button or by entering a '-' in front of it
+    if (previous && isUnaryOperator(previous)) {
+      updateCurrent(before.slice(0, -1).concat(current.slice(start)));
+      return;
+    }
 
     // A plain number: flip its own sign
     if (operand.type === "number") {
@@ -612,18 +651,12 @@ export default function CalculatorApplicationView(props: WindowProps) {
       const isNegative = operand.value[0] === "-";
       const negated: Number = isNegative ? operand.value.slice(1) : ['-' as NumberToken].concat(operand.value);
 
-      updateCurrent(before.concat({ type: "number", value: negated }, current.slice(start + 1)));
+      updateCurrent(before.concat({ ...operand, value: negated }, current.slice(start + 1)));
       return;
     }
 
-    // A group: toggle a 'neg' operator in front of its '('
-    const previous = before[before.length - 1];
-
-    if (previous?.type === "unary" && previous.value === "neg") {
-      updateCurrent(before.slice(0, -1).concat(current.slice(start)));
-    } else {
-      updateCurrent(before.concat({ type: "unary", value: "neg" }, current.slice(start)));
-    }
+    // A group: put a 'neg' operator in front of its '('
+    updateCurrent(before.concat(unary(), current.slice(start)));
   }
 
   function onKeyDown(evt: KeyboardEvent): void {

@@ -21,8 +21,8 @@ export class Camera {
     const horizontalOffset = response.horizontal_offset;
     const maxHorizontalOffset = response.max_horizontal_offset;
 
-    const verticalOffset = response.horizontal_offset;
-    const maxVerticalOffset = response.horizontal_offset;
+    const verticalOffset = response.vertical_offset;
+    const maxVerticalOffset = response.max_vertical_offset;
 
     return new Camera(
       minZoom,

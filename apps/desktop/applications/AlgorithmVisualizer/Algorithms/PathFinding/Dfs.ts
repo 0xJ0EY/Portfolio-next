@@ -28,9 +28,6 @@ async function dfs(view: AreaView, abortSignal: AbortSignal) {
   const root = area.getStart();
   const goal = area.getEnd();
 
-  const areaWidth = area.getWidth();
-  const areaHeight = area.getHeight();
-
   const discovered = new Set<string>();
 
   async function discover(node: DfsNode): Promise<boolean> {
@@ -45,8 +42,7 @@ async function dfs(view: AreaView, abortSignal: AbortSignal) {
     if (equals(node.value, goal)) { return true; }
 
     for (const neighbor of adjacentEdges(node.value)) {
-      if (neighbor.x < 0 || neighbor.x > areaWidth) { continue; }
-      if (neighbor.y < 0 || neighbor.y > areaHeight) { continue; }
+      if (!area.inScope(neighbor.x, neighbor.y)) { continue; }
 
       // Check if point is not visited already
       if (discovered.has(pointToString(neighbor))) { continue; }

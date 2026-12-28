@@ -2,7 +2,7 @@ import { SystemAPIs } from "@/components/OperatingSystem";
 import { BaseApplicationManager } from "../ApplicationManager";
 import { TerminalConnector } from "./TerminalApplicationView";
 import ansiColors from "ansi-colors";
-import { parseCommand } from "@/apis/FileSystem/CommandEncoding";
+import { DoubleQuote, escapeArgument, findEndOfQuote, parseCommand, SingleQuote, Slash } from "@/apis/FileSystem/CommandEncoding";
 import { getAbsolutePathFromArgs, getFileNameParts } from "@/programs/Programs";
 import { Err, Ok, Result } from "result";
 import { FileSystem, NodeEventType } from "@/apis/FileSystem/FileSystem";
@@ -26,9 +26,7 @@ function parseRedirection(fullCommand: string): Command[] {
   let last = 0;
 
   function getFileName(slice: string): string {
-    const words = slice.trim().split(' ');
-
-    return words[0] ?? '';
+    return parseCommand(slice)[0] ?? '';
   }
 
   function getNextSlice(): Command | null {
@@ -56,6 +54,17 @@ function parseRedirection(fullCommand: string): Command[] {
     while (index < fullCommand.length) {
       const char = fullCommand[index];
 
+      // Escaped and quoted symbols are part of an argument, the quote might not be closed so stay within the command
+      if (char === Slash) {
+        index = Math.min(index + 2, fullCommand.length);
+        continue;
+      }
+
+      if (char === DoubleQuote || char === SingleQuote) {
+        index = Math.min(findEndOfQuote(fullCommand, index, char), fullCommand.length);
+        continue;
+      }
+
       isPipe = char === '|';
       isOutputRedirection = char === '>';
 
@@ -64,9 +73,9 @@ function parseRedirection(fullCommand: string): Command[] {
       if (isPipe || isOutputRedirection) { break; }
     }
 
-    const isAtEnd = index === fullCommand.length;
-
-    const slice = fullCommand.slice(last, isAtEnd ? index : index - 1).trim();
+    // Don't include the symbol itself
+    const end = isPipe || isOutputRedirection ? index - 1 : index;
+    const slice = fullCommand.slice(last, end).trim();
 
     if (isPipe) {
       last = index;
@@ -206,7 +215,7 @@ export class Shell {
   }
 
   public openNewProcess(path: string): void {
-    this.applicationManager.open(path);
+    this.applicationManager.open(escapeArgument(path));
   }
 
   public process(command: string): void {
@@ -264,23 +273,22 @@ export class Shell {
       return Ok(null);
     }
 
-    function appendToExistingOutputFile(fs: FileSystem, path: string, lines: string[]): Result<null, string> {
+    function overwriteExistingOutputFile(fs: FileSystem, path: string, lines: string[]): Result<null, string> {
       const nodeResult = fs.getNode(path);
-      if (!nodeResult.ok) { return Err('output redirection: Invalid file to append content to'); }
+      if (!nodeResult.ok) { return Err('output redirection: Invalid file to write content to'); }
 
       const node = nodeResult.value;
 
       if (node.kind !== 'textfile' && node.kind !== 'document') {
-        return Err('output redirection: Invalid file or directory it needs to be a text file or document');
+        return Err('output redirection: Invalid file or directory it needs to be a text file');
       }
 
       if (!node.editable) { return Err(`output redirection: ${path}: Permission denied`); }
 
       if (node.kind === 'document') {
-        node.content += plainTextToDocument(lines);
+        node.content = plainTextToDocument(lines);
       } else {
-        const separator = node.content.length > 0 && !node.content.endsWith('\n') ? '\r\n' : '';
-        node.content += separator + lines.join('\r\n');
+        node.content = lines.join('\r\n');
       }
 
       fs.propagateNodeEvent(node, { kind: 'update' });
@@ -297,7 +305,7 @@ export class Shell {
       if (!nodeResult.ok) {
         return createNewOutputFile(fs, path, lines);
       }
-      return appendToExistingOutputFile(fs, path, lines);
+      return overwriteExistingOutputFile(fs, path, lines);
     }
 
     const redirection = parseRedirection(command);
@@ -306,15 +314,17 @@ export class Shell {
       const previous = index > 0 ? redirection[index - 1] : null;
       const previousWasPipe = previous ? previous.output.type === 'pipe' : false;
 
-      const previousStdout  = previous ? `"${this.terminal.getResponseLines().join('\r\n')}"` : '';
-
-      const stdin = previousWasPipe ? part.slice + " " + previousStdout : part.slice;
-      const args = parseCommand(stdin);
+      const args = parseCommand(part.slice);
 
       const type = part.output.type;
       const applicationName = args[0]?.toLocaleLowerCase() ?? null;
 
       if (applicationName === null) { return; }
+
+      if (previousWasPipe) {
+        const previousStdout = this.terminal.getResponseLines().join('\r\n');
+        if (previousStdout.length > 0) { args.push(previousStdout); }
+      }
 
       switch (type) {
         case "pipe":

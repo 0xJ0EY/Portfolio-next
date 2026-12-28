@@ -1,11 +1,9 @@
 import { FileSystem, FileSystemNode } from "@/apis/FileSystem/FileSystem";
-import { DoubleQuote, SingleQuote, Slash, Space } from "@/apis/FileSystem/CommandEncoding";
+import { DoubleQuote, escapeArgument, SingleQuote, Slash, Space } from "@/apis/FileSystem/CommandEncoding";
 import { getAbsolutePathFromArgs } from "@/programs/Programs";
 import type { Shell } from "./Shell";
 
 export const BuiltinCommands = ['clear', 'ps'];
-
-const CharactersToEscape = [Space, Slash, DoubleQuote, SingleQuote, '|', '>'];
 
 export type AutocompleteOption = {
   name: string,
@@ -84,13 +82,6 @@ function findCurrentToken(input: string): Token {
   }
 
   return { start, value, isCommand };
-}
-
-function escape(value: string): string {
-  return value
-    .split('')
-    .map(char => CharactersToEscape.includes(char) ? Slash + char : char)
-    .join('');
 }
 
 function startsWithIgnoringCase(value: string, prefix: string): boolean {
@@ -176,19 +167,19 @@ export function autocomplete(input: string, shell: Shell, fs: FileSystem): Autoc
 
   if (options.length === 0) { return unchanged; }
 
-  const head = input.slice(0, token.start) + escape(directoryPart);
+  const head = input.slice(0, token.start) + escapeArgument(directoryPart);
 
   if (options.length === 1) {
     const [option] = options;
     const suffix = option.isDirectory ? '/' : Space;
 
-    return { input: head + escape(option.name) + suffix, options: [] };
+    return { input: head + escapeArgument(option.name) + suffix, options: [] };
   }
 
   const commonPrefix = longestCommonPrefix(options.map(option => option.name));
 
   if (commonPrefix.length > prefix.length) {
-    return { input: head + escape(commonPrefix), options: [] };
+    return { input: head + escapeArgument(commonPrefix), options: [] };
   }
 
   return { input, options };

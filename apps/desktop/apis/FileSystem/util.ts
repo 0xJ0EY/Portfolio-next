@@ -49,8 +49,9 @@ export function isUniqueFile(parent: FileSystemDirectory, name: string): boolean
 
   for (const child of parent.children.iterFromHead()) {
     const node = child.value.node;
+    const fullname = node.name + node.filenameExtension;
 
-    if (node.name === name) { return false; }
+    if (fullname === name) { return false; }
   }
 
   return true;

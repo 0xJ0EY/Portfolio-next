@@ -32,9 +32,6 @@ async function bfs(view: AreaView, abortSignal: AbortSignal) {
   const root = area.getStart();
   const goal = area.getEnd();
 
-  const areaWidth = area.getWidth();
-  const areaHeight = area.getHeight();
-
   explored.add(pointToString(root));
   queue.enqueue({ value: root, parent: null });
 
@@ -52,8 +49,7 @@ async function bfs(view: AreaView, abortSignal: AbortSignal) {
     if (equals(value, goal)) { return; }
 
     for (const edge of adjacentEdges(value)) {
-      if (edge.x < 0 || edge.x > areaWidth) { continue; }
-      if (edge.y < 0 || edge.y > areaHeight) { continue; }
+      if (!area.inScope(edge.x, edge.y)) { continue; }
 
       const tag = pointToString(edge);
 
@@ -74,7 +70,7 @@ export default function Bfs(params: SubViewParams) {
   return PathFindingAlgorithmContainer({
     params,
     entrypoint: bfs,
-    title: 'Breath-first search',
+    title: 'Breadth-first search',
     options: getAlgorithmOptions(params)
   });
 }

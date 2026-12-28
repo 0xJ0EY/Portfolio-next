@@ -44,10 +44,17 @@
   min-height: 40px;
 }
 
-.processed {
-  background: #0dff0d;
+.processed, .failed {
   padding: 10px;
   box-shadow: inset -1px -1px #535353,inset 1px 1px #fff,inset -2px -2px grey,inset 2px 2px #dfdfdf;
+}
+
+.processed {
+  background: #0dff0d;
+}
+
+.failed {
+  background: #ff8080;
 }
 
 .instructions span {

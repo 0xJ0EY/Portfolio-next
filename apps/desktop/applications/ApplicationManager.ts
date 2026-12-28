@@ -6,7 +6,7 @@ import { LocalApplicationManager } from "./LocalApplicationManager";
 import { ApplicationEvent, ApplicationWindowEvent, createApplicationOpenEvent, createApplicationQuitEvent } from "./ApplicationEvents";
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { Action } from "@/components/util";
-import { parseCommand } from "@/apis/FileSystem/CommandEncoding";
+import { escapeArgument, parseCommand } from "@/apis/FileSystem/CommandEncoding";
 import { constructPath } from "@/apis/FileSystem/util";
 
 // ApplicationContext should hold meta data/instances that is important to the application manager, but not to anyone else.
@@ -102,12 +102,13 @@ export abstract class Application {
     const listeners = this.windowListeners[windowId];
     if (!listeners) { return; }
 
-    for (const listener of listeners) { listener(event); }
+    // Listeners can unsubscribe while handling the event, so iterate over a copy
+    for (const listener of [...listeners]) { listener(event); }
   }
 
   sendEventToAllViews(event: ApplicationWindowEvent) {
     for (const listeners of Object.values(this.windowListeners)) {
-      for (const listener of listeners) { listener(event); }
+      for (const listener of [...listeners]) { listener(event); }
     }
   }
 
@@ -169,7 +170,8 @@ export class ApplicationManager implements BaseApplicationManager {
   }
 
   private publishChanges(event: ApplicationManagerEvent): void {
-    for (const observer of this.observers) {
+    // Observers can unsubscribe while handling the event, so iterate over a copy
+    for (const observer of [...this.observers]) {
       observer(event);
     }
   }
@@ -212,15 +214,15 @@ export class ApplicationManager implements BaseApplicationManager {
   }
 
   private openDirectory(path: string): Result<number, Error> {
-    return this.open(`/Applications/Finder.app ${path}`);
+    return this.open(`/Applications/Finder.app ${escapeArgument(path)}`);
   }
 
   private openTextFile(path: string): Result<number, Error> {
-    return this.open(`/Applications/Notes.app ${path}`);
+    return this.open(`/Applications/Notes.app ${escapeArgument(path)}`);
   }
 
   private openImage(path: string): Result<number, Error> {
-    return this.open(`/Applications/Image.app ${path}`);
+    return this.open(`/Applications/Image.app ${escapeArgument(path)}`);
   }
 
   private openDocument(path: string): Result<number, Error> {
@@ -265,12 +267,13 @@ export class ApplicationManager implements BaseApplicationManager {
   kill(processId: number): void {
     const instance = this.processes[processId];
 
-    if (instance === null) { return; }
+    if (!instance) { return; }
+
+    // Closing the last window also quits the application, so remove the process first to only do this once
+    this.processes[processId] = null;
 
     instance.application.on(createApplicationQuitEvent());
     instance.context.compositor.closeAll();
-
-    this.processes[processId] = null;
 
     this.publishChanges({ kind: 'update' });
   }

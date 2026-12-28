@@ -80,18 +80,15 @@ export function generateMaze(width: number, height: number): Area {
     }
   }
 
+  // There is always at least one open tile next to the right wall, as the paths are carved until there is no room left
   function findValidEndHeight(): number {
-    let endY;
-    let iteration = 0;
+    const openHeights: number[] = [];
 
-    do {
-      if (iteration++ > 10) { return -1; }
+    for (let y = 1; y < height - 1; y++) {
+      if (grid[y][width - 2] === 'open') { openHeights.push(y); }
+    }
 
-      endY = Math.floor(Math.random() * (height - 2)) + 1;
-
-    } while (grid[endY][width - 2] !== 'open');
-
-    return endY;
+    return openHeights[Math.floor(Math.random() * openHeights.length)];
   }
 
   const start: Point = {
@@ -200,8 +197,8 @@ export class Area {
   }
 
   public inScope(x: number, y: number) {
-    const horizontal = x < 0 || x > this.getWidth();
-    const vertical = y < 0 || y > this.getHeight();
+    const horizontal = x < 0 || x >= this.getWidth();
+    const vertical = y < 0 || y >= this.getHeight();
 
     return !horizontal && !vertical;
   }
