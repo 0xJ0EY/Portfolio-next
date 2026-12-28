@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import styles from './MenuBar.module.css';
 import { ApplicationManager, ApplicationManagerEvent, MenuEntry, MenuItem } from '@/applications/ApplicationManager';
 import { minimumDigits } from './util';
@@ -132,18 +132,22 @@ type MenuBarProps = {
   manager: ApplicationManager
 };
 
+function subscribeToClock(onTick: () => void): () => void {
+  const interval = setInterval(onTick, 1000);
+
+  return () => { clearInterval(interval); };
+}
+
+function getCurrentSecond(): number {
+  return Math.floor(Date.now() / 1000);
+}
+
 const DateAndTime = () => {
   const { t, i18n } = useTranslation('common');
-  const [date, setDate] = useState<Date>();
 
-  useEffect(() => {
-    setDate(new Date());
-    const interval = setInterval(() => setDate(new Date()), 1000);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, []);
+  // The time is unknown (null) on the server
+  const second = useSyncExternalStore<number | null>(subscribeToClock, getCurrentSecond, () => null);
+  const date = second !== null ? new Date(second * 1000) : undefined;
 
   return (
     <div className={styles.date} data-locale={i18n.language}>
@@ -173,7 +177,7 @@ export const MenuBar = (props: MenuBarProps) => {
       setAppMenuEntries([]);
       unsubscribe();
     };
-  }, []);
+  }, [manager]);
 
   return <>
     <div className={styles.menuBar}>

@@ -1,5 +1,5 @@
 import styles from './Desktop.module.css';
-import React, { useEffect, useRef, useReducer } from "react";
+import React, { useCallback, useEffect, useReducer, useState } from "react";
 import { Window, WindowApplication, WindowCompositor } from '../WindowManagement/WindowCompositor';
 import { WindowEvent } from '../WindowManagement/WindowEvents';
 import dynamic from 'next/dynamic';
@@ -70,7 +70,13 @@ const applicationReducer = (windowCompositor: WindowCompositor) => {
 export const Desktop = (props: { windowCompositor: WindowCompositor, manager: ApplicationManager, apis: SystemAPIs }) => {
   const { windowCompositor, manager, apis } = props;
 
-  const parentNode = useRef<HTMLDivElement>(null);
+  const [parentNode, setParentNode] = useState<HTMLDivElement | null>(null);
+
+  const onParentNodeChange = useCallback((node: HTMLDivElement | null) => {
+    setParentNode(node);
+
+    if (node) { windowCompositor.setSize(node.clientWidth, node.clientHeight); }
+  }, [windowCompositor]);
 
   const reducer = applicationReducer(windowCompositor);
   const [applicationWindows, dispatch] = useReducer(reducer, []);
@@ -86,18 +92,8 @@ export const Desktop = (props: { windowCompositor: WindowCompositor, manager: Ap
       dispatch(evt);
     });
 
-    if (parentNode.current) {
-      const desktop = parentNode.current;
-
-      windowCompositor.setSize(
-        desktop.clientWidth,
-        desktop.clientHeight
-      );
-    }
-
     return () => { unsubscribe(); };
-  }, []);
-
+  }, [windowCompositor]);
 
   const applications = applicationWindows.map(x =>
     <WindowContainer
@@ -105,7 +101,7 @@ export const Desktop = (props: { windowCompositor: WindowCompositor, manager: Ap
       window={x.window}
       WindowApp={x.application}
       windowCompositor={windowCompositor}
-      parent={parentNode.current}
+      parent={parentNode}
     />
   );
 
@@ -119,7 +115,7 @@ export const Desktop = (props: { windowCompositor: WindowCompositor, manager: Ap
         allowOverflow={false}
       />
 
-      <div ref={parentNode} className={styles.applicationContainer}>{applications}</div>
+      <div ref={onParentNodeChange} className={styles.applicationContainer}>{applications}</div>
     </div>
   );
 };

@@ -5,7 +5,7 @@ import { BaseApplicationManager } from '../ApplicationManager';
 import { useTranslation } from 'react-i18next';
 import { TFunction } from 'i18next';
 import { ProjectAdventOfCode, ProjectAlbert, ProjectJScript, ProjectPCParts, ProjectPaintboy, ProjectPortfolio2021, ProjectPortfolio2024, ProjectRedisClone, ProjectTBot, ProjectYoui } from './Projects';
-import { ScreenResolution } from '@/apis/Screen/ScreenService';
+import { useNeedsMobileView } from '@/components/util';
 
 type SubView = (
   'home' |
@@ -455,10 +455,9 @@ export default function AboutApplicationView(props: WindowProps) {
   const { application, windowContext } = props;
 
   const [subView, setSubView] = useState<SubView>('home');
-  const [needsMobileView, setNeedsMobileView] = useState<boolean>(false);
   const { t, i18n } = useTranslation("common");
 
-  const apis = application.apis;
+  const needsMobileView = useNeedsMobileView(application.apis.screen);
 
   const contentParent = useRef<HTMLDivElement>(null);
 
@@ -478,21 +477,6 @@ export default function AboutApplicationView(props: WindowProps) {
     if (!contentView) { return; }
     contentView.scrollTop = 0;
   }
-
-  function onScreenChangeListener(resolution: ScreenResolution): void {
-    setNeedsMobileView(resolution.isMobileDevice());
-  }
-
-  useEffect(() => {
-    const unsubscribe = apis.screen.subscribe(onScreenChangeListener);
-
-    const resolution = apis.screen.getResolution();
-    if (resolution) { onScreenChangeListener(resolution); }
-
-    return () => {
-      unsubscribe();
-    };
-  }, []);
 
   useEffect(() => {
     resetSubPageScroll();

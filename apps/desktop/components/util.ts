@@ -1,4 +1,6 @@
+import { ScreenService } from "@/apis/Screen/ScreenService";
 import { TouchData } from "@/data/TouchData";
+import { useCallback, useSyncExternalStore } from "react";
 
 export const clamp = (val: number, min: number, max: number): number => {
   return Math.max(Math.min(max, val), min);
@@ -60,4 +62,14 @@ export function isEmpty(value: string): boolean {
 export function isEmail(email: string): boolean {
   const re = /\S+@\S+\.\S+/;
   return re.test(email);
+}
+
+export function useNeedsMobileView(screen: ScreenService): boolean {
+  const subscribe = useCallback((onChange: () => void) => screen.subscribe(onChange), [screen]);
+
+  return useSyncExternalStore(
+    subscribe,
+    () => screen.getResolution()?.isMobileDevice() ?? false,
+    () => false
+  );
 }

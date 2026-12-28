@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import styles from "./AlgorithmContainer.module.css";
 import { AreaGraph } from "@/components/GraphViewer/GraphViewer";
 import { Area, AreaView, generateMaze, generateOpenFieldArea, generatePipes } from "./AreaView";
@@ -32,7 +32,7 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
   const [pathFindingHeight, setPathFindingHeight] = useState<number | null>(props.options.pathFinding.height);
 
   const view = useRef(new AreaView());
-  const graph = useRef(new AreaGraph(view.current));
+  const graph = useRef<AreaGraph | null>(null);
 
   const [isPathFinding, setPathFinding] = useState<boolean>(false);
   const abortController = useRef<AbortController>(new AbortController());
@@ -42,14 +42,13 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
 
     const current = parent.current;
     const data = view.current;
-    const areaGraph = graph.current;
 
     const width = current.scrollWidth;
 
     const tileSize = width / data.getWidth();
     const height = tileSize * data.getHeight();
 
-    areaGraph.resize(width, height);
+    graph.current?.resize(width, height);
   }
 
   function onPointerEvt(evt: PointerEvent) {
@@ -78,10 +77,10 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
     area.setTile(tileX, tileY, area.getTile(tileX, tileY) === 'wall' ? 'open' : 'wall');
 
     view.current.clearVisited();
-    graph.current.render();
+    graph.current?.render();
   }
 
-  useEffect(() => {
+  function generateArea(): void {
     view.current.setData(
       generateData(
         pathFindingGenerationStrategy,
@@ -89,15 +88,21 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
         pathFindingHeight ?? 20
       )
     );
+  }
+
+  const generateInitialArea = useEffectEvent(generateArea);
+
+  useEffect(() => {
+    generateInitialArea();
 
     if (!parent.current) { return; }
     if (!graphRef.current) { return; }
 
     abortController.current = new AbortController();
 
-    const areaGraph = graph.current;
+    const areaGraph = new AreaGraph(view.current);
+    graph.current = areaGraph;
 
-    if (!areaGraph) { return; }
     if (!areaGraph.bind(graphRef.current)) { return; } // Bind the rendering
 
     areaGraph.subscribe(onPointerEvt); // Subscribe to pointer events
@@ -175,7 +180,7 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
           playSound();
         }
 
-        graph.current.render();
+        graph.current?.render();
       }
 
       if (!isSolved) {
@@ -193,15 +198,9 @@ export function PathFindingAlgorithmContainer(props: PathFindingAlgorithmContain
   }
 
   function regenerate(): void {
-    view.current.setData(
-      generateData(
-        pathFindingGenerationStrategy,
-        pathFindingWidth ?? 40,
-        pathFindingHeight ?? 20
-      )
-    );
+    generateArea();
 
-    graph.current.render();
+    graph.current?.render();
     onResize();
   }
 

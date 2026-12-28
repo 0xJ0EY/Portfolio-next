@@ -1,14 +1,13 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useEffectEvent } from "react";
 import FolderView from "@/components/Folder/FolderView";
 import { FileSystemDirectory, FileSystemNode } from "@/apis/FileSystem/FileSystem";
 import styles from './FinderView.module.css';
 import { Application } from "../ApplicationManager";
-import { Chain, Node } from "@/data/Chain";
-import { Err, Ok, Result } from "result";
+import { Err, Ok, Result, unwrap } from "result";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
 import { useTranslation } from "react-i18next";
-import { ScreenResolution } from "@/apis/Screen/ScreenService";
+import { useNeedsMobileView } from "@/components/util";
 
 function getFileSystemDirectoryByPath(application: Application, path: string): Result<FileSystemDirectory, Error> {
   if (!path.endsWith('/')) { path += '/'; }
@@ -43,62 +42,56 @@ function buildPathNodesFromDirectoryEntry(node: FileSystemNode): FileSystemDirec
   return items;
 }
 
+function isDirectoryEditable(directory: FileSystemDirectory): boolean {
+  return directory.editable || directory.editableContent;
+}
+
+type FinderHistory = {
+  directories: FileSystemDirectory[],
+  index: number
+};
+
 export default function FinderView(props: WindowProps) {
   const { application, args, windowContext } = props;
-  const [ path, setPath ] = useState(args);
-  const [ canEdit, setCanEdit ] = useState(false);
-  const [ pathNodes, setPathNodes ] = useState<FileSystemDirectory[]>([]);
-  const [needsMobileView, setNeedsMobileView] = useState(false);
+  const [initialDirectory] = useState(() => unwrap(getFileSystemDirectoryByPath(application, args)));
 
-  const apis = props.application.apis;
+  const [path, setPath] = useState(() => initialDirectory ? constructPath(initialDirectory) : args);
+  const [canEdit, setCanEdit] = useState(() => initialDirectory ? isDirectoryEditable(initialDirectory) : false);
+  const [pathNodes, setPathNodes] = useState(() => initialDirectory ? buildPathNodesFromDirectoryEntry(initialDirectory) : []);
+
+  const needsMobileView = useNeedsMobileView(application.apis.screen);
 
   const { t } = useTranslation('common');
   const fs = application.apis.fileSystem;
 
-  const currentHistoryElement = useRef<Node<FileSystemDirectory> | null>(null);
-  const history = useRef(new Chain<FileSystemDirectory>());
+  const [history, setHistory] = useState<FinderHistory>(() => ({
+    directories: initialDirectory ? [initialDirectory] : [],
+    index: initialDirectory ? 0 : -1
+  }));
+
+  const previousDirectory = history.directories[history.index - 1] ?? null;
+  const nextDirectory = history.directories[history.index + 1] ?? null;
 
   function recordHistory(directory: FileSystemDirectory) {
-    if (currentHistoryElement.current) {
-      history.current.cutOff(currentHistoryElement.current);
-    }
-
-    currentHistoryElement.current = history.current.append(directory);
-  }
-
-  function clearHistory() {
-    currentHistoryElement.current = null;
-    history.current = new Chain();
-  }
-
-  function hasBackwardHistory(): boolean {
-    if (!currentHistoryElement.current) { return false; }
-
-    return currentHistoryElement.current.prev !== null;
-  }
-
-  function hasForwardHistory(): boolean {
-    if (!currentHistoryElement.current) { return false; }
-
-    return currentHistoryElement.current.next !== null;
+    // Everything after the current directory is dropped, just like the history of a browser
+    setHistory(({ directories, index }) => ({
+      directories: [...directories.slice(0, index + 1), directory],
+      index: index + 1
+    }));
   }
 
   function goBackInHistory() {
-    const prev = currentHistoryElement.current?.prev;
-    if (!prev) { return; }
+    if (!previousDirectory) { return; }
 
-    currentHistoryElement.current = prev;
-
-    changeDirectory(prev.value);
+    setHistory({ ...history, index: history.index - 1 });
+    changeDirectory(previousDirectory);
   }
 
   function goForwardInHistory() {
-    const next = currentHistoryElement.current?.next;
-    if (!next) { return; }
+    if (!nextDirectory) { return; }
 
-    currentHistoryElement.current = next;
-
-    changeDirectory(next.value);
+    setHistory({ ...history, index: history.index + 1 });
+    changeDirectory(nextDirectory);
   }
 
   function createDirectory() {
@@ -160,7 +153,7 @@ export default function FinderView(props: WindowProps) {
     setPathNodes(buildPathNodesFromDirectoryEntry(directory));
     const path = constructPath(directory);
 
-    setCanEdit(directory.editable || directory.editableContent);
+    setCanEdit(isDirectoryEditable(directory));
 
     updateWindowTitle(path);
     setPath(path);
@@ -177,28 +170,11 @@ export default function FinderView(props: WindowProps) {
     }
   }
 
-  function onScreenChangeListener(resolution: ScreenResolution): void {
-    setNeedsMobileView(resolution.isMobileDevice());
-  }
+  const onOpenInitialDirectory = useEffectEvent(updateWindowTitle);
 
   useEffect(() => {
-    const directory = getFileSystemDirectoryByPath(application, path);
-    const unsubscribe = apis.screen.subscribe(onScreenChangeListener);
-
-    const resolution = apis.screen.getResolution();
-    if (resolution) { onScreenChangeListener(resolution); }
-
-    if (directory.ok) {
-      changeDirectory(directory.value);
-      recordHistory(directory.value);
-    }
-
-    return () => {
-      unsubscribe();
-      clearHistory();
-    };
-
-  }, []);
+    if (initialDirectory) { onOpenInitialDirectory(constructPath(initialDirectory)); }
+  }, [initialDirectory]);
 
   function onClickBreadcrumb(directory: FileSystemDirectory, index: number) {
     if (index === pathNodes.length - 1) { return; }
@@ -224,8 +200,8 @@ export default function FinderView(props: WindowProps) {
       <div className={styles.content}>
         <div className={styles.locations}>
           <div className={styles.header}>
-            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={!hasBackwardHistory()} onClick={() => goBackInHistory()}><div className={['spritesheet-btn-icon', styles['icon-prev']].join(' ')}></div></button>
-            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={!hasForwardHistory()} onClick={() => goForwardInHistory()}><div className={['spritesheet-btn-icon', styles['icon-next']].join(' ')}></div></button>
+            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={!previousDirectory} onClick={() => goBackInHistory()}><div className={['spritesheet-btn-icon', styles['icon-prev']].join(' ')}></div></button>
+            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={!nextDirectory} onClick={() => goForwardInHistory()}><div className={['spritesheet-btn-icon', styles['icon-next']].join(' ')}></div></button>
             <button className={["system-button spritesheet-btn", styles['header-right']].join(' ')} disabled={!canEdit} onClick={() => createDirectory()}><div className={['spritesheet-btn-icon', styles['icon-create-directory']].join(' ')}></div></button>
             <button className={["system-button spritesheet-btn", styles['header-right']].join(' ')} disabled={!canEdit} onClick={() => createTextFile()}><div className={['spritesheet-btn-icon', styles['icon-create-file']].join(' ')}></div></button>
           </div>

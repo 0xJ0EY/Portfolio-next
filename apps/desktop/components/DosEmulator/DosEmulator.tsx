@@ -171,6 +171,8 @@ function LoadingScreen(t: TFunction) {
 }
 
 export default function DosEmulator(props: { gameLocation: string, soundService: SoundService }) {
+  const { gameLocation, soundService } = props;
+
   const canvasContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
@@ -200,8 +202,8 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
     const width   = canvasContainerRef.current.clientWidth;
     const height  = canvasContainerRef.current.clientHeight;
 
-    const soundServiceUnsubscribe = props.soundService.subscribe((isEnabled) => handleSound(isEnabled, runner));
-    handleSound(props.soundService.isEnabled(), runner);
+    const soundServiceUnsubscribe = soundService.subscribe((isEnabled) => handleSound(isEnabled, runner));
+    handleSound(soundService.isEnabled(), runner);
 
     const handleKeyDown = (evt: KeyboardEvent) => runner.sendKeyEvent(domKeyboardCodeToDosKeyCode(evt.code), true);
     const handleKeyUp = (evt: KeyboardEvent) => runner.sendKeyEvent(domKeyboardCodeToDosKeyCode(evt.code), false);
@@ -281,7 +283,7 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
         width,
         height
       },
-      props.gameLocation
+      gameLocation
     ).then(() => {
       setIsLoading(false);
     }).catch((error: unknown) => {
@@ -301,7 +303,7 @@ export default function DosEmulator(props: { gameLocation: string, soundService:
 
       document.removeEventListener('mousemove', onMouseMove, false);
     };
-  }, []);
+  }, [gameLocation, soundService]);
 
   return (
     <>

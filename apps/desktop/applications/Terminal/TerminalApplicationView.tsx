@@ -1,6 +1,7 @@
 import { WindowProps } from '@/components/WindowManagement/WindowCompositor';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
+import '@xterm/xterm/css/xterm.css';
 import { TerminalManager } from './TerminalManager';
 
 export interface TerminalConnector {
@@ -22,11 +23,11 @@ export default function TerminalApplicationView(props: WindowProps) {
   const terminalRef = useRef<HTMLDivElement>(null);
   const [loaded, setLoaded] = useState<boolean>(false);
 
-  function onWindowFocus() {
+  const onWindowFocus = useEffectEvent(() => {
     if (loaded && terminal.current) {
       terminal.current.focus();
     }
-  }
+  });
 
   useEffect(() => {
     if (!terminalRef.current) { return; }
@@ -44,7 +45,7 @@ export default function TerminalApplicationView(props: WindowProps) {
     const unsubscribe = application.compositor.subscribeWithFilter(
       windowContext.id,
       (evt) => evt.event === 'focus_window',
-      onWindowFocus
+      () => onWindowFocus()
     );
 
     setLoaded(true);
@@ -53,7 +54,7 @@ export default function TerminalApplicationView(props: WindowProps) {
       manager.dispose();
       unsubscribe();
     };
-  }, []);
+  }, [application, windowContext.id]);
 
   useEffect(() => {
     if (loaded && terminal.current) {
@@ -61,12 +62,7 @@ export default function TerminalApplicationView(props: WindowProps) {
     }
   }, [loaded]);
 
-  // I think loading a style sheet like this is illegal according to the HTML spec
-  // But the browsers accept it anyway :ˆ)
   return (
-    <>
-      <link rel="stylesheet" href="/xterm/xterm.css"/>
-      <div ref={terminalRef} style={{ height: '100%', width: '100%', background: '#000' }}></div>
-    </>
+    <div ref={terminalRef} style={{ height: '100%', width: '100%', background: '#000' }}></div>
   );
 }

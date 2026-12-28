@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ApplicationConfig, ApplicationManager } from '@/applications/ApplicationManager';
 import styles from './Dock.module.css';
 import { aboutConfig } from '@/applications/About/About';
@@ -89,7 +89,7 @@ function DockItemDirectory(item: DirectoryDockItem, fileSystem: FileSystem) {
     setHovered(false);
   }
 
-  function onFileDrop(evt: FileSystemItemDragEvent): void {
+  const onFileDrop = useEffectEvent((evt: FileSystemItemDragEvent): void => {
     setHovered(false);
 
     const nodes = evt.detail.nodes;
@@ -98,20 +98,21 @@ function DockItemDirectory(item: DirectoryDockItem, fileSystem: FileSystem) {
     if (!parent.ok) { return; }
 
     nodes.forEach(node => { fileSystem.moveNode(node.item, parent.value); });
-  }
+  });
 
   useEffect(() => {
     if (!ref.current) { return; }
     const container = ref.current;
+    const handleFileDrop = (evt: Event) => onFileDrop(evt as FileSystemItemDragEvent);
 
     container.addEventListener(FileSystemItemDragEnter, onFileEnter as EventListener);
     container.addEventListener(FileSystemItemDragLeave, onFileLeave as EventListener);
-    container.addEventListener(FileSystemItemDragDrop, onFileDrop as EventListener);
+    container.addEventListener(FileSystemItemDragDrop, handleFileDrop);
 
     return () => {
       container.removeEventListener(FileSystemItemDragEnter, onFileEnter as EventListener);
       container.removeEventListener(FileSystemItemDragLeave, onFileLeave as EventListener);
-      container.removeEventListener(FileSystemItemDragDrop, onFileDrop as EventListener);
+      container.removeEventListener(FileSystemItemDragDrop, handleFileDrop);
     };
   }, []);
 
@@ -249,25 +250,25 @@ export function Dock(props: { apis: SystemAPIs, manager: ApplicationManager, win
     return content;
   }
 
-  function handleApplicationManager() {
+  const handleApplicationManager = useEffectEvent(() => {
     setDockItems(constructDock(manager, windowCompositor, systemService.isDebug()));
-  }
+  });
 
-  function handleWindowCompositor(windowEvent: WindowEvent) {
+  const handleWindowCompositor = useEffectEvent((windowEvent: WindowEvent) => {
     if (windowEvent.event === 'minimize_window' || windowEvent.event === 'maximize_window') {
       setDockItems(constructDock(manager, windowCompositor, systemService.isDebug()));
     }
-  }
+  });
 
   useEffect(() => {
-    const applicationManagerUnsubscribe = manager.subscribe(handleApplicationManager);
-    const windowCompositorUnsubscribe = windowCompositor.subscribe(handleWindowCompositor);
+    const applicationManagerUnsubscribe = manager.subscribe(() => handleApplicationManager());
+    const windowCompositorUnsubscribe = windowCompositor.subscribe((evt) => handleWindowCompositor(evt));
 
     return () => {
       applicationManagerUnsubscribe();
       windowCompositorUnsubscribe();
     };
-  }, []);
+  }, [manager, windowCompositor]);
 
   return <>
     <div className={styles.dock}>

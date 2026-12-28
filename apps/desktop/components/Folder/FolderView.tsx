@@ -1,5 +1,5 @@
 import { DirectoryContent, DirectoryEntry, NodeEventType, NodeRenameEvent, DirectorySettings, FileSystemDirectory, FileSystemNode, calculateNodePosition } from '@/apis/FileSystem/FileSystem';
-import { useState, useRef, useEffect, RefObject } from 'react';
+import { useState, useRef, useEffect, useEffectEvent, RefObject } from 'react';
 import dynamic from 'next/dynamic';
 import styles from '@/components/Folder/FolderView.module.css';
 import { FolderIconEntry, FolderIconHitBox, IconHeight, IconWidth } from '../Icons/FolderIcon';
@@ -333,7 +333,12 @@ export function FolderView(props: FolderViewProps) {
     const fileSystemNode = iconEntry.entry.node;
     if (!fileSystemNode.editable) { return; }
 
-    iconEntry.editing = { active: true, value: iconEntry.entry.node.name, onSave: () => { stopRenamingFiles(); } };
+    iconEntry.editing = {
+      active: true,
+      value: fileSystemNode.name,
+      onChange: (value) => { iconEntry.editing.value = value; },
+      onSave: () => { stopRenamingFiles(); }
+    };
 
     updateFiles(localFiles.current);
   }
@@ -495,9 +500,7 @@ export function FolderView(props: FolderViewProps) {
 
   function closeSelectionBox(position: Point, interaction: Interaction) {
     function closeBox() {
-      const localBox = box;
-      localBox.open = false;
-      setBox(localBox);
+      setBox({ ...box, open: false });
 
       switch (interaction) {
         case 'pointer': {
@@ -825,35 +828,47 @@ export function FolderView(props: FolderViewProps) {
     dir.value.content.height = folderScrollHeight;
   }
 
+  const onFolderTouchStart = useEffectEvent(onTouchDown);
+  const onFolderPointerDown = useEffectEvent(onPointerDown);
+  const onFolderDragMove = useEffectEvent(onFileDropMove);
+  const onFolderDrop = useEffectEvent(onFileDrop);
+  const onFolderResize = useEffectEvent(updateDirectoryDimensions);
+  const onDirectoryChange = useEffectEvent(loadFiles);
+
   useEffect(() => {
     if (!ref.current) { return; }
     const folder = ref.current;
 
-    folder.addEventListener('touchstart', onTouchDown, { passive: false });
-    folder.addEventListener('pointerdown', onPointerDown, { passive: false });
-    folder.addEventListener(FileSystemItemDragMove, onFileDropMove as EventListener);
-    folder.addEventListener(FileSystemItemDragDrop, onFileDrop as EventListener);
+    const handleTouchStart = (evt: TouchEvent) => onFolderTouchStart(evt);
+    const handlePointerDown = (evt: PointerEvent) => onFolderPointerDown(evt);
+    const handleDragMove = (evt: Event) => onFolderDragMove(evt as FileSystemItemDragEvent);
+    const handleDrop = (evt: Event) => onFolderDrop(evt as FileSystemItemDragEvent);
 
-    const observer = new ResizeObserver(updateDirectoryDimensions);
+    folder.addEventListener('touchstart', handleTouchStart, { passive: false });
+    folder.addEventListener('pointerdown', handlePointerDown, { passive: false });
+    folder.addEventListener(FileSystemItemDragMove, handleDragMove);
+    folder.addEventListener(FileSystemItemDragDrop, handleDrop);
+
+    const observer = new ResizeObserver(() => onFolderResize());
     observer.observe(ref.current);
 
     // Set the correct width / height of the just opened window
-    updateDirectoryDimensions();
+    onFolderResize();
 
     return () => {
-      folder.removeEventListener('touchstart', onTouchDown);
-      folder.removeEventListener('pointerdown', onPointerDown);
-      folder.removeEventListener(FileSystemItemDragMove, onFileDropMove as EventListener);
-      folder.removeEventListener(FileSystemItemDragDrop, onFileDrop as EventListener);
+      folder.removeEventListener('touchstart', handleTouchStart);
+      folder.removeEventListener('pointerdown', handlePointerDown);
+      folder.removeEventListener(FileSystemItemDragMove, handleDragMove);
+      folder.removeEventListener(FileSystemItemDragDrop, handleDrop);
 
       observer.disconnect();
     };
   }, []);
 
   useEffect(() => {
-    const unsubscribe = loadFiles(directory);
+    const unsubscribe = onDirectoryChange(directory);
 
-    updateDirectoryDimensions();
+    onFolderResize();
 
     return () => {
       if (unsubscribe) { unsubscribe(); }

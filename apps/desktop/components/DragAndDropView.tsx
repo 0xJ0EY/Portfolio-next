@@ -46,7 +46,7 @@ export function DragAndDropView(props: { apis: SystemAPIs }) {
     const unsubscribe = dragAndDrop.subscribe(onDragEvent);
 
     return () => { unsubscribe(); };
-  }, []);
+  }, [dragAndDrop]);
 
   const icons = files.map((entry, index) => <FolderIcon key={index} folderIconEntry={entry} index={index} />);
 

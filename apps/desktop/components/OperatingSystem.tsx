@@ -2,7 +2,7 @@ import { ApplicationManager } from "@/applications/ApplicationManager";
 import { WindowCompositor } from "./WindowManagement/WindowCompositor";
 import { DragAndDropService } from "@/apis/DragAndDrop/DragAndDrop";
 import { FileSystem, addDebugAppToFileSystem, createBaseFileSystem, removeDebugAppFromFileSystem } from "@/apis/FileSystem/FileSystem";
-import { RefObject, useEffect, useRef } from "react";
+import { RefObject, useEffect, useEffectEvent, useRef } from "react";
 import { MenuBar } from "./MenuBar";
 import { Desktop } from "./Desktop/Desktop";
 import { Dock } from "./Dock/Dock";
@@ -80,11 +80,7 @@ export const OperatingSystem = () => {
   const initialCamera = useRef<Camera | null>(null);
   const camera = useRef<Camera | null>(null);
 
-  function handleGestureStart(evt: Event): void {
-    evt.preventDefault();
-  }
-
-  function handleTouchStartEvent(evt: TouchEvent) {
+  const onTouchStart = useEffectEvent((evt: TouchEvent) => {
     if (isPhoneSafari()) {
       const target = clickedInteractiveWindowElement(evt.target as HTMLElement);
       if (target) { evt.preventDefault(); }
@@ -95,7 +91,7 @@ export const OperatingSystem = () => {
     if (evt.touches.length === 2) {
       touchOrigin.current = TouchData.fromTouchEvent('start', evt);
     }
-  }
+  });
 
   function handleMoveCameraEvent(camera: Camera, coords: PointerCoordinates): [number, number] {
     if (touchOrigin.current === null) { return [0, 0]; }
@@ -123,7 +119,7 @@ export const OperatingSystem = () => {
     return clampedZoomDistance;
   }
 
-  function handleTouchMoveEvent(evt: TouchEvent) {
+  const onTouchMove = useEffectEvent((evt: TouchEvent) => {
     const data = TouchData.fromTouchEvent('move', evt);
 
     // We provide our own zooming of the page, by zoom/move the camera instead of the page
@@ -152,9 +148,9 @@ export const OperatingSystem = () => {
       horizontalOffset: cam.horizontalOffset,
       verticalOffset: cam.verticalOffset,
     });
-  }
+  });
 
-  function handleTouchEndEvent(evt: TouchEvent) {
+  const onTouchEnd = useEffectEvent((evt: TouchEvent) => {
     if (evt.touches.length !== 0) { return; }
     if (camera.current === null) { return; }
 
@@ -166,21 +162,30 @@ export const OperatingSystem = () => {
       verticalOffset: cam.verticalOffset,
       horizontalOffset: cam.horizontalOffset,
     });
-  }
+  });
 
-  function disableBrowserZoomTouchInteraction(element: HTMLElement): void {
+  // Replace the zooming of the browser with our own touch interaction
+  useEffect(() => {
+    if (!ref.current) { return; }
+    const element = ref.current;
+
+    const handleGestureStart = (evt: Event) => evt.preventDefault();
+    const handleTouchStart = (evt: TouchEvent) => onTouchStart(evt);
+    const handleTouchMove = (evt: TouchEvent) => onTouchMove(evt);
+    const handleTouchEnd = (evt: TouchEvent) => onTouchEnd(evt);
+
     element.addEventListener('gesturestart', handleGestureStart, { passive: false });
-    element.addEventListener('touchstart', handleTouchStartEvent, { passive: false });
-    element.addEventListener('touchmove', handleTouchMoveEvent, { passive: true });
-    element.addEventListener('touchend', handleTouchEndEvent, { passive: true });
-  }
+    element.addEventListener('touchstart', handleTouchStart, { passive: false });
+    element.addEventListener('touchmove', handleTouchMove, { passive: true });
+    element.addEventListener('touchend', handleTouchEnd, { passive: true });
 
-  function enableBrowserZoomTouchInteraction(element: HTMLElement): void {
-    element.removeEventListener('gesturestart', handleGestureStart);
-    element.removeEventListener('touchstart', handleTouchStartEvent);
-    element.removeEventListener('touchmove', handleTouchMoveEvent);
-    element.removeEventListener('touchend', handleTouchEndEvent);
-  }
+    return () => {
+      element.removeEventListener('gesturestart', handleGestureStart);
+      element.removeEventListener('touchstart', handleTouchStart);
+      element.removeEventListener('touchmove', handleTouchMove);
+      element.removeEventListener('touchend', handleTouchEnd);
+    };
+  }, []);
 
   useEffect(() => {
     system.init();
@@ -189,10 +194,6 @@ export const OperatingSystem = () => {
 
     applicationManager.open('/Applications/Finder.app');
     applicationManager.open('/Applications/About.app');
-
-    if (ref.current) {
-      disableBrowserZoomTouchInteraction(ref.current);
-    }
 
     const handleParentEvent = handleParentResponsesClosure(initialCamera, camera, apis);
     window.addEventListener('message', handleParentEvent, false);
@@ -205,10 +206,6 @@ export const OperatingSystem = () => {
       windowCompositor.reset();
 
       if (system.isDebug()) { removeDebugAppFromFileSystem(fileSystem); }
-
-      if (ref.current) {
-        enableBrowserZoomTouchInteraction(ref.current);
-      }
 
       window.removeEventListener('message', handleParentEvent, false);
     };

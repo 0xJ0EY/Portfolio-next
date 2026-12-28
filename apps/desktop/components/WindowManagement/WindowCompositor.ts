@@ -45,6 +45,13 @@ export type WindowActionAlert = {
 
 export type WindowAction = WindowActionPrompt | WindowActionAlert;
 
+export type WindowBounds = {
+  x: number,
+  y: number,
+  width: number,
+  height: number
+};
+
 export class Window {
   public order: number = 0;
   public focused: boolean = true;
@@ -244,6 +251,21 @@ export class WindowCompositor {
     const resized = updateOptions?.resized ?? false;
 
     this.publish(UpdateWindowEvent(window.id, moved, resized));
+  }
+
+  public setBounds(windowId: number, bounds: Partial<WindowBounds>): void {
+    const node = this.windowNodeLookup[windowId];
+    if (!node) { return; }
+
+    const window = node.value;
+    const { x, y, width, height } = { ...window, ...bounds };
+
+    const moved = x !== window.x || y !== window.y;
+    const resized = width !== window.width || height !== window.height;
+
+    Object.assign(window, { x, y, width, height });
+
+    this.update(window, { moved, resized });
   }
 
   public close(windowId: number): void {

@@ -1,8 +1,7 @@
-import { useRef, useEffect, useState, useMemo, RefObject, useReducer, FormEvent } from 'react';
-import { Window, WindowAction, WindowActionAlert, WindowActionPrompt, WindowApplication, WindowCompositor, WindowContext } from "./WindowCompositor";
+import { useRef, useEffect, useEffectEvent, useState, useMemo, RefObject, useReducer, FormEvent } from 'react';
+import { Window, WindowAction, WindowActionAlert, WindowActionPrompt, WindowApplication, WindowBounds, WindowCompositor, WindowContext } from "./WindowCompositor";
 import styles from '@/styles/WindowContainer.module.css';
-import { clamp } from '../util';
-import { ScreenResolution } from '@/apis/Screen/ScreenService';
+import { clamp, useNeedsMobileView } from '../util';
 
 const DoubleClickHeaderForMaximizingTimeInMs = 1000;
 
@@ -57,8 +56,8 @@ class Origin {
 
 // TODO: Maybe performance gain? It should be possible to bind the window events to a singular component before these get rendered.
 // So we don't have to process all these window events
-const Resizable = (props: { windowData: Window, windowCompositor: WindowCompositor, parent: HTMLDivElement, isMaximized: RefObject<boolean> }) => {
-  const { windowData, windowCompositor, parent, isMaximized } = props;
+const Resizable = (props: { windowData: Window, windowCompositor: WindowCompositor, parent: HTMLDivElement, isMaximizedRef: RefObject<boolean> }) => {
+  const { windowData, windowCompositor, parent, isMaximizedRef } = props;
 
   const [resizing, setResizing] = useState(false);
   const [cursor, setCursor] = useState('auto');
@@ -130,7 +129,7 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
     const bb = node.getBoundingClientRect();
 
     setResizing(true);
-    isMaximized.current = false;
+    isMaximizedRef.current = false;
 
     origin.current.cursor = { x: evt.clientX, y: evt.clientY };
 
@@ -180,12 +179,7 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
   function onPointerMove(evt: PointerEvent) {
     if (!isDown.current) { return; }
 
-    const original = {
-      x: windowData.x,
-      y: windowData.y,
-      height: windowData.height,
-      width: windowData.width,
-    };
+    const bounds: Partial<WindowBounds> = {};
 
     const windowMinHeight = windowData.minimalHeight;
     const windowMinWidth = windowData.minimalWidth;
@@ -221,16 +215,16 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
           const clampedY = Math.min(windowY - deltaY, maxDelta);
           const clampedHeight = clamp(windowHeight + deltaY, windowMinHeight, windowMaxHeight);
 
-          windowData.y = clampedY;
-          windowData.height = clampedHeight;
+          bounds.y = clampedY;
+          bounds.height = clampedHeight;
         } break;
         case 'e': {
           const clampedWidth = clamp(windowWidth - deltaX, windowMinWidth, windowMaxWidth);
-          windowData.width = clampedWidth;
+          bounds.width = clampedWidth;
         } break;
         case 's': {
           const clampedHeight = clamp(windowHeight - deltaY, windowMinHeight, windowMaxHeight);
-          windowData.height = clampedHeight;
+          bounds.height = clampedHeight;
         } break;
         case 'w': {
           const maxDelta = windowX + (windowWidth - windowMinWidth);
@@ -238,16 +232,13 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
           const clampedX = Math.min(windowX - deltaX, maxDelta);
           const clampedWidth = clamp(windowWidth + deltaX, windowMinWidth, windowMaxWidth);
 
-          windowData.x = clampedX;
-          windowData.width = clampedWidth;
+          bounds.x = clampedX;
+          bounds.width = clampedWidth;
         } break;
       }
     }
 
-    const moved = original.x !== windowData.x || original.y !== windowData.y;
-    const resized = original.height !== windowData.height || original.width !== windowData.width;
-
-    windowCompositor.update(windowData, { moved, resized });
+    windowCompositor.setBounds(windowData.id, bounds);
   }
 
   function onPointerMoveOnElement(evt: PointerEvent) {
@@ -261,16 +252,22 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
     setCursor(`${axis}-resize`);
   }
 
+  const onResizeStart = useEffectEvent(onPointerDown);
+  const onHover = useEffectEvent(onPointerMoveOnElement);
+
   useEffect(() => {
     const node = output.current;
     if (node === null) { return; }
 
-    node.addEventListener('pointerdown', onPointerDown);
-    node.addEventListener('pointermove', onPointerMoveOnElement);
+    const handlePointerDown = (evt: PointerEvent) => onResizeStart(evt);
+    const handlePointerMove = (evt: PointerEvent) => onHover(evt);
+
+    node.addEventListener('pointerdown', handlePointerDown);
+    node.addEventListener('pointermove', handlePointerMove);
 
     return () => {
-      node.removeEventListener('pointerdown', onPointerDown);
-      node.removeEventListener('pointermove', onPointerMoveOnElement);
+      node.removeEventListener('pointerdown', handlePointerDown);
+      node.removeEventListener('pointermove', handlePointerMove);
     };
   }, []);
 
@@ -283,35 +280,23 @@ const Resizable = (props: { windowData: Window, windowCompositor: WindowComposit
 };
 
 
-type OriginWindow = {
-  x: number,
-  y: number,
-  width: number,
-  height: number
-};
-
 const MinimizeIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAYAAABy6+R8AAAAAXNSR0IArs4c6QAAAC5JREFUKJFjYBh+gBFK/ydFDyMShxiNjMg2EaOREYNBQCMjTg4OjbjUENQ4lAAAsBUGBRYmg2IAAAAASUVORK5CYII=';
 const MaximizeIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAYAAABy6+R8AAAAAXNSR0IArs4c6QAAADBJREFUKJFjYBhZ4D8uCUYiNGCowaYJmw2MODn4nISsFlkTPg0o6mGaiNGAzaLBCACuAwYFQV/6vgAAAABJRU5ErkJggg==';
 const CloseIcon = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA0AAAANCAYAAABy6+R8AAAAAXNSR0IArs4c6QAAAEhJREFUKJFjYKAA/IdiotQwYZHApQEOGHFI4BVHlsSmAKtB6JpwOZERJwefkwhpImgTvtDDFRiUhR5eP6DLozsPV8DgEiceAADT2BMJIsMZOQAAAABJRU5ErkJggg==';
 
-const WindowHeader = (
-  windowData: Window,
-  windowCompositor: WindowCompositor,
-  parent: HTMLDivElement,
-  maximized: RefObject<boolean>
-) => {
+const WindowHeader = (props: { windowData: Window, windowCompositor: WindowCompositor, parent: HTMLDivElement, isMaximizedRef: RefObject<boolean> }) => {
+  const { windowData, windowCompositor, parent, isMaximizedRef } = props;
+
   const [dragging, setDragging] = useState(false);
-  const [needsMobileView, setNeedsMobileView] = useState(false);
-  const apis = windowData.application.apis;
+  const needsMobileView = useNeedsMobileView(windowData.application.apis.screen);
 
   const output: RefObject<HTMLDivElement | null> = useRef(null);
   const lastTimeHeaderClicked = useRef<number>(0);
-  const isMaximized = maximized;
 
   const isDown = useRef(false);
   const origin = useRef<Origin>(new Origin());
 
-  const originalWindow = useRef<OriginWindow>({ x: 0, y: 0, width: 0, height: 0 });
+  const originalWindow = useRef<WindowBounds>({ x: 0, y: 0, width: 0, height: 0 });
 
   const classes = [styles.header];
 
@@ -319,7 +304,7 @@ const WindowHeader = (
   if (windowData.focused) { classes.push(styles.focused); }
 
   function onClickMaximize() {
-    if (isMaximized.current === false) {
+    if (isMaximizedRef.current === false) {
       originalWindow.current = {
         x: windowData.x,
         y: windowData.y,
@@ -327,24 +312,13 @@ const WindowHeader = (
         height: windowData.height
       };
 
-      windowData.x = 0;
-      windowData.y = 0;
-
-      windowData.width = parent.offsetWidth;
-      windowData.height = parent.offsetHeight;
-
-      windowCompositor.update(windowData);
+      windowCompositor.setBounds(windowData.id, { x: 0, y: 0, width: parent.offsetWidth, height: parent.offsetHeight });
       windowCompositor.focus(windowData.id);
     } else {
-      windowData.x = originalWindow.current.x;
-      windowData.y = originalWindow.current.y;
-      windowData.width = originalWindow.current.width;
-      windowData.height = originalWindow.current.height;
-
-      windowCompositor.update(windowData);
+      windowCompositor.setBounds(windowData.id, originalWindow.current);
     }
 
-    isMaximized.current = !isMaximized.current;
+    isMaximizedRef.current = !isMaximizedRef.current;
   }
 
   function resetDoubleClickOnHeader(): void {
@@ -405,7 +379,7 @@ const WindowHeader = (
   function onPointerMove(evt: PointerEvent) {
     if (!isDown.current) { return; }
 
-    isMaximized.current = false;
+    isMaximizedRef.current = false;
     resetDoubleClickOnHeader();
 
     const cursorRef = origin.current.cursor;
@@ -423,10 +397,7 @@ const WindowHeader = (
     const windowX = windowRef.x - deltaX;
     const windowY = windowRef.y - deltaY;
 
-    windowData.x = windowX;
-    windowData.y = Math.max(windowY, 0);
-
-    windowCompositor.update(windowData);
+    windowCompositor.setBounds(windowData.id, { x: windowX, y: Math.max(windowY, 0) });
   }
 
   function onPointerUp() {
@@ -437,26 +408,17 @@ const WindowHeader = (
     isDown.current = false;
   }
 
-  function onScreenChangeListener(resolution: ScreenResolution): void {
-    setNeedsMobileView(resolution.isMobileDevice());
-  }
+  const onHeaderPointerDown = useEffectEvent(onPointerDown);
 
   useEffect(() => {
     const node = output.current;
     if (node === null) { return; }
 
-    const unsubscribe = apis.screen.subscribe(onScreenChangeListener);
+    const handlePointerDown = (evt: PointerEvent) => onHeaderPointerDown(evt);
 
-    const resolution = apis.screen.getResolution();
-    if (resolution) { onScreenChangeListener(resolution); }
+    node.addEventListener('pointerdown', handlePointerDown);
 
-    node.addEventListener('pointerdown', onPointerDown);
-
-    return () => {
-      unsubscribe();
-      node.removeEventListener('pointerdown', onPointerDown);
-    };
-
+    return () => { node.removeEventListener('pointerdown', handlePointerDown); };
   }, []);
 
   return <>
@@ -578,7 +540,7 @@ function HandleWindowAction(props: { action: WindowAction | null }) {
 export default function WindowContainer(props: { window: Window, WindowApp: WindowApplication, windowCompositor: WindowCompositor, parent: HTMLDivElement | null }) {
   const { window, WindowApp, windowCompositor } = props;
 
-  const maximized = useRef(false);
+  const isMaximizedRef = useRef(false);
 
   const { id, application, args } = window;
 
@@ -594,7 +556,6 @@ export default function WindowContainer(props: { window: Window, WindowApp: Wind
   function focus() { windowCompositor.focus(window.id); }
 
   const style = calculateStyle(window);
-  const header = WindowHeader(window, windowCompositor, parent, maximized);
 
   const focusedClass = window.focused ? styles.focused : '';
   const contentContainerClasses = `${styles['content-container']} ${focusedClass}`;
@@ -607,10 +568,14 @@ export default function WindowContainer(props: { window: Window, WindowApp: Wind
           windowData={window}
           windowCompositor={windowCompositor}
           parent={parent}
-          isMaximized={maximized} />}
+          isMaximizedRef={isMaximizedRef} />}
 
         <div className={contentContainerClasses}>
-          {header}
+          <WindowHeader
+            windowData={window}
+            windowCompositor={windowCompositor}
+            parent={parent}
+            isMaximizedRef={isMaximizedRef} />
 
           <div className={styles.content}>
             <HandleWindowAction action={window.action} />

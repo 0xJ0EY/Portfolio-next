@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { SortView, SortViewEntry, verifySort } from "./SortingView";
 import { BarGraph } from "@/components/GraphViewer/GraphViewer";
 import { DataGenerationEntriesInput, SortingGenerationStrategyDropdown } from "../../Home/Home";
@@ -69,19 +69,25 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
   const abortController = useRef<AbortController>(new AbortController());
 
   const view = useRef(new SortView([]));
-  const graph = useRef(new BarGraph(view.current));
+  const graph = useRef<BarGraph | null>(null);
+
+  function generateEntries(): void {
+    view.current.setData(generateData(dataGenStrategy, amountOfEntries ?? 50));
+  }
+
+  const generateInitialEntries = useEffectEvent(generateEntries);
 
   useEffect(() => {
-    view.current.setData(generateData(dataGenStrategy, amountOfEntries ?? 50));
+    generateInitialEntries();
 
     if (!graphRef.current) { return; }
     if (!parent.current) { return; }
 
     abortController.current = new AbortController();
 
-    const barGraph = graph.current;
+    const barGraph = new BarGraph(view.current);
+    graph.current = barGraph;
 
-    if (!barGraph) { return; }
     if (!barGraph.bind(graphRef.current)) { return; }
 
     function onResize() {
@@ -159,7 +165,7 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
           playSound();
         }
 
-        graph.current.render();
+        graph.current?.render();
       }
 
       if (!isSorted) {
@@ -177,8 +183,8 @@ export function SortingAlgorithmContainer(props: SortingAlgorithmContainerProps)
   }
 
   function regenerate() {
-    view.current.setData(generateData(dataGenStrategy, amountOfEntries ?? 50));
-    graph.current.render();
+    generateEntries();
+    graph.current?.render();
   }
 
   const actionButton = isSorting ? <button className="xl-system-button" onClick={onStop}>{t('algorithms.stop')}</button> : <button className="xl-system-button" onClick={onStart}>{t('algorithms.start')}</button>;
