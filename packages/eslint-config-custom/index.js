@@ -97,6 +97,9 @@ export default defineConfig([
       // The apps use a single page each, so there are no pages to link to
       "@next/next/no-html-link-for-pages": "off",
 
+      // The images are very low resolution, and <Image> makes them noticeably blurry
+      "@next/next/no-img-element": "off",
+
       // Checks that came with the React Compiler, which isn't used (yet)
       "react-hooks/immutability": "warn",
       "react-hooks/purity": "warn",
