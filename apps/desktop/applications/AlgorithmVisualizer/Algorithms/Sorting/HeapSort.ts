@@ -1,6 +1,6 @@
-
 import { SubViewParams } from "../../AlgorithmVisualizerView";
 import { SortView } from "../Containers/SortingView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { SortingAlgorithmContainer } from "../Containers/SortingAlgorithmContainer";
 
 async function heapSort(view: SortView, abortSignal: AbortSignal) {
@@ -21,7 +21,7 @@ async function heapSort(view: SortView, abortSignal: AbortSignal) {
       }
 
       if (view.entryValue(root) < view.entryValue(child)) {
-        await view.swap(root, child)
+        await view.swap(root, child);
 
         root = child;
       } else {
@@ -64,6 +64,6 @@ export default function HeapSort(params: SubViewParams) {
     params,
     entrypoint: heapSort,
     title: 'Heap sort',
-    options: params.algorithmOptions!,
+    options: getAlgorithmOptions(params),
   });
 }

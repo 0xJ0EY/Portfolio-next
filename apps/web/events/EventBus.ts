@@ -27,9 +27,8 @@ export class EventBus<T> {
     const handleOnce = (payload: T) => {
       handler(payload);
       this.unsubscribe(handleOnce);
-    }
+    };
 
     this.subscribe(handleOnce);
   }
 }
-

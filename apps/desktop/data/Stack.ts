@@ -6,9 +6,7 @@ export class Stack<T> {
   }
 
   public pop(): T | null {
-    if (this.size() === 0) { return null; }
-
-    return this.storage.pop()!;
+    return this.storage.pop() ?? null;
   }
 
   public peek(): T | null {

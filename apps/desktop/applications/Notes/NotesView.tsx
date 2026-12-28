@@ -1,8 +1,8 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import styles from './NotesView.module.css';
-import { KeyboardEvent, useEffect, useRef, useState } from "react";
+import { KeyboardEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { Application } from "../ApplicationManager";
-import { Err, Ok, Result } from "result";
+import { Err, Ok, Result, unwrap } from "result";
 import { FileSystemTextFile } from "@/apis/FileSystem/FileSystem";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
 import { useTranslation } from "react-i18next";
@@ -12,7 +12,7 @@ import { usePressFeedback } from "@/components/usePressFeedback";
 function getFileSystemTextNodeByPath(application: Application, path: string): Result<FileSystemTextFile, Error> {
   const node = application.apis.fileSystem.getNode(path);
 
-  if (!node.ok) { return node }
+  if (!node.ok) { return node; }
   if (node.value.kind !== 'textfile') { return Err(Error("node type is not a textfile")); }
 
   return Ok(node.value);
@@ -20,15 +20,15 @@ function getFileSystemTextNodeByPath(application: Application, path: string): Re
 
 export default function NotesApplicationView(props: WindowProps) {
   const { application, args, windowContext } = props;
-  const [content, setContent] = useState('');
+
+  const [initialFile] = useState(() => unwrap(getFileSystemTextNodeByPath(application, args)));
+  const [content, setContent] = useState(initialFile?.content ?? '');
 
   const fs = application.apis.fileSystem;
   const { t } = useTranslation('common');
 
-  const textFileRef = useRef<FileSystemTextFile | null>(null);
+  const textFileRef = useRef<FileSystemTextFile | null>(initialFile);
   const [savePressed, showSavePress] = usePressFeedback();
-
-  const path = args;
 
   function createOnSave() {
     const path = '/Users/joey/Documents/';
@@ -68,18 +68,6 @@ export default function NotesApplicationView(props: WindowProps) {
     onSave();
   }
 
-  function loadFile(path: string): Result<FileSystemTextFile, Error> {
-    const file = getFileSystemTextNodeByPath(application, path);
-
-    if (!file.ok) { return file; }
-    const value = file.value;
-
-    setContent(value.content);
-    textFileRef.current = value;
-
-    return file;
-  }
-
   function updateWindowTitle(file: FileSystemTextFile) {
     const window = application.compositor.getById(windowContext.id);
     if (!window) { return; }
@@ -91,19 +79,19 @@ export default function NotesApplicationView(props: WindowProps) {
     application.compositor.update(window);
   }
 
+  const onFileChange = useEffectEvent(updateWindowTitle);
+
   useEffect(() => {
-    const file = loadFile(path);
+    if (!initialFile) { return; }
 
-    if (!file.ok) { return; }
-
-    const unsubscribe = fs.subscribe(file.value, (evt) => {
-      updateWindowTitle(file.value);
+    const unsubscribe = fs.subscribe(initialFile, () => {
+      onFileChange(initialFile);
     });
 
-    updateWindowTitle(file.value);
+    onFileChange(initialFile);
 
-    return () => { unsubscribe(); }
-  }, []);
+    return () => { unsubscribe(); };
+  }, [fs, initialFile]);
 
   return (
     <>

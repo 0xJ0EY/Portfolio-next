@@ -1,5 +1,4 @@
-import type { NextApiRequest, NextApiResponse } from 'next'
-import { Ok, Result } from 'result';
+import type { NextApiRequest, NextApiResponse } from 'next';
 import { z } from "zod";
 import nodemailer from "nodemailer";
 
@@ -8,15 +7,15 @@ type SendEmailRequestData = {
   email: string,
   company?: string,
   message: string
-}
+};
 
 type ResponseData = {
   message: string
-}
+};
 
 type ResponseError = {
-  error: any
-}
+  error: string | Record<string, string[] | undefined>
+};
 
 const contactSchema = z.object({
   name: z.string().min(1),
@@ -39,10 +38,14 @@ async function sendEmailToMe(request: SendEmailRequestData): Promise<void> {
 
   const subject = `${request.name} <${request.email}> ${request.company ? `from ${request.company}` : ''}`;
 
-  console.log('Email send from');
-  console.log(subject);
-  console.log('---------');
-  console.log(request.message);
+  const logMsg = `
+  Email send from: ${subject}
+  ---------
+  ${request.message}
+  `;
+
+  // eslint-disable-next-line no-console
+  console.log(logMsg);
 
   await transporter.sendMail({
     from: `"${request.email}" <contact@joeyderuiter.me>`,

@@ -34,7 +34,7 @@ export class AlgorithmVisualizer extends Application {
       displayOptions: { boldText: true },
       name: 'Algorithm visualizer',
       items: []
-    }]
+    }];
   }
 
   on(event: ApplicationEvent, windowContext?: WindowContext): void {
@@ -47,7 +47,8 @@ export class AlgorithmVisualizer extends Application {
 
     if (event.kind === 'application-open') {
       this.compositor.open({
-        x, y,
+        x,
+        y,
         height,
         width,
         title: `Algorithm visualizer`,
@@ -55,6 +56,6 @@ export class AlgorithmVisualizer extends Application {
         args: event.args,
         generator: () => { return View; }
       });
-    };
+    }
   }
 }

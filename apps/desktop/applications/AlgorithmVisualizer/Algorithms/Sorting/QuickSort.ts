@@ -1,4 +1,5 @@
 import { SubViewParams } from "../../AlgorithmVisualizerView";
+import { getAlgorithmOptions } from "../Containers/Containers";
 import { SortingAlgorithmContainer } from "../Containers/SortingAlgorithmContainer";
 import { SortView } from "../Containers/SortingView";
 
@@ -47,6 +48,6 @@ export default function QuickSort(params: SubViewParams) {
     params,
     entrypoint: quickSort,
     title: 'Quick Sort',
-    options: params.algorithmOptions!
+    options: getAlgorithmOptions(params)
   });
 }

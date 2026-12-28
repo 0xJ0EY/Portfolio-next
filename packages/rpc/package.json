@@ -7,7 +7,7 @@
     "lint": "eslint \"**/*.ts*\""
   },
   "devDependencies": {
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-config-custom": "*",
     "tsconfig": "^7.0.0",
     "typescript": "^6.0.3"

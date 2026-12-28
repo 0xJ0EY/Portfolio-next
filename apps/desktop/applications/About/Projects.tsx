@@ -19,7 +19,7 @@ export function ProjectPage(props: { project: Project, params: SubViewParams }) 
     if (!documentNode) { return; }
 
     return fs.subscribe(documentNode, () => setRevision(revision => revision + 1));
-  }, [documentNode]);
+  }, [fs, documentNode]);
 
   function openContactApp() {
     params.manager.open('/Applications/Contact.app');
@@ -49,6 +49,7 @@ export function ProjectPage(props: { project: Project, params: SubViewParams }) 
   const backToProjects = params.language === 'nl' ? 'Terug naar projecten' : 'Back to projects';
 
   const documentContent = documentNode
+    // eslint-disable-next-line @typescript-eslint/naming-convention
     ? <div className="document-content" dangerouslySetInnerHTML={{ __html: renderDocument(documentNode.content, fs, 'view') }} />
     : <p>{t('about.project_document_missing', { path })}</p>;
 

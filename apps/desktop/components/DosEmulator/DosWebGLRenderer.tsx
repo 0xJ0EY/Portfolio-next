@@ -4,25 +4,28 @@ import { CommandInterface } from "emulators";
 ** Modified WebGL renderer from the "emulators-ui" webgl renderer
 */
 
-const vsSource = `
-attribute vec4 aVertexPosition;
-attribute vec2 aTextureCoord;
+const vsSource = `#version 300 es
+in vec4 aVertexPosition;
+in vec2 aTextureCoord;
 
-varying highp vec2 vTextureCoord;
+out highp vec2 vTextureCoord;
 
-void main(void) {
+void main() {
   gl_Position = aVertexPosition;
   vTextureCoord = aTextureCoord;
 }
 `;
 
-const fsSource = `
-varying highp vec2 vTextureCoord;
+const fsSource = `#version 300 es
+precision highp float;
+
+in vec2 vTextureCoord;
 uniform sampler2D uSampler;
 
-void main(void) {
-  highp vec4 color = texture2D(uSampler, vTextureCoord);
-  gl_FragColor = vec4(color.r, color.g, color.b, 1.0);
+out vec4 fragColor;
+
+void main() {
+  fragColor = vec4(texture(uSampler, vTextureCoord).rgb, 1.0);
 }
 `;
 
@@ -40,9 +43,9 @@ export class DosWebGLRenderer {
     height: number,
     private isActive: () => boolean,
   ) {
-    const gl = canvas.getContext("webgl");
+    const gl = canvas.getContext("webgl2");
 
-    if (gl === null) { throw new Error("Unable to create webgl context on given canvas"); }
+    if (gl === null) { throw new Error("Unable to create webgl2 context on given canvas"); }
 
     const shaderProgram     = initShaderProgram(gl, vsSource, fsSource);
     const vertexPosition    = gl.getAttribLocation(shaderProgram, "aVertexPosition");
@@ -57,14 +60,14 @@ export class DosWebGLRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-  
+
     const pixel = new Uint8Array([0, 0, 0]);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, pixel);
-  
+
     gl.useProgram(shaderProgram);
     gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(uSampler, 0);
-  
+
     const onResizeFrame = (w: number, h: number) => {
       this.frameWidth = w;
       this.frameHeight = h;
@@ -83,7 +86,9 @@ export class DosWebGLRenderer {
     let frameFormat: number = 0;
 
     ci.events().onFrame((rgb, rgba) => {
-      if (!isActive()) { ci.exit(); }
+      if (!isActive()) {
+        ci.exit().catch((error: unknown) => { console.error("Unable to stop the emulator", error); });
+      }
 
       frame = rgb != null ? rgb : rgba;
       frameFormat = rgb != null ? gl.RGB : gl.RGBA;
@@ -129,11 +134,11 @@ export class DosWebGLRenderer {
   }
 }
 
-function initShaderProgram(gl: WebGLRenderingContext, vsSource: string, fsSource: string) {
+function initShaderProgram(gl: WebGL2RenderingContext, vsSource: string, fsSource: string) {
   const vertexShader    = loadShader(gl, gl.VERTEX_SHADER, vsSource);
   const fragmentShader  = loadShader(gl, gl.FRAGMENT_SHADER, fsSource);
 
-  const shaderProgram = gl.createProgram() as WebGLShader;
+  const shaderProgram = gl.createProgram();
   gl.attachShader(shaderProgram, vertexShader);
   gl.attachShader(shaderProgram, fragmentShader);
   gl.linkProgram(shaderProgram);
@@ -145,7 +150,7 @@ function initShaderProgram(gl: WebGLRenderingContext, vsSource: string, fsSource
   return shaderProgram;
 }
 
-function loadShader(gl: WebGLRenderingContext, shaderType: GLenum, source: string) {
+function loadShader(gl: WebGL2RenderingContext, shaderType: GLenum, source: string) {
   const shader = gl.createShader(shaderType) as WebGLShader;
   gl.shaderSource(shader, source);
   gl.compileShader(shader);
@@ -158,7 +163,7 @@ function loadShader(gl: WebGLRenderingContext, shaderType: GLenum, source: strin
   return shader;
 }
 
-function initBuffers(gl: WebGLRenderingContext, vertexPosition: number, textureCoord: number) {
+function initBuffers(gl: WebGL2RenderingContext, vertexPosition: number, textureCoord: number) {
   const positionBuffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, positionBuffer);
   const positions = [

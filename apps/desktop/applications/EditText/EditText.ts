@@ -50,6 +50,6 @@ export class EditTextApplication extends Application {
         args: event.args,
         generator: () => { return View; }
       });
-    };
+    }
   }
 }

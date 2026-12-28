@@ -47,11 +47,11 @@ function createIntermediateDirectory(shell: Shell, fs: FileSystem, path: string)
   if (!directory) { return; }
 
   let currentPath = '/';
-  let currentNode = unwrap(fs.getDirectory(currentPath))!;
+  let currentNode = unwrap(fs.getDirectory(currentPath));
 
   let part: string | undefined;
 
-  while (part = rootParts.shift()) {
+  while (currentNode && (part = rootParts.shift())) {
     currentPath += `${part}/`;
     const nodeResult = fs.getNode(currentPath);
 
@@ -60,7 +60,7 @@ function createIntermediateDirectory(shell: Shell, fs: FileSystem, path: string)
       const createdDirectory = createDirectory(shell, fs, currentNode, part, path);
       if (!createdDirectory) { return; }
 
-      currentNode = unwrap(fs.getDirectory(currentPath))!;
+      currentNode = unwrap(fs.getDirectory(currentPath));
     } else {
       const node = nodeResult.value;
 
@@ -71,6 +71,11 @@ function createIntermediateDirectory(shell: Shell, fs: FileSystem, path: string)
 
       currentNode = nodeResult.value as FileSystemDirectory;
     }
+  }
+
+  if (!currentNode) {
+    shell.getTerminal().writeResponse(`mkdir: ${currentPath}: No such file or directory`);
+    return;
   }
 
   createDirectory(shell, fs, currentNode, directory, path);
@@ -94,8 +99,8 @@ function MakeDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class MakeDirectoryConfig implements ProgramConfig {
-  public readonly appName = "mkdir"
-  public readonly program = MakeDirectory
+  public readonly appName = "mkdir";
+  public readonly program = MakeDirectory;
 }
 
 export const mkdirConfig = new MakeDirectoryConfig();

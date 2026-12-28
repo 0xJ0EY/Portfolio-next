@@ -1,5 +1,5 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
-import { ClipboardEvent, DragEvent, FormEvent, KeyboardEvent, MouseEvent, useEffect, useRef, useState } from "react";
+import { ClipboardEvent, DragEvent, FormEvent, KeyboardEvent, MouseEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import styles from './EditTextView.module.css';
 import { FileSystemDocument, getAbsolutePath } from "@/apis/FileSystem/FileSystem";
@@ -42,6 +42,8 @@ const EmptyDocument = '<p><br></p>';
 const ModifierKeys = ['Shift', 'Meta', 'Control', 'Alt'];
 const SelectedFigureAttribute = 'data-selected';
 const SelectableObjects = ['figure', 'hr'];
+
+const FormatInputTypes: Record<string, Exclude<InlineTag, 'a'>> = { formatBold: 'b', formatItalic: 'i', formatUnderline: 'u' };
 
 type CaretMove = { direction: 'backward' | 'forward', granularity: 'character' | 'line' };
 
@@ -441,7 +443,7 @@ export default function EditTextView(props: WindowProps) {
 
   function insertAtEditorLevel(range: Range | null, nodes: Node[]): boolean {
     const editor = editorRef.current;
-    if (!editor || !range || range.startContainer !== editor) { return false; }
+    if (!editor || range?.startContainer !== editor) { return false; }
 
     const reference = editor.childNodes[range.startOffset] ?? null;
     for (const node of nodes) { editor.insertBefore(node, reference); }
@@ -534,7 +536,7 @@ export default function EditTextView(props: WindowProps) {
   function lineAtCaret(): { line: Element, isBefore: boolean } | null {
     const editor = editorRef.current;
     const range = editorRange();
-    if (!editor || !range || !range.collapsed) { return null; }
+    if (!editor || !range?.collapsed) { return null; }
 
     const { startContainer, startOffset } = range;
     if (startContainer instanceof Element && isHorizontalLine(startContainer)) { return { line: startContainer, isBefore: true }; }
@@ -623,7 +625,7 @@ export default function EditTextView(props: WindowProps) {
 
   function adjacentObject(direction: 'previous' | 'next'): HTMLElement | null {
     const range = editorRange();
-    if (!range || !range.collapsed) { return null; }
+    if (!range?.collapsed) { return null; }
 
     const block = topLevelBlock(range.startContainer);
     if (!block) { return null; }
@@ -776,7 +778,7 @@ export default function EditTextView(props: WindowProps) {
 
       let next = figure.nextElementSibling;
 
-      if (!next || next.tagName.toLowerCase() !== 'p' || !isBlank(next)) {
+      if (next?.tagName.toLowerCase() !== 'p' || !isBlank(next)) {
         next = emptyParagraph();
         figure.after(next);
       }
@@ -1070,40 +1072,52 @@ export default function EditTextView(props: WindowProps) {
     evt.preventDefault();
   }
 
-  useEffect(() => {
-    const result = args ? fs.getDocument(args) : null;
-    loadDocument(result?.ok ? result.value : null);
+  function onBeforeInput(evt: InputEvent): void {
+    const type = evt.inputType;
 
-    const editor = editorRef.current;
-    const dropListener = onFileDrop as EventListener;
+    if (type === 'historyUndo') { evt.preventDefault(); undo(); return; }
+    if (type === 'historyRedo') { evt.preventDefault(); redo(); return; }
 
-    const formatShortcuts: Record<string, Exclude<InlineTag, 'a'>> = { formatBold: 'b', formatItalic: 'i', formatUnderline: 'u' };
-
-    function onBeforeInput(evt: InputEvent): void {
-      const type = evt.inputType;
-
-      if (type === 'historyUndo') { evt.preventDefault(); undo(); return; }
-      if (type === 'historyRedo') { evt.preventDefault(); redo(); return; }
-
-      if (type.startsWith('format')) {
-        evt.preventDefault();
-        if (formatShortcuts[type]) { toggleFormat(formatShortcuts[type]); }
-        return;
-      }
-
-      if (type === 'insertText' && evt.data && typeWithPendingFormats(evt.data)) { evt.preventDefault(); }
+    if (type.startsWith('format')) {
+      evt.preventDefault();
+      if (FormatInputTypes[type]) { toggleFormat(FormatInputTypes[type]); }
+      return;
     }
 
+    if (type === 'insertText' && evt.data && typeWithPendingFormats(evt.data)) { evt.preventDefault(); }
+  }
+
+  // The document is only loaded when the editor opens, loading it again would discard the unsaved changes
+  const loadInitialDocument = useEffectEvent(() => {
+    const result = args ? fs.getDocument(args) : null;
+    loadDocument(result?.ok ? result.value : null);
+  });
+
+  const onEditorDrop = useEffectEvent(onFileDrop);
+  const onEditorBeforeInput = useEffectEvent(onBeforeInput);
+  const onDocumentSelectionChange = useEffectEvent(onSelectionChange);
+  const onDocumentMouseUp = useEffectEvent(onMouseUp);
+
+  useEffect(() => {
+    loadInitialDocument();
+
+    const editor = editorRef.current;
+
+    const dropListener = (evt: Event) => { onEditorDrop(evt as FileSystemItemDragEvent); };
+    const beforeInputListener = (evt: InputEvent) => { onEditorBeforeInput(evt); };
+    const selectionChangeListener = () => { onDocumentSelectionChange(); };
+    const mouseUpListener = () => { onDocumentMouseUp(); };
+
     editor?.addEventListener(FileSystemItemDragDrop, dropListener);
-    editor?.addEventListener('beforeinput', onBeforeInput);
-    document.addEventListener('selectionchange', onSelectionChange);
-    document.addEventListener('mouseup', onMouseUp, true);
+    editor?.addEventListener('beforeinput', beforeInputListener);
+    document.addEventListener('selectionchange', selectionChangeListener);
+    document.addEventListener('mouseup', mouseUpListener, true);
 
     return () => {
       editor?.removeEventListener(FileSystemItemDragDrop, dropListener);
-      editor?.removeEventListener('beforeinput', onBeforeInput);
-      document.removeEventListener('selectionchange', onSelectionChange);
-      document.removeEventListener('mouseup', onMouseUp, true);
+      editor?.removeEventListener('beforeinput', beforeInputListener);
+      document.removeEventListener('selectionchange', selectionChangeListener);
+      document.removeEventListener('mouseup', mouseUpListener, true);
       unsubscribeRef.current?.();
     };
   }, []);

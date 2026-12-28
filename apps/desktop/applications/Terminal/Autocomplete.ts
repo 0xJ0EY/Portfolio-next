@@ -10,18 +10,18 @@ const CharactersToEscape = [Space, Slash, DoubleQuote, SingleQuote, '|', '>'];
 export type AutocompleteOption = {
   name: string,
   isDirectory: boolean
-}
+};
 
 export type AutocompleteResult = {
   input: string,
   options: AutocompleteOption[]
-}
+};
 
 type Token = {
   start: number,
   value: string,
   isCommand: boolean
-}
+};
 
 function findCurrentToken(input: string): Token {
   let start = 0;

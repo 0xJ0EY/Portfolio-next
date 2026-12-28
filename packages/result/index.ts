@@ -1,4 +1,4 @@
-export type Result<T, E = Error> = { ok: true, value: T } | { ok: false, value: E }
+export type Result<T, E = Error> = { ok: true, value: T } | { ok: false, value: E };
 
 export function unwrap<T>(result: Result<T, Error>): T | null {
   if (!result.ok) { return null; }

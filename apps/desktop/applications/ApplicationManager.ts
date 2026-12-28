@@ -1,4 +1,4 @@
-import { ApplicationIcon, FileSystem, FileSystemApplication, FileSystemDirectory, FileSystemNode } from "@/apis/FileSystem/FileSystem";
+import { ApplicationIcon, FileSystem, FileSystemApplication, FileSystemNode } from "@/apis/FileSystem/FileSystem";
 import { LocalWindowCompositor } from "@/components/WindowManagement/LocalWindowCompositor";
 import { WindowCompositor, WindowContext } from "@/components/WindowManagement/WindowCompositor";
 import { Err, Ok, Result } from "result";
@@ -35,21 +35,21 @@ export type MenuItemAction = {
   kind: 'action',
   value: string,
   action: () => void
-}
+};
 
 export type MenuItemSpacer = {
   kind: 'spacer'
-}
+};
 
 export type MenuItem = MenuItemSpacer | MenuItemAction;
 
 export interface MenuDisplayOptions {
   boldText?: boolean
-};
+}
 
 export interface MenuEntry {
   readonly displayOptions: MenuDisplayOptions,
-  readonly name: string
+  readonly name: string,
   readonly items: MenuItem[]
 }
 
@@ -67,7 +67,7 @@ export abstract class Application {
   abstract config(): ApplicationConfig;
   abstract menuEntries(): MenuEntry[];
 
-  protected baseHandler(event: ApplicationEvent, windowContext?: WindowContext): void {
+  protected baseHandler(event: ApplicationEvent, _windowContext?: WindowContext): void {
     if (event.kind === 'all-windows-closed') {
       this.manager.quit();
       return;
@@ -75,7 +75,7 @@ export abstract class Application {
 
     if (event.kind === 'application-kill') {
       this.manager.quit();
-      return;
+
     }
   }
 
@@ -92,7 +92,7 @@ export abstract class Application {
   unsubscribeFromWindowEvents(windowId: number, listener: ApplicationWindowListener) {
     for (const [index, entry] of this.windowListeners[windowId].entries()) {
       if (entry === listener) {
-        this.windowListeners[windowId].splice(index);
+        this.windowListeners[windowId].splice(index, 1);
         return;
       }
     }
@@ -117,23 +117,23 @@ export abstract class Application {
 type ApplicationInstance = {
   application: Application,
   context: ApplicationContext,
-  processId: number,
-}
+  processId: number
+};
 
 export interface BaseApplicationManager {
-  open(argument: string): Result<number, Error>;
-  kill(processId: number): void;
+  open(argument: string): Result<number, Error>,
+  kill(processId: number): void
 }
 
 
 export type ApplicationManagerFocusEvent = {
   kind: 'focus',
   application: Application
-}
+};
 
 export type ApplicationManagerUpdateEvent = {
   kind: 'update'
-}
+};
 
 export type ApplicationManagerEvent = ApplicationManagerFocusEvent | ApplicationManagerUpdateEvent;
 
@@ -156,13 +156,13 @@ export class ApplicationManager implements BaseApplicationManager {
 
   public subscribe(listener: ApplicationManagerListener) {
     this.observers.push(listener);
-    return () => { this.unsubscribe(listener); }
+    return () => { this.unsubscribe(listener); };
   }
 
   public unsubscribe(listener: ApplicationManagerListener) {
     for (const [index, observer] of this.observers.entries()) {
       if (observer === listener) {
-        this.observers.splice(index);
+        this.observers.splice(index, 1);
         return;
       }
     }
@@ -175,15 +175,13 @@ export class ApplicationManager implements BaseApplicationManager {
   }
 
   public focus(application: Application) {
-    console.log(`Application focussed: ${application.config().displayName}`);
-
     this.publishChanges({ kind: 'focus', application });
   }
 
   public listApplications(): Application[] {
     return this.processes
       .filter(x => x !== null)
-      .map(x => x!.application);
+      .map(x => x.application);
   }
 
   private openApplication(application: FileSystemApplication, path: string, args: string): Result<number, Error> {
@@ -196,21 +194,21 @@ export class ApplicationManager implements BaseApplicationManager {
       parent.application.on(createApplicationOpenEvent(false, args));
 
       return Ok(parent.processId);
-    } else {
-      const instance = {
-        application: application.entrypoint(compositor, manager, this.apis),
-        context: new ApplicationContext(path, compositor),
-        processId: this.processId
-      };
-
-      this.processes.push(instance);
-
-      instance.application.on(createApplicationOpenEvent(true, args));
-
-      this.publishChanges({ kind: 'update'});
-
-      return Ok(this.processId++);
     }
+    const instance = {
+      application: application.entrypoint(compositor, manager, this.apis),
+      context: new ApplicationContext(path, compositor),
+      processId: this.processId
+    };
+
+    this.processes.push(instance);
+
+    instance.application.on(createApplicationOpenEvent(true, args));
+
+    this.publishChanges({ kind: 'update' });
+
+    return Ok(this.processId++);
+
   }
 
   private openDirectory(path: string): Result<number, Error> {
@@ -244,8 +242,8 @@ export class ApplicationManager implements BaseApplicationManager {
         const targetPath  = constructPath(target);
 
         return this.openFileSystemNode(target, targetPath, args);
-      };
-      default: return Err(Error("Not yet implemented"))
+      }
+      default: return Err(Error("Not yet implemented"));
     }
   }
 

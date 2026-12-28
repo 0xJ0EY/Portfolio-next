@@ -2,7 +2,7 @@ import Head from "next/head";
 import { SceneLoader } from "../components";
 import { useEffect, useState } from "react";
 import { NoScriptWarning } from "@/components/noscript/NoScript";
-import { Analytics } from "@vercel/analytics/react"
+import { Analytics } from "@vercel/analytics/react";
 
 const focusedTitle = "Joey de Ruiter - Portfolio";
 const blurredTitle = "👀 Joey de Ruiter - Portfolio";
@@ -21,7 +21,7 @@ export default function Web() {
 
     return () => {
       document.removeEventListener('visibilitychange', onVisibilityChange);
-    }
+    };
 
   }, []);
 
@@ -37,7 +37,7 @@ export default function Web() {
         <meta property="og:type" content="website" />
         <meta property="og:image" content="https://joeyderuiter.me/assets/thumbnail.png" />
         <meta property="og:url" content="https://joeyderuiter.me/" />
-        
+
         <meta property="twitter:image" content="https://joeyderuiter.me/assets/thumbnail.png"/>
         <meta property="twitter:card" content="summary_large_image"/>
         <meta property="twitter:title" content="Joey de Ruiter's portfolio"/>

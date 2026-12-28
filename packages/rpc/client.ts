@@ -22,7 +22,7 @@ export function parseMessageFromParent(event: MessageEvent): Result<MessageFromP
         max_distance: event.data['max_distance'],
         min_distance: event.data['min_distance'],
         current_distance: event.data['current_distance'],
-        
+
         horizontal_offset: event.data['horizontal_offset'],
         max_horizontal_offset: event.data['max_horizontal_offset'],
 

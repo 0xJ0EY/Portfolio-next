@@ -1,4 +1,3 @@
-import { ApplicationIcon } from "@/apis/FileSystem/FileSystem";
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { LocalWindowCompositor } from "@/components/WindowManagement/LocalWindowCompositor";
 import { Application, ApplicationConfig, MenuEntry } from "../ApplicationManager";
@@ -51,6 +50,6 @@ export class NotesApplication extends Application {
         args: event.args,
         generator: () => { return View; }
       });
-    };
+    }
   }
 }

@@ -2,7 +2,7 @@ import { FileSystemDirectory, FileSystemNode } from "./FileSystem";
 
 export function constructPath(node: FileSystemNode): string {
   let currentNode: FileSystemNode = node;
-  let directories = [];
+  const directories = [];
 
   // Adds a backwards slash to end end of the path, if it is a directory
   if (node.kind === 'directory') { directories.push(''); }
@@ -30,7 +30,7 @@ export function pathParts(path: string): string[] {
 // Pops the last entry off the path, so it should always return a directory path
 export function pathPop(path: string): string {
   const nodes = path.split('/').filter(x => x.length > 0);
-  if (nodes.length <= 1) { return "/" };
+  if (nodes.length <= 1) { return "/"; }
 
   nodes.pop();
 
@@ -42,10 +42,6 @@ export function pathLastEntry(path: string): string | null {
   if (nodes.length < 0) { return null; }
 
   return nodes[nodes.length - 1];
-}
-
-export function pathShift(path: string): string {
-  return "";
 }
 
 export function isUniqueFile(parent: FileSystemDirectory, name: string): boolean {

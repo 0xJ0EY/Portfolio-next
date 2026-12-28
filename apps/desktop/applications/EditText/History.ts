@@ -99,7 +99,7 @@ export class EditorHistory {
   public record(snapshot: EditorSnapshot, group: string | null): void {
     const current = this.entries[this.index];
 
-    if (current && current.html === snapshot.html) {
+    if (current?.html === snapshot.html) {
       this.entries[this.index] = { ...current, selection: snapshot.selection };
       return;
     }
@@ -108,7 +108,8 @@ export class EditorHistory {
     const isAtNewestEntry = this.index === this.entries.length - 1;
     const continuesGroup = group !== null && group === this.lastGroup && now - this.lastRecordedAt < GroupingWindowMs;
 
-    this.entries.splice(this.index + 1);
+    // Drop everything that could have been redone
+    this.entries = this.entries.slice(0, this.index + 1);
 
     if (continuesGroup && isAtNewestEntry && this.index > 0) {
       this.entries[this.index] = snapshot;

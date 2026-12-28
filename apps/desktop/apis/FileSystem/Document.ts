@@ -177,7 +177,7 @@ export function applyMediaSource(element: Element, media: DocumentMedia | null, 
     element.setAttribute('draggable', 'false');
   }
 
-  if (!media || media.kind !== expectedKind) {
+  if (media?.kind !== expectedKind) {
     element.setAttribute(MissingMediaAttribute, '');
     element.setAttribute('title', path);
     if (expectedKind === 'image') { element.setAttribute('alt', path); }

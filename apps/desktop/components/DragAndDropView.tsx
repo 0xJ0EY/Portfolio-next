@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import dynamic from 'next/dynamic';
 import { FolderIconEntry } from "./Icons/FolderIcon";
 
-const FolderIcon = dynamic(() => import('./Icons/FolderIcon'))
+const FolderIcon = dynamic(() => import('./Icons/FolderIcon'));
 
 export function DragAndDropView(props: { apis: SystemAPIs }) {
   const dragAndDrop = props.apis.dragAndDrop;
@@ -23,13 +23,15 @@ export function DragAndDropView(props: { apis: SystemAPIs }) {
           return {
             entry: {
               node: entry.item,
-              x, y,
+              x,
+              y,
             },
-            x, y,
+            x,
+            y,
             selected: false,
             dragging: true,
             editing: { active: false, value: entry.item.name }
-          }
+          };
         });
 
         setFiles(selectedFiles);
@@ -43,8 +45,8 @@ export function DragAndDropView(props: { apis: SystemAPIs }) {
   useEffect(() => {
     const unsubscribe = dragAndDrop.subscribe(onDragEvent);
 
-    return () => { unsubscribe(); }
-  }, []);
+    return () => { unsubscribe(); };
+  }, [dragAndDrop]);
 
   const icons = files.map((entry, index) => <FolderIcon key={index} folderIconEntry={entry} index={index} />);
 

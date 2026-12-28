@@ -60,8 +60,8 @@ function Touch(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class TouchConfig implements ProgramConfig {
-  public readonly appName = "touch"
-  public readonly program = Touch
+  public readonly appName = "touch";
+  public readonly program = Touch;
 }
 
 export const touchConfig = new TouchConfig();

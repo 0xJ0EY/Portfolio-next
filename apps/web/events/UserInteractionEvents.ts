@@ -44,28 +44,28 @@ export class ConfirmationData {
 }
 
 export type TouchConfirmationEvent = {
-  event: 'touch_confirmation_event';
-  data: ConfirmationData;
-}
+  event: 'touch_confirmation_event',
+  data: ConfirmationData
+};
 
 export type MouseConfirmationEvent = {
   event: 'mouse_confirmation_event',
-  data: MouseInstructionData,
-}
+  data: MouseInstructionData
+};
 
 export type CancelMouseConfirmationEvent = {
   event: 'cancel_mouse_confirmation_event'
-}
+};
 
 export type UserTouchEvent = {
-  event: 'touch_event';
-  data: TouchData;
-}
+  event: 'touch_event',
+  data: TouchData
+};
 
 export type UserMouseEvent = {
-  event: 'mouse_event';
-  data: MouseData;
-}
+  event: 'mouse_event',
+  data: MouseData
+};
 
 export enum MouseEventButton {
   None          = 0x00,
@@ -77,8 +77,8 @@ export enum MouseEventButton {
 }
 
 export interface PointerCoordinates {
-  y: number;
-  x: number;
+  y: number,
+  x: number
 }
 
 // MouseData is meant to be used as a DTO for the mouse events of the native browser
@@ -141,7 +141,7 @@ export class TouchData {
   ) {}
 
   static fromTouchEvent(source: TouchDataSource, evt: TouchEvent): TouchData {
-    let touches = [];
+    const touches = [];
 
     for (const touch of evt.touches) {
       const elem = TouchElement.fromTouch(touch);
@@ -149,7 +149,7 @@ export class TouchData {
     }
 
     return new TouchData(source, touches, 'self');
-  };
+  }
 
   hasTouchesDown(amount: number): boolean {
     return this.touches.length === amount;
@@ -166,9 +166,9 @@ export class TouchData {
   // Takes the average between all the touches
   pointerCoordinates(): PointerCoordinates {
     let x = 0, y = 0;
-    let div = this.touches.length;
+    const div = this.touches.length;
 
-    for (let touch of this.touches) {
+    for (const touch of this.touches) {
       x += touch.x;
       y += touch.y;
     }
@@ -179,27 +179,27 @@ export class TouchData {
 
 export const toUserInteractionTouchConfirmationEvent = (data: ConfirmationData): TouchConfirmationEvent => {
   return { event: 'touch_confirmation_event', data };
-}
+};
 
 export const toUserInteractionMouseConfirmationEvent = (data: MouseInstructionData): MouseConfirmationEvent => {
   return { event: 'mouse_confirmation_event', data };
-}
+};
 
 export const cancelUserInteractionMouseConfirmationEvent = (): CancelMouseConfirmationEvent => {
   return { event: 'cancel_mouse_confirmation_event' };
-}
+};
 
 export const toUserInteractionTouchEvent = (data: TouchData): UserTouchEvent => {
   return { event: 'touch_event', data };
-}
+};
 
 export const toUserInteractionMouseEvent = (data: MouseData): UserMouseEvent => {
   return { event: 'mouse_event', data };
-}
+};
 
 export type UserInteractionEvent = UserTouchEvent | UserMouseEvent | TouchConfirmationEvent | MouseConfirmationEvent | CancelMouseConfirmationEvent;
 export type UserInteractionEventBus = EventBus<UserInteractionEvent>;
 
 export const createUIEventBus = (): UserInteractionEventBus => {
   return new EventBus<UserInteractionEvent>();
-}
+};

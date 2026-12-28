@@ -5,7 +5,7 @@ export type AreaTile = 'open' | 'wall' | 'start' | 'end';
 export type AreaViewTile = AreaTile | 'visited' | 'happy-path';
 
 function create2DArray<T>(width: number, height: number, value: T): T[][] {
-  let result: T[][] = [];
+  const result: T[][] = [];
 
   for (let y = 0; y < height; y++) {
     result[y] = [];
@@ -23,7 +23,7 @@ function createWalledOutGrid(width: number, height: number): AreaTile[][] {
 }
 
 function createWalledGrid(width: number, height: number): AreaTile[][] {
-  let result: AreaTile[][] = []
+  const result: AreaTile[][] = [];
 
   for (let y = 0; y < height; y++) {
     result[y] = [];
@@ -97,14 +97,14 @@ export function generateMaze(width: number, height: number): Area {
   const start: Point = {
     x: 0,
     y: Math.floor(Math.random() * (height - 2)) + 1
-  }
+  };
 
   carvePath(start.x + 1, start.y);
 
   const end: Point = {
     x: width - 1,
     y: findValidEndHeight()
-  }
+  };
 
   grid[start.y][start.x] = 'start';
   grid[end.y][end.x] = 'end';
@@ -118,14 +118,14 @@ export function generateOpenFieldArea(width: number, height: number): Area {
   const start: Point = {
     x: 0,
     y: Math.floor(Math.random() * (height - 2)) + 1
-  }
+  };
 
   grid[start.y][start.x] = 'start';
 
   const end: Point = {
     x: width - 1,
     y: Math.floor(Math.random() * (height - 2)) + 1
-  }
+  };
 
   grid[end.y][end.x] = 'end';
 
@@ -203,7 +203,7 @@ export class Area {
     const horizontal = x < 0 || x > this.getWidth();
     const vertical = y < 0 || y > this.getHeight();
 
-    return !horizontal && !vertical
+    return !horizontal && !vertical;
   }
 
   public setTile(x: number, y: number, tile: AreaTile) {
@@ -294,7 +294,7 @@ export class AreaView {
   }
 
   public rerender(): boolean {
-    let dirty = this.dirty;
+    const dirty = this.dirty;
 
     this.dirty = false;
 

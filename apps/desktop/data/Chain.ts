@@ -22,29 +22,27 @@ export class ChainIterator<T> implements Iterable<Node<T>> {
     this.originalNode = this.node;
   }
 
-  private getNextIterator(node: Node<T>, direction: 'fromTail' | 'fromHead'): Node<T> | null {
+  private getNextIterator(node: Node<T>): Node<T> | null {
     switch (this.direction) {
       case "fromTail": return node.next;
       case "fromHead": return node.prev;
     }
   }
 
-  [Symbol.iterator](): Iterator<Node<T>, any, undefined> {
-    let value: Node<T>;
+  [Symbol.iterator](): Iterator<Node<T>, undefined, undefined> {
     this.node = this.originalNode;
 
     return {
       next: () => {
-        // NOTE(Joey): Not sure, why value is required here, as it is not used in the for ... of loop
-        if (!this.node) { return {done: true, value: value!}}
+        if (!this.node) { return { done: true, value: undefined }; }
 
-        value = this.node;
+        const value = this.node;
 
-        this.node = this.getNextIterator(this.node, this.direction);
+        this.node = this.getNextIterator(this.node);
 
         return { done: false, value };
       }
-    }
+    };
   }
 
   public find(predicate: (value: T) => boolean): T | null {
@@ -53,7 +51,7 @@ export class ChainIterator<T> implements Iterable<Node<T>> {
     while (node) {
       if (predicate(node.value)) { return node.value; }
 
-      node = this.getNextIterator(node, this.direction);
+      node = this.getNextIterator(node);
     }
 
     return null;
@@ -154,8 +152,8 @@ export class Chain<T> {
     }
 
     // Repair the head and tail
-    if (this.head == node) { this.head = node.prev; }
-    if (this.tail == node) { this.tail = node.next; }
+    if (this.head === node) { this.head = node.prev; }
+    if (this.tail === node) { this.tail = node.next; }
 
     // Remove local references
     node.next = null;
@@ -187,7 +185,7 @@ export class Chain<T> {
   }
 
   public toArray(): T[] {
-    let items: T[] = [];
+    const items: T[] = [];
     let node = this.getTail();
 
     while (node !== null) {

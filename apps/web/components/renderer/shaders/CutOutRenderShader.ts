@@ -1,4 +1,4 @@
-import VertexShader from './CutOutRenderShader.vert'
+import VertexShader from './CutOutRenderShader.vert';
 import FragmentShader from './CutOutRenderShader.frag';
 
 export const CutOutShader = {
@@ -6,7 +6,7 @@ export const CutOutShader = {
     'sourceTexture': { value: null },
     'sourceDepthMap': { value: null },
     'cutoutDepthMap': { value: null }
-	},
+  },
   vertexShader: VertexShader,
   fragmentShader: FragmentShader
-}
+};

@@ -34,8 +34,8 @@ function ListFile(shell: Shell, args: string[], apis: SystemAPIs): void {
 }
 
 export class ListFileConfig implements ProgramConfig {
-  public readonly appName = "ls"
-  public readonly program = ListFile
+  public readonly appName = "ls";
+  public readonly program = ListFile;
 }
 
 export const lsConfig = new ListFileConfig();

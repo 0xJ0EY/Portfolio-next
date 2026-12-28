@@ -8,7 +8,7 @@ type Action = (deltaTime: number) => ActionResult;
 type ActionResult = {
   done: boolean,
   blocking: boolean
-}
+};
 
 // Should be responsible for managing the different states of camera
 // and that the camera will not collide with the nearest object
@@ -211,7 +211,7 @@ export class CameraController {
       }
 
       return { done: isDone, blocking: false };
-    }
+    };
 
     this.actions.push(action);
   }
@@ -223,7 +223,7 @@ export class CameraController {
     durationInMs: number,
     interpolation?: Erp,
     callback?: () => void
-    ) {
+  ) {
     const smoothingFunction = interpolation ?? lerp;
 
     let timePassedInMs = 0;
@@ -262,7 +262,7 @@ export class CameraController {
       }
 
       return { done: isDone, blocking: true };
-    }
+    };
 
     this.actions.push(action);
   }
@@ -380,7 +380,7 @@ export class CameraController {
       }
 
       return null;
-    }
+    };
 
     return (maxDistance: number): number => {
       upperBoundsCaster.far = maxDistance;
@@ -402,7 +402,7 @@ export class CameraController {
       const lowerIntersectDistance = lowerIntersect?.distance ?? maxDistance;
 
       return Math.min(upperIntersectDistance, lowerIntersectDistance);
-    }
+    };
   })();
 
   public isTransitioning(): boolean {
@@ -417,8 +417,8 @@ export class CameraController {
     return this.actions[0];
   }
 
-  private popAction(): Action {
-    return this.actions.shift()!;
+  private popAction(): void {
+    this.actions.shift();
   }
 
   private processActions(deltaTime: number) {
