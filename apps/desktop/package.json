@@ -6,11 +6,13 @@
     "dev": "next dev -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
     "@types/react": "^19.3.4",
+    "eslint": "^9.39.5",
+    "eslint-config-custom": "*",
     "typescript": "^6.0.3"
   },
   "dependencies": {

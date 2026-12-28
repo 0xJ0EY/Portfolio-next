@@ -3,7 +3,7 @@ import { RequestToParent, MessageFromParent } from "./structure";
 
 export function sendMessageToChild(target: Window | null, message: MessageFromParent) {
   if (!target) { return; }
-  
+
   target.postMessage(message, '*');
 }
 
@@ -42,7 +42,7 @@ export function parseRequestFromChild(event: MessageEvent): Result<RequestToPare
     }
 
     case 'mounted': {
-      return Ok({ method: 'mounted' });;
+      return Ok({ method: 'mounted' });
     }
 
     default: {
