@@ -13,7 +13,8 @@
     "start-clean": "turbo run build && turbo run start",
     "lint": "turbo run lint",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "eslint": "^10.17.0",

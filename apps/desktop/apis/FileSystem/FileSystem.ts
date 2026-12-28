@@ -537,6 +537,20 @@ function targetMovedInSameDirectory(targetDirectory: FileSystemDirectory, node: 
   return targetDirectory.id === node.parent?.id;
 }
 
+const TrashPath = '/Users/joey/Trash/';
+
+// Throwing something away should always be possible, so number the names that are already in the trash
+function generateNameInTrash(trash: FileSystemDirectory, node: FileSystemNode): string {
+  let name = node.name;
+  let iteration = 1;
+
+  while (!isUniqueFile(trash, name + node.filenameExtension)) {
+    name = `${node.name} ${++iteration}`;
+  }
+
+  return name;
+}
+
 export function getAbsolutePath(path: string, appendDirectorySlash?: boolean): string {
   let isDirectory = path.endsWith('/') || appendDirectorySlash;
   const pathParts = path.split('/').filter(x => x.length > 0);
@@ -653,6 +667,12 @@ export class FileSystem {
       return Err(Error("Target directory does not allow modification"));
     }
 
+    const keepsName = targetMovedInSameDirectory(directory, node) && node.name === name;
+
+    if (!keepsName && !isUniqueFile(directory, name + node.filenameExtension)) {
+      return Err(Error("Duplicate filename"));
+    }
+
     const oldLookupPath = constructPath(node);
 
     this.removeNodeFromDirectory(node);
@@ -681,7 +701,7 @@ export class FileSystem {
     }
 
     // We allow any other name, like Apple's HFS+
-    if (!isUniqueFile(node.parent, name)) {
+    if (!isUniqueFile(node.parent, name + node.filenameExtension)) {
       return Err(Error("Duplicate filename"));
     }
 
@@ -733,6 +753,13 @@ export class FileSystem {
       return Ok(originalDirectoryEntry);
     }
 
+    const isTrash = constructPath(directory) === TrashPath;
+    const name = isTrash ? generateNameInTrash(directory, node) : node.name;
+
+    if (!isUniqueFile(directory, name + node.filenameExtension)) {
+      return Err(Error("Duplicate filename"));
+    }
+
     const oldLookupPath = constructPath(node);
 
     // Delete the old directory entry
@@ -740,6 +767,8 @@ export class FileSystem {
 
     // Inform the old parent that the node has been removed
     if (node.parent) { this.propagateNodeEvent(node.parent, { kind: 'update' }); }
+
+    node.name = name;
 
     // Create the new directory entry
     // NOTE: This method call modifies the node object, so we can reconstruct the path again

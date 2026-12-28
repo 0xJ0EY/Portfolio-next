@@ -17,7 +17,7 @@ function generateRandomData(entries: number): SortViewEntry[] {
 
   // Fisher–Yates shuffle
   for (let i = entries - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i));
+    const j = Math.floor(Math.random() * (i + 1));
     [data[i], data[j]] = [data[j], data[i]];
   }
 

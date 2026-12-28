@@ -1,5 +1,8 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
+  "compilerOptions": {
+    "skipLibCheck": true
+  },
   "include": ["."],
   "exclude": ["dist", "build", "node_modules"]
 }

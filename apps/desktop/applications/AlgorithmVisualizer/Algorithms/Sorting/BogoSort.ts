@@ -11,7 +11,7 @@ async function bogosort(view: SortView, abortSignal: AbortSignal) {
       if (abortSignal.aborted) { return; }
 
       // Fisher–Yates shuffle
-      const j = Math.floor(Math.random() * i);
+      const j = Math.floor(Math.random() * (i + 1));
       await view.swap(i, j);
     }
   }

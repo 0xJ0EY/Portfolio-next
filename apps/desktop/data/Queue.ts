@@ -9,8 +9,8 @@ export class Queue<T> {
     return this.storage.shift() ?? null;
   }
 
-  public peek(): T {
-    return this.storage[this.storage.length - 1];
+  public peek(): T | null {
+    return this.storage[0] ?? null;
   }
 
   public size(): number {

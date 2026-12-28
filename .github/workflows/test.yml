@@ -1,0 +1,25 @@
+name: Test
+
+on: push
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # Uses the version in "engines"
+          node-version-file: package.json
+          cache: npm
+
+      - run: npm ci
+
+      # --continue reports the failures of every project, instead of stopping at the first one that fails.
+      - run: npm test -- --continue

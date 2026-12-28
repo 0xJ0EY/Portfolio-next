@@ -14,6 +14,13 @@ function isEscapeSequence(ansi: string, index: number): boolean {
   return ansi.charCodeAt(index) === 0x1B;
 }
 
+// E.g. the escape key, these don't have a visible character
+function isControlCharacter(key: string): boolean {
+  const code = key.charCodeAt(0);
+
+  return code < 0x20 || code === 0x7F;
+}
+
 function isControlSequenceIntroducer(ansi: string, index: number): boolean {
   return ansi.charCodeAt(index) === 0x5B;
 }
@@ -281,10 +288,6 @@ export class TerminalManager implements TerminalConnector {
   }
 
   public writeResponseLines(lines: string[]): void {
-    this.responseLines.push(...lines);
-
-    if (!this.showOutput) { return; }
-
     for (const line of lines) {
       this.writeResponse(line);
     }
@@ -414,6 +417,8 @@ export class TerminalManager implements TerminalConnector {
     }
 
     this.promptPosition--;
+    this.historyPrompt = this.prompt;
+
     this.updatePrompt();
   }
 
@@ -520,7 +525,8 @@ export class TerminalManager implements TerminalConnector {
     if (!domEvent.repeat) { this.playKeySound(code); }
 
     switch (code) {
-      case "Enter": {
+      case "Enter":
+      case "NumpadEnter": {
         this.insertEnter();
         break;
       }
@@ -543,7 +549,7 @@ export class TerminalManager implements TerminalConnector {
         break;
       }
       default: {
-        if (key.length !== 1) { return; }
+        if (key.length !== 1 || isControlCharacter(key)) { return; }
         this.insertCharacters(key);
       }
     }

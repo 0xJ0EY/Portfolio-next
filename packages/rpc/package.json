@@ -4,14 +4,19 @@
   "description": "",
   "main": "./index.ts",
   "scripts": {
-    "lint": "eslint \"**/*.ts*\""
+    "lint": "eslint \"**/*.ts*\"",
+    "test": "vitest run"
   },
   "devDependencies": {
     "eslint": "^10.17.0",
     "eslint-config-custom": "*",
     "tsconfig": "^7.0.0",
-    "typescript": "^6.0.3"
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
   },
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "dependencies": {
+    "result": "*"
+  }
 }

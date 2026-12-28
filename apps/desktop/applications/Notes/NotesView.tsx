@@ -1,9 +1,9 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import styles from './NotesView.module.css';
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { Application } from "../ApplicationManager";
 import { Err, Ok, Result, unwrap } from "result";
-import { FileSystemTextFile } from "@/apis/FileSystem/FileSystem";
+import { FileSystemTextFile, FileSystem } from "@/apis/FileSystem/FileSystem";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
 import { useTranslation } from "react-i18next";
 
@@ -16,16 +16,20 @@ function getFileSystemTextNodeByPath(application: Application, path: string): Re
   return Ok(node.value);
 }
 
+function saveTextFile(fs: FileSystem, file: FileSystemTextFile, content: string): void {
+  file.content = content;
+  fs.propagateNodeEvent(file, { kind: 'update' });
+}
+
 export default function NotesApplicationView(props: WindowProps) {
   const { application, args, windowContext } = props;
 
-  const [initialFile] = useState(() => unwrap(getFileSystemTextNodeByPath(application, args)));
-  const [content, setContent] = useState(initialFile?.content ?? '');
+  // Without a file, it is created when the user saves it for the first time
+  const [file, setFile] = useState(() => unwrap(getFileSystemTextNodeByPath(application, args)));
+  const [content, setContent] = useState(file?.content ?? '');
 
   const fs = application.apis.fileSystem;
   const { t } = useTranslation('common');
-
-  const textFileRef = useRef<FileSystemTextFile | null>(initialFile);
 
   function createOnSave() {
     const path = '/Users/joey/Documents/';
@@ -45,16 +49,14 @@ export default function NotesApplicationView(props: WindowProps) {
           return;
         }
 
-        const textFile = fs.addTextFile(documentsDirectory.value, title, content, true);
-        textFileRef.current = textFile;
-        updateWindowTitle(textFile);
+        setFile(fs.addTextFile(documentsDirectory.value, title, content, true));
       }).catch(noop);
   }
 
   function onSave() {
-    if (!textFileRef.current) { createOnSave(); return; }
+    if (!file) { createOnSave(); return; }
 
-    textFileRef.current.content = content;
+    saveTextFile(application.apis.fileSystem, file, content);
   }
 
   function updateWindowTitle(file: FileSystemTextFile) {
@@ -71,16 +73,16 @@ export default function NotesApplicationView(props: WindowProps) {
   const onFileChange = useEffectEvent(updateWindowTitle);
 
   useEffect(() => {
-    if (!initialFile) { return; }
+    if (!file) { return; }
 
-    const unsubscribe = fs.subscribe(initialFile, () => {
-      onFileChange(initialFile);
+    const unsubscribe = fs.subscribe(file, () => {
+      onFileChange(file);
     });
 
-    onFileChange(initialFile);
+    onFileChange(file);
 
     return () => { unsubscribe(); };
-  }, [fs, initialFile]);
+  }, [fs, file]);
 
   return (
     <>

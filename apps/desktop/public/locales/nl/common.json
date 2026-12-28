@@ -44,6 +44,7 @@
     "message": "Bericht",
     "send": "Verzenden",
     "processed": "Er is een e-mail verstuurd naar mijn inbox!",
+    "failed": "Je bericht kon niet worden verstuurd. Probeer het opnieuw, of stuur mij direct een e-mail.",
     "message_forwarding_instructions": "Alle berichten zullen direct naar mijn inbox gestuurd worden",
     "required": "Verplicht",
     "error": {

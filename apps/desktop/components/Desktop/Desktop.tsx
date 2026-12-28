@@ -5,6 +5,7 @@ import { WindowEvent } from '../WindowManagement/WindowEvents';
 import dynamic from 'next/dynamic';
 import { SystemAPIs } from '../OperatingSystem';
 import { FileSystemNode } from '@/apis/FileSystem/FileSystem';
+import { escapeArgument } from '@/apis/FileSystem/CommandEncoding';
 import { ApplicationManager } from '@/applications/ApplicationManager';
 import { constructPath } from '@/apis/FileSystem/util';
 
@@ -84,7 +85,7 @@ export const Desktop = (props: { windowCompositor: WindowCompositor, manager: Ap
   function onFileOpen(file: FileSystemNode) {
     const path = constructPath(file);
 
-    manager.open(`"${path}"`);
+    manager.open(escapeArgument(path));
   }
 
   useEffect(() => {

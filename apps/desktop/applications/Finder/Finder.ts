@@ -4,6 +4,7 @@ import { ApplicationEvent } from "../ApplicationEvents";
 import { Application, ApplicationConfig, MenuEntry } from "../ApplicationManager";
 import { LocalApplicationManager } from "../LocalApplicationManager";
 import { SystemAPIs } from "@/components/OperatingSystem";
+import { escapeArgument } from "@/apis/FileSystem/CommandEncoding";
 import dynamic from 'next/dynamic';
 
 const View = dynamic(() => import('./FinderView'));
@@ -67,7 +68,7 @@ export class Finder extends Application {
     if (event.kind === 'finder-open-file-event') {
       if (!windowContext) { return; }
 
-      this.manager.open(`"${event.path}"`);
+      this.manager.open(escapeArgument(event.path));
     }
   }
 }

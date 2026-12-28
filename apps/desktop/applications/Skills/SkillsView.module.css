@@ -19,6 +19,10 @@
   margin-bottom: 5px;
 }
 
+.language-entry img {
+  object-fit: contain;
+}
+
 .language-entry span {
   margin-left: 8px;
 }
