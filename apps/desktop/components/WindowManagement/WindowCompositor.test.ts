@@ -1,7 +1,21 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createDesktop, TestDesktop } from "@/test/desktop";
 
 describe("WindowCompositor", () => {
+  it("still informs the other listeners when one unsubscribes during an event", () => {
+    const { compositor, manager } = createDesktop();
+    const [second, third] = [vi.fn(), vi.fn()];
+
+    const unsubscribe = compositor.subscribe(() => { unsubscribe(); });
+    compositor.subscribe(second);
+    compositor.subscribeWithFilter(evt => evt.event === 'create_window', third);
+
+    manager.open('/Applications/Notes.app');
+
+    expect(second).toHaveBeenCalledWith({ event: 'create_window', windowId: 0 });
+    expect(third).toHaveBeenCalledOnce();
+  });
+
   describe("placing windows of the same application", () => {
     let desktop: TestDesktop;
 

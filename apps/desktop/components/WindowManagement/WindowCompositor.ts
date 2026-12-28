@@ -138,7 +138,8 @@ export class WindowCompositor {
   }
 
   private publish(evt: WindowEvent): void {
-    for (const eventHandler of this.observers) {
+    // Observers can unsubscribe while handling the event, so iterate over a copy
+    for (const eventHandler of [...this.observers]) {
       eventHandler(evt);
     }
   }
