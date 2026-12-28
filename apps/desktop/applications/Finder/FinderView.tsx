@@ -69,8 +69,16 @@ export default function FinderView(props: WindowProps) {
     index: initialDirectory ? 0 : -1
   }));
 
-  const previousDirectory = history.directories[history.index - 1] ?? null;
-  const nextDirectory = history.directories[history.index + 1] ?? null;
+  // Skips the directories that have been deleted, or wouldn't change anything as we're already there
+  function findIndexInHistory(step: 1 | -1): number | null {
+    for (let i = history.index + step; i >= 0 && i < history.directories.length; i += step) {
+      const directory = history.directories[i];
+
+      if (fs.exists(directory) && constructPath(directory) !== path) { return i; }
+    }
+
+    return null;
+  }
 
   function recordHistory(directory: FileSystemDirectory) {
     // Everything after the current directory is dropped, just like the history of a browser
@@ -80,18 +88,12 @@ export default function FinderView(props: WindowProps) {
     }));
   }
 
-  function goBackInHistory() {
-    if (!previousDirectory) { return; }
+  function moveInHistory(step: 1 | -1) {
+    const index = findIndexInHistory(step);
+    if (index === null) { return; }
 
-    setHistory({ ...history, index: history.index - 1 });
-    changeDirectory(previousDirectory);
-  }
-
-  function goForwardInHistory() {
-    if (!nextDirectory) { return; }
-
-    setHistory({ ...history, index: history.index + 1 });
-    changeDirectory(nextDirectory);
+    setHistory({ ...history, index });
+    changeDirectory(history.directories[index]);
   }
 
   function createDirectory() {
@@ -159,11 +161,12 @@ export default function FinderView(props: WindowProps) {
     setPath(path);
   }
 
-  function onFileOpen(file: FileSystemNode, rename: boolean) {
+  // A directory is relocated when it is renamed, moved or deleted, so the user didn't navigate to it
+  function onFileOpen(file: FileSystemNode, isRelocated: boolean) {
     if (file.kind === 'directory') {
       changeDirectory(file);
 
-      if (!rename) { recordHistory(file); }
+      if (!isRelocated) { recordHistory(file); }
     } else {
       const path = constructPath(file);
       application.on({ kind: 'finder-open-file-event', path }, windowContext);
@@ -200,8 +203,8 @@ export default function FinderView(props: WindowProps) {
       <div className={styles.content}>
         <div className={styles.locations}>
           <div className={styles.header}>
-            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={!previousDirectory} onClick={() => goBackInHistory()}><div className={['spritesheet-btn-icon', styles['icon-prev']].join(' ')}></div></button>
-            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={!nextDirectory} onClick={() => goForwardInHistory()}><div className={['spritesheet-btn-icon', styles['icon-next']].join(' ')}></div></button>
+            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={findIndexInHistory(-1) === null} onClick={() => moveInHistory(-1)}><div className={['spritesheet-btn-icon', styles['icon-prev']].join(' ')}></div></button>
+            <button className={["system-button spritesheet-btn", styles['header-left']].join(' ')} disabled={findIndexInHistory(1) === null} onClick={() => moveInHistory(1)}><div className={['spritesheet-btn-icon', styles['icon-next']].join(' ')}></div></button>
             <button className={["system-button spritesheet-btn", styles['header-right']].join(' ')} disabled={!canEdit} onClick={() => createDirectory()}><div className={['spritesheet-btn-icon', styles['icon-create-directory']].join(' ')}></div></button>
             <button className={["system-button spritesheet-btn", styles['header-right']].join(' ')} disabled={!canEdit} onClick={() => createTextFile()}><div className={['spritesheet-btn-icon', styles['icon-create-file']].join(' ')}></div></button>
           </div>

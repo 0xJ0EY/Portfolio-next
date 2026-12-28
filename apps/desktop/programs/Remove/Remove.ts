@@ -2,7 +2,6 @@ import { Shell } from "@/applications/Terminal/Shell";
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig, getAbsolutePathFromArgs } from "../Programs";
 import { FileSystem, FileSystemNode } from "@/apis/FileSystem/FileSystem";
-import { constructPath } from "@/apis/FileSystem/util";
 
 function findNode(absolutePath: string, fs: FileSystem): FileSystemNode | null {
   const isDirectory = absolutePath.endsWith('/');
@@ -68,14 +67,8 @@ function RemoveDirectory(shell: Shell, args: string[], apis: SystemAPIs): void {
     return;
   }
 
-  const nodeParent = node.parent;
-
-  fs.removeNodeFromDirectory(node);
-
-  // If for some reason (users) our current working directory has been deleted, change to the parent of the just deleted node
-  if (nodeParent && !fs.getDirectory(shell.getPath()).ok) {
-    shell.changeDirectory(constructPath(nodeParent));
-  }
+  // If for some reason (users) our current working directory has been deleted, the shell moves itself to a directory that still exists
+  fs.deleteNode(node);
 }
 
 export class RemoveConfig implements ProgramConfig {

@@ -37,7 +37,7 @@ type ClickedIcon = { iconEntry: FolderIconEntry, clickedOnTheIcon: boolean };
 type FolderViewProps = {
   directory: string,
   apis: SystemAPIs,
-  onFileOpen: (file: FileSystemNode, rename: boolean) => void,
+  onFileOpen: (file: FileSystemNode, isRelocated: boolean) => void,
   localIconPosition?: boolean,
   allowOverflow?: boolean
 };
@@ -618,6 +618,12 @@ export function FolderView(props: FolderViewProps) {
   function reloadFiles(directory: string, type: NodeEventType): FileSystemDirectory | null {
     if (type.kind === 'rename') {
       reloadRenamedDirectory(type);
+
+      return null;
+    }
+
+    if (type.kind === 'delete') {
+      onFileOpen(type.parent, true);
 
       return null;
     }

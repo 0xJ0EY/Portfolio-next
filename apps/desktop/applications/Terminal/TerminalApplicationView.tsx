@@ -6,6 +6,7 @@ import { TerminalManager } from './TerminalManager';
 
 export interface TerminalConnector {
   clear(): void,
+  refreshPrompt(): void,
   writeResponse(response: string): void,
   writeResponseLines(lines: string[]): void,
 

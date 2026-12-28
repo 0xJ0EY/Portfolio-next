@@ -372,7 +372,7 @@ export function removeDebugAppFromFileSystem(fs: FileSystem): void {
 
   if (!debugApplication.ok) { return; }
 
-  fs.removeNodeFromDirectory(debugApplication.value);
+  fs.deleteNode(debugApplication.value);
 }
 
 function entriesWithinSelection(entries: Point[], x: number, y: number, dimensions: { width: number, height: number }): number {
@@ -570,8 +570,10 @@ export function getAbsolutePath(path: string, appendDirectorySlash?: boolean): s
 export type NodeRefreshEvent = { kind: 'refresh' };
 export type NodeUpdateEvent = { kind: 'update' };
 export type NodeRenameEvent = { kind: 'rename', path: string };
+// The parent is the closest directory that still exists
+export type NodeDeleteEvent = { kind: 'delete', parent: FileSystemDirectory };
 
-export type NodeEventType = NodeRefreshEvent | NodeUpdateEvent | NodeRenameEvent;
+export type NodeEventType = NodeRefreshEvent | NodeUpdateEvent | NodeRenameEvent | NodeDeleteEvent;
 export type NodeListener = (type: NodeEventType) => void;
 
 export class FileSystem {
@@ -611,7 +613,8 @@ export class FileSystem {
     const listeners = this.nodeListeners[node.id];
     if (!listeners) { return; }
 
-    for (const listener of listeners) { listener(type); }
+    // Listeners can unsubscribe while handling the event, so iterate over a copy
+    for (const listener of [...listeners]) { listener(type); }
   }
 
   public getNode(path: string): Result<FileSystemNode, Error> {
@@ -884,24 +887,43 @@ export class FileSystem {
     return entry;
   }
 
-  public removeNodeFromDirectory(node: FileSystemNode) {
+  public deleteNode(node: FileSystemNode): void {
+    const parentDirectory = node.parent;
+    if (!parentDirectory) { return; }
+
+    const deletedNodes = this.listNodeWithDescendants(node);
+
+    for (const deletedNode of deletedNodes) {
+      delete this.lookupTable[constructPath(deletedNode)];
+    }
+
+    this.removeNodeFromDirectory(node);
+
+    for (const deletedNode of deletedNodes) {
+      this.propagateNodeEvent(deletedNode, { kind: 'delete', parent: parentDirectory });
+    }
+
+    this.propagateNodeEvent(parentDirectory, { kind: 'update' });
+  }
+
+  public exists(node: FileSystemNode): boolean {
+    return this.lookupTable[constructPath(node)] === node;
+  }
+
+  private listNodeWithDescendants(node: FileSystemNode): FileSystemNode[] {
+    if (node.kind !== 'directory') { return [node]; }
+
+    return [node, ...node.children.toArray().flatMap(child => this.listNodeWithDescendants(child.node))];
+  }
+
+  // Only detaches the node from its parent, so it can be moved to another directory. Use deleteNode to delete it.
+  private removeNodeFromDirectory(node: FileSystemNode) {
     const parentDirectory = node.parent;
     if (!parentDirectory) { return; }
 
     const chainNode = findNodeInDirectoryChain(parentDirectory, node);
     if (!chainNode.ok) { return; }
 
-    const result = chainNode.value;
-    parentDirectory.children.unlink(result);
-
-    const resultNode = result.value.node;
-
-    if (resultNode.kind === 'directory') {
-      const path = constructPath(node);
-
-      if (this.lookupTable[path]) {
-        delete this.lookupTable[path];
-      }
-    }
+    parentDirectory.children.unlink(chainNode.value);
   }
 }

@@ -5,10 +5,11 @@ import ansiColors from "ansi-colors";
 import { parseCommand } from "@/apis/FileSystem/CommandEncoding";
 import { getAbsolutePathFromArgs, getFileNameParts } from "@/programs/Programs";
 import { Err, Ok, Result } from "result";
-import { FileSystem } from "@/apis/FileSystem/FileSystem";
-import { isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
+import { FileSystem, NodeEventType } from "@/apis/FileSystem/FileSystem";
+import { constructPath, isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
 import { stripAnsi } from "./TerminalManager";
 import { AutocompleteResult, autocomplete } from "./Autocomplete";
+import { Action } from "@/components/util";
 
 export const HomeDirectory = '/Users/joey/';
 
@@ -105,11 +106,20 @@ export class Shell {
   private path: string = HomeDirectory;
   private relativePath: string = '~';
 
+  private unsubscribeFromDirectory: Action<void> | null = null;
+
   constructor(
     private terminal: TerminalConnector,
     private applicationManager: BaseApplicationManager,
     private apis: SystemAPIs
-  ) {}
+  ) {
+    this.changeDirectory(HomeDirectory);
+  }
+
+  public dispose(): void {
+    this.unsubscribeFromDirectory?.();
+    this.unsubscribeFromDirectory = null;
+  }
 
   public getTerminal(): TerminalConnector {
     return this.terminal;
@@ -164,6 +174,26 @@ export class Shell {
   public changeDirectory(path: string): void {
     this.path = path;
     this.relativePath = this.buildRelativePath(path);
+
+    this.unsubscribeFromDirectory?.();
+    this.unsubscribeFromDirectory = null;
+
+    const fs = this.apis.fileSystem;
+    const directory = fs.getDirectory(path);
+    if (!directory.ok) { return; }
+
+    this.unsubscribeFromDirectory = fs.subscribe(directory.value, (event) => this.onDirectoryEvent(event));
+  }
+
+  // The current directory can be deleted or renamed by something else, e.g. the Finder or another terminal
+  private onDirectoryEvent(event: NodeEventType): void {
+    switch (event.kind) {
+      case 'delete': this.changeDirectory(constructPath(event.parent)); break;
+      case 'rename': this.changeDirectory(event.path); break;
+      default: return;
+    }
+
+    this.terminal.refreshPrompt();
   }
 
   public changeHostname(hostname: string): void {

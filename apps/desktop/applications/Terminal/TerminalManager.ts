@@ -170,6 +170,7 @@ type TerminalInternals = Record<'_core', Record<'_renderService', {
 export class TerminalManager implements TerminalConnector {
   private prompt: string = "";
   private showOutput: boolean = true;
+  private isProcessing: boolean = false;
 
   private promptLines: number = 1;
   private actualPromptLines: number = 1;
@@ -244,6 +245,13 @@ export class TerminalManager implements TerminalConnector {
     this.writePrompt();
     this.updateCursor();
     this.showCursor();
+  }
+
+  public refreshPrompt(): void {
+    // The prompt is already written after processing a command
+    if (this.isProcessing) { return; }
+
+    this.updatePrompt();
   }
 
   public clear(): void {
@@ -377,7 +385,13 @@ export class TerminalManager implements TerminalConnector {
 
     this.newLine();
 
-    this.shell.process(command);
+    this.isProcessing = true;
+
+    try {
+      this.shell.process(command);
+    } finally {
+      this.isProcessing = false;
+    }
 
     if (command.length > 0) {
       this.historyEntries.push(command);
@@ -564,6 +578,7 @@ export class TerminalManager implements TerminalConnector {
   }
 
   public dispose(): void {
+    this.shell.dispose();
     this.terminal.dispose();
     this.resizeObserver?.disconnect();
   }
