@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unwrap } from "result";
+import { escapeArgument } from "@/apis/FileSystem/CommandEncoding";
 import { createDesktop, TestDesktop } from "@/test/desktop";
 import { Application } from "./ApplicationManager";
 
@@ -75,12 +76,11 @@ describe("ApplicationManager", () => {
     expect(desktop.windows()[0].args).toBe(`${Documents}my notes.txt`);
   });
 
-  // FIXME: Known bug, the path is passed to the application without escaping it, so consecutive spaces and quotes are lost. Replace it.fails with it once fixed.
-  it.fails("opens files with consecutive spaces in their name", () => {
-    addTextFile('my  notes');
-    desktop.manager.open(`"${Documents}my  notes.txt"`);
+  it.each(['my  notes', 'my "notes"', "it's 'mine'", 'back\\slash'])("opens files with special characters in their name: %s", (name) => {
+    addTextFile(name);
+    desktop.manager.open(escapeArgument(`${Documents}${name}.txt`));
 
-    expect(desktop.windows()[0].args).toBe(`${Documents}my  notes.txt`);
+    expect(desktop.windows()[0].args).toBe(`${Documents}${name}.txt`);
   });
 
   it("closes the windows of an application when it is killed", () => {
@@ -97,8 +97,7 @@ describe("ApplicationManager", () => {
     expect(() => desktop.manager.kill(processId)).not.toThrow();
   });
 
-  // FIXME: Known bug, closing the last window quits the application again while it is being killed. Replace it.fails with it once fixed.
-  it.fails("only informs an application once that it quits", () => {
+  it("only informs an application once that it quits", () => {
     const processId = unwrap(desktop.manager.open(Notes)) ?? -1;
     const on = vi.spyOn(desktop.windows()[0].application, "on");
 
@@ -107,8 +106,20 @@ describe("ApplicationManager", () => {
     expect(on.mock.calls.filter(([event]) => event.kind === 'application-quit')).toHaveLength(1);
   });
 
-  // FIXME: Known bug, kill() only handles processes that did exist. Replace it.fails with it once fixed.
-  it.fails("ignores killing a process that never existed", () => {
+  it("only informs its listeners once about a killed application, after it is gone", () => {
+    const processId = unwrap(desktop.manager.open(Notes)) ?? -1;
+    const updates: string[][] = [];
+
+    desktop.manager.subscribe((event) => {
+      if (event.kind === 'update') { updates.push(runningApplications()); }
+    });
+
+    desktop.manager.kill(processId);
+
+    expect(updates).toEqual([['Finder.app']]);
+  });
+
+  it("ignores killing a process that never existed", () => {
     expect(() => desktop.manager.kill(99)).not.toThrow();
   });
 
@@ -149,8 +160,7 @@ describe("ApplicationManager", () => {
       expect(listener).not.toHaveBeenCalled();
     });
 
-    // FIXME: Known bug, publishChanges() iterates over the list that is being modified. Replace it.fails with it once fixed.
-    it.fails("still informs the other listeners when one unsubscribes during an event", () => {
+    it("still informs the other listeners when one unsubscribes during an event", () => {
       const second = vi.fn();
       const unsubscribe = desktop.manager.subscribe(() => { unsubscribe(); });
       desktop.manager.subscribe(second);
@@ -197,8 +207,7 @@ describe("ApplicationManager", () => {
       expect(() => application.sendEventToView(1, event)).not.toThrow();
     });
 
-    // FIXME: Known bug, sendEventToView() and sendEventToAllViews() iterate over the list that is being modified. Replace it.fails with it once fixed.
-    it.fails.each([
+    it.each([
       ["sendEventToView", () => application.sendEventToView(1, event)],
       ["sendEventToAllViews", () => application.sendEventToAllViews(event)]
     ])("still reach the other listeners when one unsubscribes during %s", (_, send) => {

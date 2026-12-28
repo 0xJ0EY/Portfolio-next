@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseCommand } from "./CommandEncoding";
+import { escapeArgument, parseCommand } from "./CommandEncoding";
 
 describe("parseCommand", () => {
   it.each([
@@ -19,5 +19,18 @@ describe("parseCommand", () => {
   it("keeps the other type of quote within a quoted part", () => {
     expect(parseCommand('echo "it\'s a test"')).toEqual(["echo", "it's a test"]);
     expect(parseCommand("echo 'say \"hi\" twice'")).toEqual(["echo", 'say "hi" twice']);
+  });
+});
+
+describe("escapeArgument", () => {
+  it.each([
+    '/Users/joey/readme.txt',
+    'my file.txt',
+    'two  spaces.txt',
+    'it\'s "quoted".txt',
+    'a|b>c.txt',
+    'back\\slash.txt'
+  ])("results in a single argument for %s", (argument) => {
+    expect(parseCommand(`open ${escapeArgument(argument)}`)).toEqual(['open', argument]);
   });
 });

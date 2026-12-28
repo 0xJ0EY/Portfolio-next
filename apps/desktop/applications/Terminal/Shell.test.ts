@@ -122,12 +122,15 @@ describe("Shell", () => {
       expect(desktop.windows()).toMatchObject([{ title: 'Notes', args: `${Home}Documents/libraries.txt` }]);
     });
 
-    // FIXME: Known bug, openNewProcess() passes the path without escaping it. Replace it.fails with it once fixed.
-    it.fails("opens a file with a space in its name", () => {
-      addTextFile('my notes', '');
-      run('open "my notes.txt"');
+    it.each([
+      ['my notes', 'open "my notes.txt"'],
+      ['my  notes', 'open "my  notes.txt"'],
+      ['my "notes"', "open 'my \"notes\".txt'"]
+    ])("opens a file with the name '%s'", (name, command) => {
+      addTextFile(name, '');
+      run(command);
 
-      expect(desktop.windows()).toMatchObject([{ title: 'Notes', args: `${Home}my notes.txt` }]);
+      expect(desktop.windows()).toMatchObject([{ title: 'Notes', args: `${Home}${name}.txt` }]);
     });
   });
 
@@ -209,8 +212,7 @@ describe("Shell", () => {
       expect(run('pwd | echo | echo')).toEqual([Home]);
     });
 
-    // FIXME: Known bug, the output is put between double quotes without escaping the ones in the output itself. Replace it.fails with it once fixed.
-    it.fails("keeps the quotes that are in the output", () => {
+    it("keeps the quotes that are in the output", () => {
       const program = vi.fn();
       addProgram('test', program);
       addTextFile('quote', 'she said "hi there"');
@@ -220,8 +222,7 @@ describe("Shell", () => {
       expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test', 'she said "hi there"'], desktop.apis);
     });
 
-    // FIXME: Known bug, quoted and escaped symbols are also seen as a pipe or redirection. Replace it.fails with it once fixed.
-    it.fails.each(['test "a | b > c"', 'test a\\ \\|\\ b\\ \\>\\ c'])("doesn't handle the symbols in '%s' as a pipe or redirection", (command) => {
+    it.each(['test "a | b > c"', 'test a\\ \\|\\ b\\ \\>\\ c'])("doesn't handle the symbols in '%s' as a pipe or redirection", (command) => {
       const program = vi.fn();
       addProgram('test', program);
 
@@ -229,6 +230,26 @@ describe("Shell", () => {
 
       expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test', 'a | b > c'], desktop.apis);
     });
+  });
+
+  it.each(['test >', 'test |'])("doesn't pass the symbol at the end of '%s' to the program", (command) => {
+    const program = vi.fn();
+    addProgram('test', program);
+    run(command);
+
+    expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test'], desktop.apis);
+  });
+
+  it("doesn't run the output of a command when the next command is missing", () => {
+    expect(run('pwd | | uwu')).toEqual([]);
+  });
+
+  it("handles a command that ends within a quote", () => {
+    const program = vi.fn();
+    addProgram('test', program);
+    run('test "a | b\\');
+
+    expect(program).toHaveBeenCalledOnce();
   });
 
   describe("output redirection", () => {
@@ -274,8 +295,7 @@ describe("Shell", () => {
       expect(run(`pwd > ${path}`)).toEqual([error]);
     });
 
-    // FIXME: Known bug, the file name is split on spaces without looking at the quotes. Replace it.fails with it once fixed.
-    it.fails.each(['pwd > "my output.txt"', 'pwd > my\\ output.txt'])("supports a space in the file name with '%s'", (command) => {
+    it.each(['pwd > "my output.txt"', 'pwd > my\\ output.txt'])("supports a space in the file name with '%s'", (command) => {
       run(command);
 
       expect(readFile(`${Home}my output.txt`)).toBe(Home);

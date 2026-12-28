@@ -2,7 +2,7 @@ import { SystemAPIs } from "@/components/OperatingSystem";
 import { BaseApplicationManager } from "../ApplicationManager";
 import { TerminalConnector } from "./TerminalApplicationView";
 import ansiColors from "ansi-colors";
-import { parseCommand } from "@/apis/FileSystem/CommandEncoding";
+import { DoubleQuote, escapeArgument, findEndOfQuote, parseCommand, SingleQuote, Slash } from "@/apis/FileSystem/CommandEncoding";
 import { getAbsolutePathFromArgs, getFileNameParts } from "@/programs/Programs";
 import { Err, Ok, Result } from "result";
 import { FileSystem, NodeEventType } from "@/apis/FileSystem/FileSystem";
@@ -25,9 +25,7 @@ function parseRedirection(fullCommand: string): Command[] {
   let last = 0;
 
   function getFileName(slice: string): string {
-    const words = slice.trim().split(' ');
-
-    return words[0] ?? '';
+    return parseCommand(slice)[0] ?? '';
   }
 
   function getNextSlice(): Command | null {
@@ -55,6 +53,17 @@ function parseRedirection(fullCommand: string): Command[] {
     while (index < fullCommand.length) {
       const char = fullCommand[index];
 
+      // Escaped and quoted symbols are part of an argument, the quote might not be closed so stay within the command
+      if (char === Slash) {
+        index = Math.min(index + 2, fullCommand.length);
+        continue;
+      }
+
+      if (char === DoubleQuote || char === SingleQuote) {
+        index = Math.min(findEndOfQuote(fullCommand, index, char), fullCommand.length);
+        continue;
+      }
+
       isPipe = char === '|';
       isOutputRedirection = char === '>';
 
@@ -63,9 +72,9 @@ function parseRedirection(fullCommand: string): Command[] {
       if (isPipe || isOutputRedirection) { break; }
     }
 
-    const isAtEnd = index === fullCommand.length;
-
-    const slice = fullCommand.slice(last, isAtEnd ? index : index - 1).trim();
+    // Don't include the symbol itself
+    const end = isPipe || isOutputRedirection ? index - 1 : index;
+    const slice = fullCommand.slice(last, end).trim();
 
     if (isPipe) {
       last = index;
@@ -205,7 +214,7 @@ export class Shell {
   }
 
   public openNewProcess(path: string): void {
-    this.applicationManager.open(path);
+    this.applicationManager.open(escapeArgument(path));
   }
 
   public process(command: string): void {
@@ -291,15 +300,17 @@ export class Shell {
       const previous = index > 0 ? redirection[index - 1] : null;
       const previousWasPipe = previous ? previous.output.type === 'pipe' : false;
 
-      const previousStdout  = previous ? `"${this.terminal.getResponseLines().join('\r\n')}"` : '';
-
-      const stdin = previousWasPipe ? part.slice + " " + previousStdout : part.slice;
-      const args = parseCommand(stdin);
+      const args = parseCommand(part.slice);
 
       const type = part.output.type;
       const applicationName = args[0]?.toLocaleLowerCase() ?? null;
 
       if (applicationName === null) { return; }
+
+      if (previousWasPipe) {
+        const previousStdout = this.terminal.getResponseLines().join('\r\n');
+        if (previousStdout.length > 0) { args.push(previousStdout); }
+      }
 
       switch (type) {
         case "pipe":

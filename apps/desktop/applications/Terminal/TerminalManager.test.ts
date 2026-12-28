@@ -173,16 +173,14 @@ describe("TerminalManager", () => {
       expect(await currentPrompt()).toBe(Prompt);
     });
 
-    // FIXME: Known bug, every key with a length of 1 is inserted, which includes control characters. Replace it.fails with it once fixed.
-    it.fails("ignores the escape key", async () => {
+    it("ignores the escape key", async () => {
       press('Escape', '\x1b');
       enter('pwd');
 
       expect(await screen()).toContain('/Users/joey/');
     });
 
-    // FIXME: Known bug, only the regular enter key is handled. Replace it.fails with it once fixed.
-    it.fails("runs the command with the enter key of the numpad", async () => {
+    it("runs the command with the enter key of the numpad", async () => {
       type('pwd');
       press('NumpadEnter', '\r');
 
@@ -218,8 +216,7 @@ describe("TerminalManager", () => {
       expect(await currentPrompt()).toBe(`${Prompt}pwd`);
     });
 
-    // FIXME: Known bug, insertBackspace() doesn't update the command that is kept while going through the history. Replace it.fails with it once fixed.
-    it.fails("returns to the new command, including the removed characters", async () => {
+    it("returns to the new command, including the removed characters", async () => {
       enter('pwd');
       type('new');
       press('Backspace');
@@ -268,8 +265,7 @@ describe("TerminalManager", () => {
       expect(await screen()).toEqual([Prompt]);
     });
 
-    // FIXME: Known bug, writeResponseLines() adds the lines itself, after which writeResponse() adds them again. Replace it.fails with it once fixed.
-    it.fails("only keeps every line once when it is shown", () => {
+    it("only keeps every line once when it is shown", () => {
       manager.enableOutput();
       manager.writeResponseLines(['one', 'two']);
 
