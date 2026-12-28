@@ -13,7 +13,7 @@ function ProjectImage(props: { src: string, alt: string, label?: string, labelNu
         src={src}
         alt={alt}
         fill
-        quality={90}
+        quality={100}
         style={{ objectFit: 'contain' }}
         sizes="400px, 800px, 1024px"
       />

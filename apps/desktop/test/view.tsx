@@ -1,8 +1,11 @@
 import { cleanup, render } from "@testing-library/react";
 import i18next from "i18next";
+import { imageConfigDefault } from "next/dist/shared/lib/image-config";
+import { ImageConfigContext } from "next/dist/shared/lib/image-config-context.shared-runtime";
 import { initReactI18next } from "react-i18next";
 import { afterEach, beforeAll } from "vitest";
 import type { Window, WindowApplication } from "@/components/WindowManagement/WindowCompositor";
+import nextConfig from "@/next.config";
 import common from "@/public/locales/en/common.json";
 import { TestDesktop } from "./desktop";
 
@@ -17,6 +20,10 @@ beforeAll(async () => {
 
 afterEach(cleanup);
 
+// Next.js only provides its config to next/image while building, without it the images are validated against the defaults.
+// There is no public way to do this with Vitest, so these internal imports might have to be updated when upgrading Next.js
+const imageConfig = { ...imageConfigDefault, ...nextConfig.images };
+
 // Opens a path within the operating system, and renders the view of the window that has been opened
 export function openView(desktop: TestDesktop, path: string, View: WindowApplication): Window {
   const existing = desktop.windows();
@@ -26,7 +33,11 @@ export function openView(desktop: TestDesktop, path: string, View: WindowApplica
   const window = desktop.windows().find(window => !existing.includes(window));
   if (!window) { throw new Error(`No window has been opened for ${path}`); }
 
-  render(<View application={window.application} args={window.args} windowContext={{ id: window.id }} />);
+  render(
+    <ImageConfigContext value={imageConfig}>
+      <View application={window.application} args={window.args} windowContext={{ id: window.id }} />
+    </ImageConfigContext>
+  );
 
   return window;
 }
