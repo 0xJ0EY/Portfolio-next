@@ -246,6 +246,14 @@ describe("Shell", () => {
       expect(readFile(`${Home}Documents/output.txt`)).toBe('joey');
     });
 
+    it("creates a new file when only the extension differs", () => {
+      const file = addTextFile('log', 'content');
+      run('pwd > log');
+
+      expect(readFile(`${Home}log`)).toBe(Home);
+      expect(file.content).toBe('content');
+    });
+
     it("appends the output to an existing file", () => {
       const file = addTextFile('log', 'path: ');
       run('pwd > log.txt');

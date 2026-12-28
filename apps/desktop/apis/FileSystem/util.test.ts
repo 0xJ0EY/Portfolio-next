@@ -43,8 +43,9 @@ describe("directory utilities", () => {
   it("checks if a name is unique within the directory", () => {
     fs.addTextFile(directory, "readme", "", true);
 
-    expect(isUniqueFile(directory, "readme")).toBe(false);
-    expect(isUniqueFile(directory, "other")).toBe(true);
+    expect(isUniqueFile(directory, "readme.txt")).toBe(false);
+    expect(isUniqueFile(directory, "readme")).toBe(true);
+    expect(isUniqueFile(directory, "readme.md")).toBe(true);
     expect(isUniqueFile(directory, "")).toBe(false);
   });
 

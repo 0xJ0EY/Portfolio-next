@@ -176,25 +176,21 @@ export class WindowCompositor {
 
     const windows = getWindowsOfTheSameApplication(this.windows, config);
 
-    let collision = false;
+    const takenPositions = new Set<string>();
 
-    do {
-      collision = false;
+    while (windows.some(entry => entry.x === x && entry.y === y)) {
+      const position = `${x},${y}`;
 
-      const collidedWindow = windows.find(entry => entry.x === x && entry.y === y);
+      // We're back at a position that we already tried, so there is no free position left. Stack the windows instead
+      if (takenPositions.has(position)) { break; }
+      takenPositions.add(position);
 
-      if (collidedWindow) {
-        const widthFitsInView = x + width + WindowCollisionMoveDistance <= this.viewWidth;
-        const heightFitsInView = y + height + WindowCollisionMoveDistance <= this.viewHeight;
+      const widthFitsInView = x + width + WindowCollisionMoveDistance <= this.viewWidth;
+      const heightFitsInView = y + height + WindowCollisionMoveDistance <= this.viewHeight;
 
-        x = widthFitsInView ? x + WindowCollisionMoveDistance : 0;
-        y = heightFitsInView ? y + WindowCollisionMoveDistance : 0;
-
-        collision = true;
-      }
-
-    } while (collision);
-
+      x = widthFitsInView ? x + WindowCollisionMoveDistance : 0;
+      y = heightFitsInView ? y + WindowCollisionMoveDistance : 0;
+    }
 
     const id = this.windowId++;
     const window = new Window(

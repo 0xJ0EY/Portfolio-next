@@ -81,7 +81,11 @@ function moveFiles(source: string, target: string, fs: FileSystem, shell: Shell)
     return;
   }
 
-  fs.renameAndMove(sourceNode, stripExtension(targetName), rootDirectory);
+  const result = fs.renameAndMove(sourceNode, stripExtension(targetName), rootDirectory);
+
+  if (!result.ok) {
+    shell.getTerminal().writeResponse(`mv: rename ${source} to ${target}: ${result.value.message}`);
+  }
 }
 
 function Move(shell: Shell, args: string[], apis: SystemAPIs): void {

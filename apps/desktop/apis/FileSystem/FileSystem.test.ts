@@ -128,6 +128,16 @@ describe("FileSystem", () => {
       expect(fs.renameNode(source, name).ok).toBe(false);
       expect(source.name).toBe("source");
     });
+
+    it("only rejects a file name when the extension is the same as well", () => {
+      const file = fs.addTextFile(source, "readme", "", true);
+      fs.addTextFile(source, "notes", "", true);
+      fs.addTextFile(source, "todo", "", true, ".md");
+
+      expect(fs.renameNode(file, "notes").ok).toBe(false);
+      expect(fs.renameNode(file, "todo").ok).toBe(true);
+      expect(fs.getNode("/source/todo.txt").value).toBe(file);
+    });
   });
 
   describe("moveNode", () => {
@@ -159,6 +169,88 @@ describe("FileSystem", () => {
       expect(fs.moveNode(file, lockedDirectory).ok).toBe(false);
       expect(namesIn(source)).toEqual(["locked", "readme"]);
     });
+
+    it("rejects a name that already exists in the other directory", () => {
+      const file = fs.addTextFile(source, "readme", "", true);
+      const existing = fs.addTextFile(target, "readme", "", true);
+
+      expect(fs.moveNode(file, target).ok).toBe(false);
+
+      expect(fs.getNode("/source/readme.txt").value).toBe(file);
+      expect(fs.getNode("/target/readme.txt").value).toBe(existing);
+      expect(namesIn(target)).toEqual(["readme"]);
+    });
+
+    it("allows moving a node within the same directory", () => {
+      const file = fs.addTextFile(source, "readme", "", true);
+
+      expect(fs.moveNode(file, source).ok).toBe(true);
+      expect(namesIn(source)).toEqual(["readme"]);
+    });
+  });
+
+  describe("moving to the trash", () => {
+    const Home = "/Users/joey/";
+
+    let trash: FileSystemDirectory;
+    let home: FileSystemDirectory;
+
+    beforeEach(() => {
+      fs = createBaseFileSystem();
+      home = fs.getDirectory(Home).value as FileSystemDirectory;
+      trash = fs.getDirectory(`${Home}Trash/`).value as FileSystemDirectory;
+    });
+
+    it("keeps the name when it is available", () => {
+      const file = fs.addTextFile(home, "Cheems", "", true);
+
+      expect(fs.moveNode(file, trash).ok).toBe(true);
+      expect(fs.getNode(`${Home}Trash/Cheems.txt`).value).toBe(file);
+    });
+
+    it("numbers files with a name that already exists", () => {
+      const files = [1, 2, 3].map(() => {
+        const file = fs.addTextFile(home, "todo", "", true);
+        expect(fs.moveNode(file, trash).ok).toBe(true);
+
+        return file;
+      });
+
+      expect(files.map(file => file.name)).toEqual(["todo", "todo 2", "todo 3"]);
+      expect(fs.getNode(`${Home}Trash/todo.txt`).value).toBe(files[0]);
+      expect(fs.getNode(`${Home}Trash/todo 2.txt`).value).toBe(files[1]);
+      expect(fs.getNode(`${Home}Trash/todo 3.txt`).value).toBe(files[2]);
+      expect(fs.getNode(`${Home}todo.txt`).ok).toBe(false);
+    });
+
+    it("numbers directories, and keeps their content reachable", () => {
+      fs.addDirectory(trash, "projects", true, true);
+      const directory = fs.addDirectory(home, "projects", true, true);
+      const file = fs.addTextFile(directory, "readme", "", true);
+
+      expect(fs.moveNode(directory, trash).ok).toBe(true);
+      expect(fs.getNode(`${Home}Trash/projects 2/readme.txt`).value).toBe(file);
+    });
+
+    it("doesn't number a file that is moved within the trash", () => {
+      const file = fs.addTextFile(trash, "todo", "", true);
+
+      expect(fs.moveNode(file, trash).ok).toBe(true);
+      expect(file.name).toBe("todo");
+    });
+  });
+
+  it("rejects renaming and moving a node to a name that already exists", () => {
+    const file = fs.addTextFile(source, "readme", "", true);
+    const existing = fs.addTextFile(target, "notes", "", true);
+
+    expect(fs.renameAndMove(file, "notes", target).ok).toBe(false);
+
+    expect(fs.getNode("/source/readme.txt").value).toBe(file);
+    expect(fs.getNode("/target/notes.txt").value).toBe(existing);
+
+    // Its own name isn't a duplicate
+    expect(fs.renameAndMove(file, "readme", source).ok).toBe(true);
   });
 
   it("renames and moves a node at once", () => {
