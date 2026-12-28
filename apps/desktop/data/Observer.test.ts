@@ -35,8 +35,7 @@ describe("ObserverSubject", () => {
     expect(second).toHaveBeenCalledOnce();
   });
 
-  // FIXME: Known bug, notify() iterates over the list that is being modified. Replace it.fails with it once fixed.
-  it.fails("still notifies the other observers when one unsubscribes during a notification", () => {
+  it("still notifies the other observers when one unsubscribes during a notification", () => {
     const subject = new TestSubject();
     const second = vi.fn();
 

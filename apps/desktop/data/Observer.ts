@@ -6,7 +6,8 @@ export class ObserverSubject<T> {
   private observers: (Observer<T>)[] = [];
 
   protected notify(value: T): void {
-    for (const listener of this.observers) {
+    // Observers can unsubscribe while handling the notification, so iterate over a copy
+    for (const listener of [...this.observers]) {
       listener(value);
     }
   }

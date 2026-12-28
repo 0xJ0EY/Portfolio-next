@@ -47,7 +47,8 @@ class DragAndDropContext {
   }
 
   public propagate(data: DragAndDropData) {
-    for (const listener of this.listeners) {
+    // Listeners can unsubscribe while handling the event, so iterate over a copy
+    for (const listener of [...this.listeners]) {
       listener(data);
     }
   }

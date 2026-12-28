@@ -16,8 +16,8 @@ describe("parseCommand", () => {
     expect(parseCommand(command)).toEqual(expected);
   });
 
-  // FIXME: Known bug, any type of quote ends the quoted part. Replace it.fails with it once fixed.
-  it.fails("keeps an apostrophe within double quotes", () => {
+  it("keeps the other type of quote within a quoted part", () => {
     expect(parseCommand('echo "it\'s a test"')).toEqual(["echo", "it's a test"]);
+    expect(parseCommand("echo 'say \"hi\" twice'")).toEqual(["echo", 'say "hi" twice']);
   });
 });

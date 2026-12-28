@@ -31,4 +31,15 @@ describe("DragAndDropService", () => {
 
     expect(listener).toHaveBeenCalledOnce();
   });
+
+  it("still informs the other listeners when one unsubscribes during an event", () => {
+    const service = new DragAndDropService();
+    const second = vi.fn();
+
+    const unsubscribe = service.subscribe(() => { unsubscribe(); });
+    service.subscribe(second);
+    service.start(files, 0, 0);
+
+    expect(second).toHaveBeenCalledOnce();
+  });
 });

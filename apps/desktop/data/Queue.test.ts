@@ -25,8 +25,8 @@ describe("Queue", () => {
     expect(queue.toArray()).toEqual(["b", "c"]);
   });
 
-  // FIXME: Known bug, peek() returns the last value instead of the next one. Replace it.fails with it once fixed.
-  it.fails("peeks at the value that is dequeued next", () => {
+  it("peeks at the value that is dequeued next", () => {
     expect(createQueue(1, 2).peek()).toBe(1);
+    expect(createQueue().peek()).toBeNull();
   });
 });

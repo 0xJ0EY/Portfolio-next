@@ -96,6 +96,8 @@ export class Chain<T> {
     node.prev = parent;
     parent.next = node;
 
+    if (this.head === parent) { this.head = node; }
+
     this.items++;
 
     return node;

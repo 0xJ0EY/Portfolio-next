@@ -3,7 +3,8 @@ export const Space = ' ';
 export const DoubleQuote = '"';
 export const SingleQuote = '\'';
 
-function findEndOfQuote(command: string, start: number, type: 'double' | 'single') {
+// A quoted part only ends at the same type of quote as it started with, so "it's" is a single part
+function findEndOfQuote(command: string, start: number, quote: typeof DoubleQuote | typeof SingleQuote) {
   let index = start + 1;
 
   loop: while (index < command.length) {
@@ -12,12 +13,7 @@ function findEndOfQuote(command: string, start: number, type: 'double' | 'single
 
     switch (char) {
       case Slash: { index++; continue loop; }
-      case DoubleQuote:
-      case SingleQuote: {
-        if (type === 'double' || type === 'single') {
-          return index;
-        }
-      }
+      case quote: { return index; }
     }
   }
 
@@ -51,7 +47,7 @@ export function parseCommand(command: string): string[] {
       }
       case DoubleQuote:
       case SingleQuote: {
-        const endOfQuote = findEndOfQuote(command, index, char === DoubleQuote ? 'double' : 'single');
+        const endOfQuote = findEndOfQuote(command, index, char);
 
         // Only get the content between the quotes
         // If nothing is in the chars buffer yet, handle it as an escaped command

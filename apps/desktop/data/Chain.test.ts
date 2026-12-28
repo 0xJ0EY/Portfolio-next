@@ -38,8 +38,7 @@ describe("Chain", () => {
     expectChain(chain, [1, 2, 3]);
   });
 
-  // FIXME: Known bug, insert() doesn't update the head. Replace it.fails with it once fixed.
-  it.fails("updates the head when inserting after the last node", () => {
+  it("updates the head when inserting after the last node", () => {
     const { chain, nodes } = createChain(1, 2);
     chain.insert(nodes[1], 3);
 
