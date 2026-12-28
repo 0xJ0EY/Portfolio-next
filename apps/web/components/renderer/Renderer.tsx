@@ -177,7 +177,7 @@ function handleDesktopRequestsClosure(cameraHandler: CameraHandler) {
 
 export const Renderer = (props: RendererProps) => {
   const [cameraHandlerState, setCameraHandlerState] = useState<CameraHandlerState>(CameraHandlerState.Cinematic);
-  const soundService = useRef(new SoundService());
+  const [soundService] = useState(() => new SoundService());
 
   const { loading, showMessage, scenes, actions } = props;
 
@@ -187,14 +187,21 @@ export const Renderer = (props: RendererProps) => {
   const cameraHandlerRef = useRef<CameraHandler | null>(null);
 
   const allowUserInput = useRef<boolean>(false);
-  const [showUI, setShowUI] = useState(false);
+  const showUI = !showMessage;
 
-  const touchEvents = createUIEventBus();
+  const [touchEvents] = useState(createUIEventBus);
 
   const mouseProgressCircle = HandleMouseInteractionInformation(touchEvents);
   const touchProgressCircle = HandleTouchProgressCircle(touchEvents);
 
   const then: RefObject<number | null> = useRef(null);
+
+  // The actions are only available after loading, so the render loop reads them via a ref instead of restarting the renderer
+  const actionsRef = useRef(actions);
+
+  useEffect(() => {
+    actionsRef.current = actions;
+  }, [actions]);
 
   function handleCameraHandlerStateChange(state: CameraHandlerState): void {
     setCameraHandlerState(state);
@@ -267,7 +274,7 @@ export const Renderer = (props: RendererProps) => {
 
       if (debug) { stats.begin(); }
 
-      for (const action of actions) {
+      for (const action of actionsRef.current) {
         action(deltaTime);
       }
 
@@ -320,12 +327,11 @@ export const Renderer = (props: RendererProps) => {
     animate(performance.now());
 
     return () => onDestroy();
-  }, []);
+  }, [scenes, touchEvents]);
 
   useEffect(() => {
     if (!showMessage) {
       allowUserInput.current = true;
-      setShowUI(true);
 
       cameraHandlerRef.current?.changeState(CameraHandlerState.Cinematic);
     }
@@ -339,14 +345,14 @@ export const Renderer = (props: RendererProps) => {
 
   return (
     <div className={styles.renderer}>
-      { showUI && <RendererUI cameraHandlerState={cameraHandlerState} cameraHandler={cameraHandlerRef} soundService={soundService.current} /> }
+      { showUI && <RendererUI cameraHandlerState={cameraHandlerState} cameraHandler={cameraHandlerRef} soundService={soundService} /> }
 
       <div className={styles['css-output']} ref={cssOutputRef}></div>
       <div className={styles['webgl-output']} ref={webglOutputRef}></div>
       {mouseProgressCircle}
       {touchProgressCircle}
 
-      <BackgroundSounds cameraHandlerState={cameraHandlerState} soundService={soundService.current} />
+      <BackgroundSounds cameraHandlerState={cameraHandlerState} soundService={soundService} />
     </div>
   );
 };

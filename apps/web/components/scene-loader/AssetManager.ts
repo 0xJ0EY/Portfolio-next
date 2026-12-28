@@ -164,6 +164,9 @@ export class AssetManager {
       if (onUpdate) { onUpdate(); }
     }
 
+    // Report which assets are going to be loaded, before the first one is done
+    update();
+
     const downloadActions = Object.values(this.assets).map(asset => {
       return (async () => {
         const downloader = asset.assetLoader.downloader;

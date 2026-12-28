@@ -37,45 +37,46 @@ function MouseInteraction(data: MouseInteractionInformationData) {
 
 export const HandleMouseInteractionInformation = (eventBus: UserInteractionEventBus) => {
   const [viewStatus, setStatus] = useState<MouseInteractionInformationData | null>(null);
-  let localStatus: MouseInstructionData | null = null;
-
-  function clearStatus(): void {
-    localStatus = null;
-    setStatus(null);
-  }
-
-  function handleMouseEvent(data: MouseData): void {
-    if (!localStatus) { return; }
-
-    const status = localStatus;
-
-    status.x = data.x;
-    status.y = data.y;
-  }
-
-  function handleMouseConfirmationEvent(data: MouseInstructionData): void {
-    localStatus = data;
-  }
-
-  function handleCancelConfirmationMouseEvent(): void {
-    clearStatus();
-  }
-
-  function handleUserInteractionEvent(evt: UserInteractionEvent): void {
-    switch (evt.event) {
-      case 'mouse_event': return handleMouseEvent(evt.data);
-      case 'mouse_confirmation_event': return handleMouseConfirmationEvent(evt.data);
-      case 'cancel_mouse_confirmation_event': return handleCancelConfirmationMouseEvent();
-    }
-  }
-
-  function update(): void {
-    if (!localStatus) { return; }
-
-    setStatus(MouseInteractionInformationData.fromConfirmationData(localStatus));
-  }
 
   useEffect(() => {
+    let localStatus: MouseInstructionData | null = null;
+
+    function clearStatus(): void {
+      localStatus = null;
+      setStatus(null);
+    }
+
+    function handleMouseEvent(data: MouseData): void {
+      if (!localStatus) { return; }
+
+      const status = localStatus;
+
+      status.x = data.x;
+      status.y = data.y;
+    }
+
+    function handleMouseConfirmationEvent(data: MouseInstructionData): void {
+      localStatus = data;
+    }
+
+    function handleCancelConfirmationMouseEvent(): void {
+      clearStatus();
+    }
+
+    function handleUserInteractionEvent(evt: UserInteractionEvent): void {
+      switch (evt.event) {
+        case 'mouse_event': return handleMouseEvent(evt.data);
+        case 'mouse_confirmation_event': return handleMouseConfirmationEvent(evt.data);
+        case 'cancel_mouse_confirmation_event': return handleCancelConfirmationMouseEvent();
+      }
+    }
+
+    function update(): void {
+      if (!localStatus) { return; }
+
+      setStatus(MouseInteractionInformationData.fromConfirmationData(localStatus));
+    }
+
     const unsubscribeHandler = eventBus.subscribe(handleUserInteractionEvent);
 
     const interval = setInterval(update, 0.25);
@@ -84,7 +85,7 @@ export const HandleMouseInteractionInformation = (eventBus: UserInteractionEvent
       unsubscribeHandler();
       clearInterval(interval);
     };
-  }, []);
+  }, [eventBus]);
 
   if (viewStatus === null) { return <></>; }
 
@@ -140,79 +141,80 @@ function ProgressCircle(data: ProgressCircleData) {
 
 export const HandleTouchProgressCircle = (eventBus: UserInteractionEventBus) => {
   const [viewStatus, setStatus] = useState<ProgressCircleData | null>(null);
-  let localStatus: ConfirmationData | null = null;
-
-  function updateLocalStatus(data: ConfirmationData | null): void {
-    localStatus = data;
-  }
-
-  function clearStatus(): void {
-    updateLocalStatus(null);
-    setStatus(null);
-  }
-
-  function handleTouchEvent(data: TouchData): void {
-    if (!checkIfOnlyOneFinger(data)) { handleCancelation(); }
-    if (!checkIfCloseByOrigin(data)) { handleCancelation(); }
-  }
-
-  function handleTouchConfirmationEvent(data: ConfirmationData): void {
-    updateLocalStatus(data);
-    setStatus(ProgressCircleData.fromConfirmationData(data, 0));
-  }
-
-  function checkIfOnlyOneFinger(evt: TouchData): boolean {
-    return !evt.hasMoreTouchesDownThan(1);
-  }
-
-  function checkIfCloseByOrigin(evt: TouchData): boolean {
-    if (localStatus === null) { return false; }
-
-    const [ originX, originY ] = [localStatus.x, localStatus.y];
-    const { x: eventX, y: eventY } = evt.pointerCoordinates();
-
-    const deltaX = Math.abs(originX - eventX);
-    const deltaY = Math.abs(originY - eventY);
-
-    const threshold = 25;
-
-    return deltaX < threshold && deltaY < threshold;
-  }
-
-  function handleSuccess(): void {
-    localStatus?.callbackSuccess();
-    clearStatus();
-  }
-
-  function handleCancelation(): void {
-    if (localStatus?.callbackCancelation !== null) {
-      localStatus?.callbackCancelation();
-    }
-
-    clearStatus();
-  }
-
-  function handleUserInteractionEvent(evt: UserInteractionEvent): void {
-    switch (evt.event) {
-      case 'touch_event': return handleTouchEvent(evt.data);
-      case 'touch_confirmation_event': return handleTouchConfirmationEvent(evt.data);
-    }
-  }
-
-  function update(): void {
-    if (localStatus === null) { return; }
-
-    const now = Date.now();
-    const delta = now - localStatus.creationTime;
-
-    const progress = Math.min(delta / localStatus.durationInMS, 1.0);
-
-    setStatus(ProgressCircleData.fromConfirmationData(localStatus, progress));
-
-    if (progress === 1.0) { handleSuccess(); }
-  }
 
   useEffect(() => {
+    let localStatus: ConfirmationData | null = null;
+
+    function updateLocalStatus(data: ConfirmationData | null): void {
+      localStatus = data;
+    }
+
+    function clearStatus(): void {
+      updateLocalStatus(null);
+      setStatus(null);
+    }
+
+    function handleTouchEvent(data: TouchData): void {
+      if (!checkIfOnlyOneFinger(data)) { handleCancelation(); }
+      if (!checkIfCloseByOrigin(data)) { handleCancelation(); }
+    }
+
+    function handleTouchConfirmationEvent(data: ConfirmationData): void {
+      updateLocalStatus(data);
+      setStatus(ProgressCircleData.fromConfirmationData(data, 0));
+    }
+
+    function checkIfOnlyOneFinger(evt: TouchData): boolean {
+      return !evt.hasMoreTouchesDownThan(1);
+    }
+
+    function checkIfCloseByOrigin(evt: TouchData): boolean {
+      if (localStatus === null) { return false; }
+
+      const [ originX, originY ] = [localStatus.x, localStatus.y];
+      const { x: eventX, y: eventY } = evt.pointerCoordinates();
+
+      const deltaX = Math.abs(originX - eventX);
+      const deltaY = Math.abs(originY - eventY);
+
+      const threshold = 25;
+
+      return deltaX < threshold && deltaY < threshold;
+    }
+
+    function handleSuccess(): void {
+      localStatus?.callbackSuccess();
+      clearStatus();
+    }
+
+    function handleCancelation(): void {
+      if (localStatus?.callbackCancelation !== null) {
+        localStatus?.callbackCancelation();
+      }
+
+      clearStatus();
+    }
+
+    function handleUserInteractionEvent(evt: UserInteractionEvent): void {
+      switch (evt.event) {
+        case 'touch_event': return handleTouchEvent(evt.data);
+        case 'touch_confirmation_event': return handleTouchConfirmationEvent(evt.data);
+      }
+    }
+
+    function update(): void {
+      if (localStatus === null) { return; }
+
+      const now = Date.now();
+      const delta = now - localStatus.creationTime;
+
+      const progress = Math.min(delta / localStatus.durationInMS, 1.0);
+
+      setStatus(ProgressCircleData.fromConfirmationData(localStatus, progress));
+
+      if (progress === 1.0) { handleSuccess(); }
+    }
+
     const unsubscribeHandler = eventBus.subscribe(handleUserInteractionEvent);
 
     const interval = setInterval(update, 0.25);
@@ -221,7 +223,7 @@ export const HandleTouchProgressCircle = (eventBus: UserInteractionEventBus) => 
       unsubscribeHandler();
       clearInterval(interval);
     };
-  }, []);
+  }, [eventBus]);
 
   if (viewStatus === null) { return <></>;}
 

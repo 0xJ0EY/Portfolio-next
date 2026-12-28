@@ -2,10 +2,13 @@ import { isSafari } from "../renderer/util";
 
 const MAX_TOUCH_DEVICE_PIXEL_RATIO = 2;
 
-export function detectWebGL2(): boolean {
-  const canvas = document.createElement('canvas');
+let supportsWebGL2: boolean | null = null;
 
-  return canvas.getContext('webgl2') !== null;
+export function detectWebGL2(): boolean {
+  // Creating a context is expensive and browsers limit the amount of active contexts, so only check it once
+  supportsWebGL2 ??= document.createElement('canvas').getContext('webgl2') !== null;
+
+  return supportsWebGL2;
 }
 
 export function isDebug(): boolean {

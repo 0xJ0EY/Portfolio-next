@@ -76,6 +76,14 @@ function ChangeSceneButton(props: { targetState: CameraHandlerState, cameraHandl
   );
 }
 
+function formatTime(dateTime: Date): string {
+  const hours   = String(dateTime.getHours()).padStart(2, '0');
+  const minutes = String(dateTime.getMinutes()).padStart(2, '0');
+  const seconds = String(dateTime.getSeconds()).padStart(2, '0');
+
+  return `${hours}:${minutes}:${seconds}`;
+}
+
 function NameAndTime(props: {
   state: CameraHandlerState,
   cameraHandler: RefObject<CameraHandler | null>,
@@ -92,41 +100,33 @@ function NameAndTime(props: {
 
   const isActive = state === CameraHandlerState.FreeRoam;
 
-  function formatTime(dateTime: Date): string {
-    const hours   = String(dateTime.getHours()).padStart(2, '0');
-    const minutes = String(dateTime.getMinutes()).padStart(2, '0');
-    const seconds = String(dateTime.getSeconds()).padStart(2, '0');
+  useEffect(() => {
+    function writeOutContent() {
+      function writeAfterDelay(stream: () => string, setter: (value: string) => void, charDelay: number): void {
+        setTimeout(() => writeOutCharsStreaming(stream, setter, MStoWriteChar), charDelay * MStoWriteChar);
+      }
 
-    return `${hours}:${minutes}:${seconds}`;
-  }
+      const name = "Joey de Ruiter";
+      const title = "Software engineer";
 
-  function writeOutContent() {
-    function writeAfterDelay(stream: () => string, setter: (value: string) => void, charDelay: number): void {
-      setTimeout(() => writeOutCharsStreaming(stream, setter, MStoWriteChar), charDelay * MStoWriteChar);
+      // Write all the content
+      writeAfterDelay(() => name, setName, 0);
+      writeAfterDelay(() => title, setTitle, name.length + 1);
+      writeAfterDelay(() => formatTime(new Date()), setTime, name.length + title.length + 2);
+
+      // After everything is done writing, start a loop to update the time
+      const timeLength = 8;
+      const totalWaitTime = (timeLength + name.length + title.length + 2) * MStoWriteChar;
+
+      setTimeout(() => {
+        setInterval(() => { setTime(formatTime(new Date())); }, 1000);
+      }, totalWaitTime);
+
+      setTimeout(() => {
+        setDone(true);
+      }, totalWaitTime + MStoWriteChar);
     }
 
-    const name = "Joey de Ruiter";
-    const title = "Software engineer";
-
-    // Write all the content
-    writeAfterDelay(() => name, setName, 0);
-    writeAfterDelay(() => title, setTitle, name.length + 1);
-    writeAfterDelay(() => formatTime(new Date()), setTime, name.length + title.length + 2);
-
-    // After everything is done writing, start a loop to update the time
-    const timeLength = 8;
-    const totalWaitTime = (timeLength + name.length + title.length + 2) * MStoWriteChar;
-
-    setTimeout(() => {
-      setInterval(() => { setTime(formatTime(new Date())); }, 1000);
-    }, totalWaitTime);
-
-    setTimeout(() => {
-      setDone(true);
-    }, totalWaitTime + MStoWriteChar);
-  }
-
-  useEffect(() => {
     if (!isActive) { return; }
     const isFirstTime = firstTime.current;
 
@@ -134,7 +134,7 @@ function NameAndTime(props: {
       writeOutContent();
       firstTime.current = false;
     }
-  }, [state]);
+  }, [isActive]);
 
   return (
     <div className={joinStyles([
@@ -189,7 +189,7 @@ function CinematicInstructions(props: SubViewProps) {
 
     return () => { cancelation(); };
 
-  }, [state]);
+  }, [isActive]);
 
   return (<>
     <div className={styles['cinematic-container']}>

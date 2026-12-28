@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { LoadingManager } from "three";
 import { Renderer, RendererScenes } from "../renderer/Renderer";
 import { AssetManager, LoadingProgress, LoadingProgressEntry, UpdateAction } from "./AssetManager";
@@ -71,23 +71,20 @@ function ShowLoadingResources(loadingProgress: LoadingProgress) {
   </>);
 }
 
+function subscribeToResize(onResize: () => void): () => void {
+  window.addEventListener('resize', onResize);
+
+  return () => { window.removeEventListener('resize', onResize); };
+}
+
+// WebGL support doesn't change while the page is open
+function subscribeToNothing(): () => void {
+  return () => {};
+}
+
 function ShowUserMessage(props: { onClick: () => void }) {
   const onClick = props.onClick;
-  const [smallWindow, setSmallWindow] = useState(false);
-
-  function onResize() {
-    setSmallWindow(isMobileDevice());
-  }
-
-  useEffect(() => {
-    onResize();
-
-    window.addEventListener('resize', onResize);
-
-    return () => {
-      window.removeEventListener('resize', onResize);
-    };
-  }, []);
+  const smallWindow = useSyncExternalStore(subscribeToResize, isMobileDevice, () => false);
 
   return (<>
     <div className={styles['user-message']}>
@@ -186,20 +183,18 @@ export function SceneLoader() {
   const [showMessage, setShowMessage] = useState(true);
   const [showLoadingUnderscore, setLoadingUnderscore] = useState(true);
 
-  const scenesRef   = useRef<RendererScenes>(createRenderScenes());
-  const managerRef  = useRef<AssetManager | null>(null);
-  const actions     = useRef<UpdateAction[]>([]);
+  const [scenes] = useState<RendererScenes>(createRenderScenes);
+  const [actions, setActions] = useState<UpdateAction[]>([]);
 
   const [loadingProgress, setLoadingProgress] = useState<LoadingProgress | null>(null);
-  const [supportsWebGL, setSupportsWebGL] = useState<boolean | null>(null);
+
+  // This is unknown (null) on the server
+  const supportsWebGL = useSyncExternalStore<boolean | null>(subscribeToNothing, detectWebGL2, () => null);
 
   useEffect(() => {
-    const hasWebGL = detectWebGL2();
-    setSupportsWebGL(hasWebGL);
-    if (!hasWebGL) { return; }
+    if (!supportsWebGL) { return; }
 
-    managerRef.current = new AssetManager(scenesRef.current, new LoadingManager());
-    const manager = managerRef.current;
+    const manager = new AssetManager(scenes, new LoadingManager());
 
     manager.init(isDebug());
     manager.reset();
@@ -217,8 +212,6 @@ export function SceneLoader() {
     manager.add('Loading keyboard', KeyboardLoader());
     manager.add('Loading monitor', MonitorLoader());
 
-    setLoadingProgress(managerRef.current.loadingProgress());
-
     const abortController = new AbortController();
 
     const fetchData = async () => {
@@ -227,7 +220,7 @@ export function SceneLoader() {
       });
 
       if (!abortController.signal.aborted) {
-        actions.current = updateActions;
+        setActions(updateActions);
         setLoading(false);
       }
     };
@@ -237,26 +230,27 @@ export function SceneLoader() {
     return () => {
       abortController.abort();
     };
-  }, []);
+  }, [scenes, supportsWebGL]);
 
   useEffect(() => {
     if (!loadingProgress) { return; }
 
-    if (loadingProgress.isDoneLoading()) {
-      if (!isDebug()) {
-        setTimeout(() => { setShowProgress(false); }, 100);
-        setTimeout(() => {
-          setLoadingUnderscore(false);
-          // If a user has a mobile phone with a small screen, display the warning
-          // Otherwise we just hide it
-          if (!isMobileDevice()) { setShowMessage(false); }
-        }, 700);
-      } else {
-        setShowMessage(false);
-        setShowProgress(false);
-        setLoadingUnderscore(false);
-      }
-    }
+    if (!loadingProgress.isDoneLoading()) { return; }
+
+    const debug = isDebug();
+
+    const progressTimeout = setTimeout(() => { setShowProgress(false); }, debug ? 0 : 100);
+    const messageTimeout = setTimeout(() => {
+      setLoadingUnderscore(false);
+      // If a user has a mobile phone with a small screen, display the warning
+      // Otherwise we just hide it
+      if (debug || !isMobileDevice()) { setShowMessage(false); }
+    }, debug ? 0 : 700);
+
+    return () => {
+      clearTimeout(progressTimeout);
+      clearTimeout(messageTimeout);
+    };
   }, [loadingProgress]);
 
   if (supportsWebGL === null) { return <></>; }
@@ -270,8 +264,8 @@ export function SceneLoader() {
       loading={loading}
       showMessage={showMessage}
 
-      scenes={scenesRef.current}
-      actions={actions.current}
+      scenes={scenes}
+      actions={actions}
     />
   </>);
 }
