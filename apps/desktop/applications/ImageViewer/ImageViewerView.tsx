@@ -1,4 +1,4 @@
-import { FileSystemImage } from "@/apis/FileSystem/FileSystem";
+import { DocumentMedia, isDocumentMedia } from "@/apis/FileSystem/Document";
 import { constructPath } from "@/apis/FileSystem/util";
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import Image from 'next/image';
@@ -24,9 +24,12 @@ export default function ImageViewerView(props: WindowProps) {
   const fs = application.apis.fileSystem;
   const path = args;
 
-  const [image] = useState(() => unwrap(fs.getImage(path)));
+  const [image] = useState(() => {
+    const node = unwrap(fs.getNode(path));
+    return node && isDocumentMedia(node) ? node : null;
+  });
 
-  function updateWindowTitle(image: FileSystemImage) {
+  function updateWindowTitle(image: DocumentMedia) {
     const window = application.compositor.getById(windowContext.id);
     if (!window) { return; }
 
@@ -58,7 +61,18 @@ export default function ImageViewerView(props: WindowProps) {
     <div className={styles.container}>
       <div className="content">
         <div className={styles.image}>
-          <Image
+          {image.kind === 'video' ? (
+            <video
+              className={styles.video}
+              src={image.source}
+              title={image.description}
+              autoPlay
+              muted
+              loop
+              controls
+              playsInline
+            />
+          ) : <Image
             draggable={false}
             src={image.source}
             fill
@@ -68,7 +82,7 @@ export default function ImageViewerView(props: WindowProps) {
             }}
             sizes="400px, 800px, 1024px"
             alt={image.description}
-          />
+          />}
         </div>
       </div>
     </div>

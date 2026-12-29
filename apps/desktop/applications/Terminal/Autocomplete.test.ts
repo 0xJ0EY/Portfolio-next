@@ -53,7 +53,8 @@ describe("autocomplete", () => {
     ["a path after a quoted argument", 'cat "my file" Doc', 'cat "my file" Documents/'],
     ["a path that ends with an escape character", 'cd Doc\\', 'cd Documents/'],
     ["the file after a redirection", 'pwd > Doc', 'pwd > Documents/'],
-    ["the file directly after a redirection", 'pwd >Doc', 'pwd >Documents/']
+    ["the file directly after a redirection", 'pwd >Doc', 'pwd >Documents/'],
+    ["the file after an appending redirection", 'pwd >> Doc', 'pwd >> Documents/']
   ])("completes %s", (_, input, expected) => {
     expect(shell.autocomplete(input)).toEqual({ input: expected, options: [] });
   });

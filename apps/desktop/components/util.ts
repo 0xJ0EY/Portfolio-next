@@ -47,6 +47,14 @@ export function isPhoneSafari(): boolean {
   return navigator.userAgent.indexOf("Mobile") > 0;
 }
 
+export function isMacPlatform(): boolean {
+  return /Mac|iPhone|iPad/.test(navigator.userAgent);
+}
+
+export function isPrimaryShortcut(evt: { key: string, metaKey: boolean, ctrlKey: boolean, altKey: boolean }, key: string): boolean {
+  const usesPrimaryModifier = isMacPlatform() ? evt.metaKey && !evt.ctrlKey : evt.ctrlKey && !evt.metaKey;
+  return usesPrimaryModifier && !evt.altKey && evt.key.toLowerCase() === key;
+}
 
 export function isDebug(): boolean {
   const query = window.location.search;

@@ -1,11 +1,13 @@
 import { WindowProps } from "@/components/WindowManagement/WindowCompositor";
 import styles from './NotesView.module.css';
-import { useEffect, useEffectEvent, useState } from "react";
+import { KeyboardEvent, useEffect, useEffectEvent, useState } from "react";
 import { Application } from "../ApplicationManager";
 import { Err, Ok, Result, unwrap } from "result";
 import { FileSystemTextFile, FileSystem } from "@/apis/FileSystem/FileSystem";
 import { constructPath, generateUniqueNameForDirectory } from "@/apis/FileSystem/util";
 import { useTranslation } from "react-i18next";
+import { isPrimaryShortcut } from "@/components/util";
+import { usePressFeedback } from "@/components/usePressFeedback";
 
 function getFileSystemTextNodeByPath(application: Application, path: string): Result<FileSystemTextFile, Error> {
   const node = application.apis.fileSystem.getNode(path);
@@ -30,6 +32,8 @@ export default function NotesApplicationView(props: WindowProps) {
 
   const fs = application.apis.fileSystem;
   const { t } = useTranslation('common');
+
+  const [savePressed, showSavePress] = usePressFeedback();
 
   function createOnSave() {
     const path = '/Users/joey/Documents/';
@@ -56,7 +60,17 @@ export default function NotesApplicationView(props: WindowProps) {
   function onSave() {
     if (!file) { createOnSave(); return; }
 
-    saveTextFile(application.apis.fileSystem, file, content);
+    // The file could have been deleted while it was still open
+    fs.restoreFile(file);
+    saveTextFile(fs, file, content);
+  }
+
+  function onKeyDown(evt: KeyboardEvent<HTMLTextAreaElement>) {
+    if (!isPrimaryShortcut(evt, 's')) { return; }
+
+    evt.preventDefault();
+    showSavePress();
+    onSave();
   }
 
   function updateWindowTitle(file: FileSystemTextFile) {
@@ -87,9 +101,10 @@ export default function NotesApplicationView(props: WindowProps) {
   return (
     <>
       <div>
-        <button className="system-button" onClick={onSave}>Save</button>
+        <button className={['system-button', savePressed ? 'pressed' : ''].join(' ')} onClick={onSave}>Save</button>
       </div>
       <textarea
+        onKeyDown={onKeyDown}
         className={['system-text-input', styles['textarea']].join(' ')}
         value={content}
         onChange={(evt) => { setContent(evt.target.value); }}

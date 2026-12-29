@@ -101,7 +101,7 @@ describe("FinderView", () => {
 
   it("shows the directory", () => {
     expect(currentPath()).toBe(Home);
-    expect(files()).toEqual(['Desktop', 'Documents', 'Trash']);
+    expect(files()).toEqual(['Desktop', 'Documents', 'Trash', 'Projects']);
     expect(breadcrumbs()).toEqual(['/', 'Users', 'joey']);
     expect(screen.getByText("Favorites")).toBeDefined();
   });

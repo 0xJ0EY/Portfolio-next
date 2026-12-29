@@ -1,6 +1,7 @@
 import { SystemAPIs } from "@/components/OperatingSystem";
 import { ProgramConfig, getAbsolutePathFromArgs } from "../Programs";
 import { Shell } from "@/applications/Terminal/Shell";
+import { documentToPlainText } from "@/apis/FileSystem/Document";
 
 function Concatenation(shell: Shell, args: string[], apis: SystemAPIs): void {
   const fs = apis.fileSystem;
@@ -26,8 +27,14 @@ function Concatenation(shell: Shell, args: string[], apis: SystemAPIs): void {
     case "image":
       shell.getTerminal().writeResponse(`cat: ${path}: Is an image`);
       break;
+    case "video":
+      shell.getTerminal().writeResponse(`cat: ${path}: Is a video`);
+      break;
     case "textfile":
       shell.getTerminal().writeResponseLines(node.content.split('\n'));
+      break;
+    case "document":
+      shell.getTerminal().writeResponseLines(documentToPlainText(node.content));
       break;
     case "application":
       shell.getTerminal().writeResponse(`cat: ${path}: Is an application`);

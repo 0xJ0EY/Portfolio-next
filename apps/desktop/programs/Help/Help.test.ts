@@ -9,7 +9,7 @@ describe("help", () => {
     const lines = createShell().run('help');
 
     expect(lines[0]).toBe('Available commands:');
-    expect(lines[lines.length - 1]).toBe('This shell supports pipes (|) and output redirection (>)');
+    expect(lines[lines.length - 1]).toBe('This shell supports pipes (|) and output redirection (>, >>)');
   });
 
   it("lists every program that is available", () => {

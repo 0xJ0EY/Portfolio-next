@@ -8,12 +8,13 @@ import { Err, Ok, Result } from "result";
 import { FileSystem, NodeEventType } from "@/apis/FileSystem/FileSystem";
 import { constructPath, isUniqueFile, pathLastEntry, pathPop } from "@/apis/FileSystem/util";
 import { stripAnsi } from "./TerminalManager";
+import { DocumentExtension, plainTextToDocument } from "@/apis/FileSystem/Document";
 import { AutocompleteResult, autocomplete } from "./Autocomplete";
 import { Action } from "@/components/util";
 
 export const HomeDirectory = '/Users/joey/';
 
-type CommandOutput = { type: 'stdout' } | { type: 'pipe' } | { type: 'output_redirection', filename: string };
+type CommandOutput = { type: 'stdout' } | { type: 'pipe' } | { type: 'output_redirection', filename: string, append: boolean };
 
 type Command = {
   slice: string,
@@ -40,9 +41,9 @@ function parseRedirection(fullCommand: string): Command[] {
       return { slice, output: { type: 'pipe' } };
     }
 
-    function outputRedirection(slice: string, filename: string): Command {
+    function outputRedirection(slice: string, filename: string, append: boolean): Command {
       last = index;
-      return { slice, output: { type: 'output_redirection', filename } };
+      return { slice, output: { type: 'output_redirection', filename, append } };
     }
 
     if (last === fullCommand.length) { return null; }
@@ -83,6 +84,9 @@ function parseRedirection(fullCommand: string): Command[] {
     }
 
     if (isOutputRedirection) {
+      const append = fullCommand[index] === '>';
+      if (append) { index++; }
+
       last = index;
       const nextCommand = getNextSlice();
 
@@ -92,7 +96,7 @@ function parseRedirection(fullCommand: string): Command[] {
       }
 
       const filename = getFileName(nextCommand.slice);
-      return outputRedirection(slice, filename);
+      return outputRedirection(slice, filename, append);
     }
 
     return stdout(slice);
@@ -242,7 +246,7 @@ export class Shell {
       shell.getTerminal().writeResponse(`jsh: command not found: ${applicationName}`);
     }
 
-    function createNewOutputFile(fs: FileSystem, path: string, content: string): Result<null, string> {
+    function createNewOutputFile(fs: FileSystem, path: string, lines: string[]): Result<null, string> {
       const rootPath = pathPop(path);
       const fileName = pathLastEntry(path);
 
@@ -263,35 +267,52 @@ export class Shell {
 
       const { base, extension } = getFileNameParts(fileName);
 
-      fs.addTextFile(root, base, content, true, extension);
+      if (extension === DocumentExtension) {
+        fs.addDocument(root, base, plainTextToDocument(lines), true);
+      } else {
+        fs.addTextFile(root, base, lines.join('\r\n'), true, extension);
+      }
 
       return Ok(null);
     }
 
-    function appendToExistingOutputFile(fs: FileSystem, path: string, content: string): Result<null, string> {
+    function writeToExistingOutputFile(fs: FileSystem, path: string, lines: string[], append: boolean): Result<null, string> {
       const nodeResult = fs.getNode(path);
-      if (!nodeResult.ok) { return Err('output redirection: Invalid file to append content to'); }
+      if (!nodeResult.ok) { return Err('output redirection: Invalid file to write content to'); }
 
       const node = nodeResult.value;
 
-      if (node.kind !== 'textfile') { return Err('output redirection: Invalid file or directory it needs to be a text file');}
+      if (node.kind !== 'textfile' && node.kind !== 'document') {
+        return Err('output redirection: Invalid file or directory it needs to be a text file');
+      }
 
-      node.content += content;
+      if (!node.editable) { return Err(`output redirection: ${path}: Permission denied`); }
+
+      if (node.kind === 'document') {
+        const content = plainTextToDocument(lines);
+        node.content = append ? node.content + content : content;
+      } else {
+        const content = lines.join('\r\n');
+        // Start on a new line, so the output doesn't end up behind the existing content
+        const separator = node.content.length > 0 && !node.content.endsWith('\n') ? '\r\n' : '';
+        node.content = append ? node.content + separator + content : content;
+      }
+
+      fs.propagateNodeEvent(node, { kind: 'update' });
 
       return Ok(null);
     }
 
-    function writeOutputToFile(shell: Shell, fileName: string, output: string[], fs: FileSystem): Result<null, string> {
+    function writeOutputToFile(shell: Shell, fileName: string, output: string[], fs: FileSystem, append: boolean): Result<null, string> {
       const path = getAbsolutePathFromArgs(fileName, shell);
       const nodeResult = fs.getNode(path);
 
-      const content = output.map(stripAnsi).join('\r\n');
+      const lines = output.flatMap(line => stripAnsi(line).split('\n'));
 
       if (!nodeResult.ok) {
-        return createNewOutputFile(fs, path, content);
+        return createNewOutputFile(fs, path, lines);
       }
-      return appendToExistingOutputFile(fs, path, content);
-
+      return writeToExistingOutputFile(fs, path, lines, append);
     }
 
     const redirection = parseRedirection(command);
@@ -352,7 +373,7 @@ export class Shell {
 
       if (part.output.type === 'output_redirection') {
         const outputFile = getAbsolutePathFromArgs(part.output.filename, this);
-        const result = writeOutputToFile(this, outputFile, this.terminal.getResponseLines(), fs);
+        const result = writeOutputToFile(this, outputFile, this.terminal.getResponseLines(), fs, part.output.append);
 
         if (!result.ok) {
           this.terminal.enableOutput();

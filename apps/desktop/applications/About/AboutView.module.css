@@ -199,21 +199,13 @@
   display: block;
 }
 
-.project-image-container {
-  position: relative;
-  height: 300px;
-  min-width: 300px;
-  display: block;
+.project-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
 }
 
-.project-image-label {
-  display: block;
-  width: 100%;
-  text-align: center;
-  margin-top: 5px;
-}
-
-.project-video {
-  min-width: 300px;
-  width: 100%;
+.project-header button {
+  flex-shrink: 0;
 }

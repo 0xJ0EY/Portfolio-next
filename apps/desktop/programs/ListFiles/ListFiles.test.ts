@@ -10,6 +10,7 @@ describe("ls", () => {
     expect(runRaw('ls').sort()).toEqual([
       blueBright('Desktop'),
       blueBright('Documents'),
+      blueBright('Projects'),
       blueBright('Trash'),
       'todo.txt'
     ].sort());

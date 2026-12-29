@@ -365,15 +365,57 @@ describe("Shell", () => {
       expect(file.content).toBe('content');
     });
 
-    it("appends the output to an existing file", () => {
-      const file = addTextFile('log', 'path: ');
+    it("overwrites the content of an existing file", () => {
+      const file = addTextFile('log', 'content');
       run('pwd > log.txt');
 
-      expect(file.content).toBe(`path: ${Home}`);
+      expect(file.content).toBe(Home);
     });
 
-    it("shows the output when there is no file given", () => {
-      expect(run('pwd >')).toEqual([Home]);
+    it.each(['>', '>>'])("keeps the existing content when the file can't be written to with '%s'", (symbol) => {
+      const file = addTextFile('log', 'content');
+      file.editable = false;
+
+      expect(run(`pwd ${symbol} log.txt`)).toEqual(['output redirection: /Users/joey/log.txt: Permission denied']);
+      expect(file.content).toBe('content');
+    });
+
+    it("overwrites the content of an existing document", () => {
+      const document = desktop.fileSystem.addDocument(getDirectory(Home), 'log', '<p>content</p>', true);
+      run('pwd > log.doc');
+
+      expect(document.content).toBe(`<p>${Home}</p>`);
+    });
+
+    it("creates the file when appending to a file that doesn't exist", () => {
+      expect(run('pwd >> log.txt')).toEqual([]);
+      expect(readFile(`${Home}log.txt`)).toBe(Home);
+    });
+
+    it("appends the output on a new line", () => {
+      const file = addTextFile('log', 'content');
+      run('pwd >> log.txt');
+      run('pwd>>log.txt');
+
+      expect(file.content).toBe(`content\r\n${Home}\r\n${Home}`);
+    });
+
+    it("doesn't add an empty line when the file already ends with a new line", () => {
+      const file = addTextFile('log', 'content\n');
+      run('pwd >> log.txt');
+
+      expect(file.content).toBe(`content\n${Home}`);
+    });
+
+    it("appends the output to an existing document", () => {
+      const document = desktop.fileSystem.addDocument(getDirectory(Home), 'log', '<p>content</p>', true);
+      run('pwd >> log.doc');
+
+      expect(document.content).toBe(`<p>content</p><p>${Home}</p>`);
+    });
+
+    it.each(['pwd >', 'pwd >>'])("shows the output when there is no file given with '%s'", (command) => {
+      expect(run(command)).toEqual([Home]);
     });
 
     it.each([
