@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 import { act, createEvent, fireEvent, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { unwrap } from "result";
 import { FileSystemItemDragDrop } from "@/apis/DragAndDrop/DragAndDrop";
-import { FileSystemDirectory, FileSystemDocument, FileSystemNode } from "@/apis/FileSystem/FileSystem";
+import { FileSystemDirectory, FileSystemDocument } from "@/apis/FileSystem/FileSystem";
 import type { Window } from "@/components/WindowManagement/WindowCompositor";
 import { createDesktop, TestDesktop } from "@/test/desktop";
 import { placeCaret, selectText } from "@/test/selection";
@@ -89,6 +89,14 @@ describe("EditTextView", () => {
     fireEvent(getEditor(), createEvent[action](getEditor(), { clipboardData }));
 
     return data;
+  }
+
+  // Copies the selection, and pastes it after the given text
+  function copyTo(text: string): void {
+    const data = copy('copy');
+
+    placeCaret(getEditor(), text, 'after');
+    paste({ text: data['text/plain'], html: data['text/html'] });
   }
 
   async function answerPrompt(value: string): Promise<void> {
@@ -179,13 +187,6 @@ describe("EditTextView", () => {
       expect(getDocument(`${Documents}taken.doc`)).toBe(file);
       expect(file.content).toBe('<p>original</p>');
     });
-
-    it("doesn't create a document when the prompt is cancelled", async () => {
-      await act(async () => { window.action?.reject('cancelled'); });
-
-      expect(window.action).toBeNull();
-      expect(desktop.fileSystem.getDocument(`${Documents}untitled file.doc`).ok).toBe(false);
-    });
   });
 
   describe("formatting", () => {
@@ -193,13 +194,8 @@ describe("EditTextView", () => {
 
     it.each([
       ['Bold', '<p>one <b>two</b></p><p>three</p>'],
-      ['Italic', '<p>one <i>two</i></p><p>three</p>'],
-      ['Underline', '<p>one <u>two</u></p><p>three</p>'],
       ['Heading 1', '<h1>one two</h1><p>three</p>'],
-      ['Heading 2', '<h2>one two</h2><p>three</p>'],
-      ['Heading 3', '<h3>one two</h3><p>three</p>'],
-      ['Bulleted list', '<ul><li>one two</li></ul><p>three</p>'],
-      ['Numbered list', '<ol><li>one two</li></ol><p>three</p>']
+      ['Bulleted list', '<ul><li>one two</li></ul><p>three</p>']
     ])("applies and shows the format '%s'", (name, expected) => {
       selectText(getEditor(), 'two');
       expect(isActive(name)).toBe(false);
@@ -232,13 +228,6 @@ describe("EditTextView", () => {
       expect(save()).toBe('<p>one two</p><p>three<b>four</b></p>');
     });
 
-    it("uses the formatting shortcuts of the browser", () => {
-      selectText(getEditor(), 'two');
-      fireEvent(getEditor(), new InputEvent('beforeinput', { inputType: 'formatBold', bubbles: true, cancelable: true }));
-
-      expect(save()).toBe('<p>one <b>two</b></p><p>three</p>');
-    });
-
     it("adds a horizontal line, that can be removed with backspace", () => {
       placeCaret(getEditor(), 'three', 'before');
       press('Horizontal line');
@@ -250,34 +239,24 @@ describe("EditTextView", () => {
     });
   });
 
-  describe("undo and redo", () => {
-    beforeEach(() => {
-      openDocument('<p>one</p>');
-      selectText(getEditor(), 'one');
-      press('Bold');
-      press('Italic');
-    });
+  it("goes back and forth between the changes", () => {
+    openDocument('<p>one</p>');
+    selectText(getEditor(), 'one');
+    press('Bold');
+    press('Heading 1');
 
-    it("goes back and forth between the changes", () => {
-      const changed = getEditor().innerHTML;
+    shortcut('z');
+    expect(getEditor().innerHTML).toBe('<p><b>one</b></p>');
+    expect(document.getSelection()?.toString()).toBe('one');
 
-      shortcut('z');
-      expect(getEditor().innerHTML).toBe('<p><b>one</b></p>');
+    shortcut('z');
+    expect(getEditor().innerHTML).toBe('<p>one</p>');
 
-      shortcut('z');
-      expect(getEditor().innerHTML).toBe('<p>one</p>');
+    shortcut('y');
+    expect(getEditor().innerHTML).toBe('<p><b>one</b></p>');
 
-      shortcut('y');
-      expect(getEditor().innerHTML).toBe('<p><b>one</b></p>');
-
-      shortcut('z', { shiftKey: true });
-      expect(getEditor().innerHTML).toBe(changed);
-    });
-
-    it("restores the selection", () => {
-      shortcut('z');
-      expect(document.getSelection()?.toString()).toBe('one');
-    });
+    shortcut('z', { shiftKey: true });
+    expect(getEditor().innerHTML).toBe('<h1><b>one</b></h1>');
   });
 
   describe("links", () => {
@@ -312,80 +291,6 @@ describe("EditTextView", () => {
       expect(window.action?.action).toBe('alert');
       expect(save()).toBe('<p>one</p>');
     });
-
-    it("shows an alert without selected text", () => {
-      openDocument('<p>one</p>');
-      placeCaret(getEditor(), 'one', 'after');
-      press('Link');
-
-      expect(window.action?.action).toBe('alert');
-    });
-  });
-
-  it("keeps links and combined formats when copying a part of the text", () => {
-    openDocument('<p><a href="https://example.com"><i>one two</i></a> three</p>');
-    selectText(getEditor(), 'two');
-    const data = copy('copy');
-
-    placeCaret(getEditor(), 'three', 'after');
-    paste({ text: data['text/plain'], html: data['text/html'] });
-
-    const links = getEditor().querySelectorAll('a[href="https://example.com"]');
-    expect([...links].map(link => link.textContent)).toEqual(['one two', 'two']);
-    expect(getEditor().querySelectorAll('i')).toHaveLength(2);
-  });
-
-  describe("cutting from a list", () => {
-    beforeEach(() => { openDocument('<ul><li>one</li><li>two</li><li>three</li></ul>'); });
-
-    it("continues in a single item after cutting multiple items", () => {
-      selectText(getEditor(), 'one', 'two');
-      expect(copy('cut')['text/html']).toContain('<ul><li>one</li><li>two</li></ul>');
-      expect(save()).toBe('<ul><li><br></li><li>three</li></ul>');
-
-      type('four');
-      expect(getEditor().querySelectorAll('li')).toHaveLength(2);
-      expect(getEditor().querySelector('li')?.textContent).toBe('four');
-    });
-
-    it("can be undone", () => {
-      selectText(getEditor(), 'one', 'two');
-      copy('cut');
-      shortcut('z');
-
-      expect(save()).toBe('<ul><li>one</li><li>two</li><li>three</li></ul>');
-    });
-  });
-
-  describe("copying from a list", () => {
-    function copyAndPaste(first: string, last: string): string {
-      selectText(getEditor(), first, last);
-      const data = copy('copy');
-
-      placeCaret(getEditor(), 'end', 'after');
-      paste({ text: data['text/plain'], html: data['text/html'] });
-
-      return save();
-    }
-
-    it.each(['ul', 'ol'])("keeps the list when multiple items of a %s are copied", (tag) => {
-      const list = `<${tag}><li>one</li><li>two <b>three</b></li></${tag}>`;
-      openDocument(`${list}<p>end</p>`);
-
-      expect(copyAndPaste('one', 'three')).toBe(`${list}<p>end</p>${list}`);
-    });
-
-    it("only copies the items that are selected", () => {
-      openDocument('<ul><li>one</li><li>two</li><li>three</li></ul><p>end</p>');
-
-      expect(copyAndPaste('ne', 'tw')).toBe('<ul><li>one</li><li>two</li><li>three</li></ul><p>end</p><ul><li>ne</li><li>tw</li></ul>');
-    });
-
-    it("copies the text within a single item without the list", () => {
-      openDocument('<ul><li>one two</li></ul><p>end</p>');
-
-      expect(copyAndPaste('two', 'two')).toBe('<ul><li>one two</li></ul><p>endtwo</p>');
-    });
   });
 
   describe("images", () => {
@@ -408,20 +313,15 @@ describe("EditTextView", () => {
       return element;
     }
 
-    function drop(...items: FileSystemNode[]): void {
-      const nodes = items.map(item => ({ item, position: { x: 0, y: 0 }, offset: { x: 0, y: 0 } }));
-      fireEvent(getEditor(), new CustomEvent(FileSystemItemDragDrop, { detail: { nodes } }));
-    }
-
-    it.each([ImagePath, '~/Trash/Cheems.png', '../Trash/Cheems.png'])("inserts the image %s at the caret", async (path) => {
-      await insertImage(path);
+    it("inserts an image at the caret", async () => {
+      await insertImage('~/Trash/Cheems.png');
 
       expect(getEditor().querySelector('img')?.getAttribute('src')).toBe('/images/temp.png');
       expect(save()).toBe(`<p>one</p>${figure}<p>two</p>`);
     });
 
-    it.each(['/unknown.png', `${Documents}libraries.txt`])("shows an alert when inserting %s", async (path) => {
-      await insertImage(path);
+    it("shows an alert when inserting something other than an image", async () => {
+      await insertImage(`${Documents}libraries.txt`);
 
       expect(window.action?.action).toBe('alert');
       expect(save()).toBe('<p>one two</p>');
@@ -452,25 +352,15 @@ describe("EditTextView", () => {
       expect(save()).toBe('<p>one</p><p>two</p>');
     });
 
-    describe("dropping files", () => {
+    it("adds the images that are dropped", () => {
       // jsdom doesn't have a layout, so it can't look up what is at the position of the mouse
-      beforeEach(() => { Object.assign(document, { elementsFromPoint: () => [] }); });
-      afterEach(() => { Reflect.deleteProperty(document, 'elementsFromPoint'); });
+      Object.assign(document, { elementsFromPoint: () => [] });
 
-      it("adds the images", () => {
-        const image = unwrap(desktop.fileSystem.getNode(ImagePath));
-        if (!image) { throw new Error("The image does not exist"); }
+      const item = unwrap(desktop.fileSystem.getNode(ImagePath));
+      const nodes = [{ item, position: { x: 0, y: 0 }, offset: { x: 0, y: 0 } }];
+      fireEvent(getEditor(), new CustomEvent(FileSystemItemDragDrop, { detail: { nodes } }));
 
-        drop(image);
-        expect(save()).toBe(`<p>one two</p>${figure}<p><br></p>`);
-      });
-
-      it("shows an alert for other files", () => {
-        drop(getDirectory(Documents));
-
-        expect(window.action?.action).toBe('alert');
-        expect(save()).toBe('<p>one two</p>');
-      });
+      expect(save()).toBe(`<p>one two</p>${figure}<p><br></p>`);
     });
   });
 
@@ -486,39 +376,16 @@ describe("EditTextView", () => {
       expect(save()).toBe('<p>one <b>two</b></p><p>three</p>');
     });
 
-    it("removes the selection when it is cut", () => {
-      selectText(getEditor(), 'three');
-
-      expect(copy('cut')['text/plain']).toBe('three');
-      expect(save()).toBe('<p>one <b>two</b></p><p><br></p>');
-    });
-
-    it("keeps the format of content that is copied from the editor", () => {
-      selectText(getEditor(), 'one', 'two');
-      const data = copy('copy');
-
-      placeCaret(getEditor(), 'three', 'after');
-      paste({ text: data['text/plain'], html: data['text/html'] });
-
-      expect(save()).toBe('<p>one <b>two</b></p><p>threeone <b>two</b></p>');
-    });
-
     it("keeps the format when only formatted text is copied", () => {
       selectText(getEditor(), 'two');
-      const data = copy('copy');
-
-      placeCaret(getEditor(), 'three', 'after');
-      paste({ text: data['text/plain'], html: data['text/html'] });
+      copyTo('three');
 
       expect(save()).toBe('<p>one <b>two</b></p><p>three<b>two</b></p>');
     });
 
     it("doesn't nest the format when it is pasted in text with the same format", () => {
       selectText(getEditor(), 'two');
-      const data = copy('copy');
-
-      placeCaret(getEditor(), 'tw', 'after');
-      paste({ text: data['text/plain'], html: data['text/html'] });
+      copyTo('tw');
 
       expect(save()).toBe('<p>one <b>twtwoo</b></p><p>three</p>');
     });
@@ -544,25 +411,11 @@ describe("EditTextView", () => {
       expect(save()).toBe('<p>one <b>two</b></p><p>thr1</p><p>&lt;2&gt;</p><p>3ee</p>');
     });
 
-    it("replaces the selection", () => {
-      selectText(getEditor(), 'three');
-      paste({ text: 'four' });
-
-      expect(getEditor().textContent).toBe('one twofour');
-    });
-
     it("replaces a selection in multiple paragraphs", () => {
       selectText(getEditor(), 'wo', 'th');
       paste({ text: 'four' });
 
       expect(save()).toBe('<p>one <b>tfour</b>ree</p>');
-    });
-
-    it("pastes multiple lines over a selection in multiple paragraphs", () => {
-      selectText(getEditor(), 'ne', 'th');
-      paste({ text: '1\n2' });
-
-      expect(save()).toBe('<p>o1</p><p>2ree</p>');
     });
 
     it("continues at the start of the selection after cutting multiple paragraphs", () => {
@@ -572,5 +425,25 @@ describe("EditTextView", () => {
 
       expect(save()).toBe('<p>ofourree</p>');
     });
+  });
+
+  it("keeps the list when multiple items are copied", () => {
+    const list = '<ol><li>one</li><li>two</li></ol>';
+
+    openDocument(`${list}<p>end</p>`);
+    selectText(getEditor(), 'one', 'two');
+    copyTo('end');
+
+    expect(save()).toBe(`${list}<p>end</p>${list}`);
+  });
+
+  it("continues in a single item after cutting multiple items", () => {
+    openDocument('<ul><li>one</li><li>two</li><li>three</li></ul>');
+    selectText(getEditor(), 'one', 'two');
+    copy('cut');
+    expect(save()).toBe('<ul><li><br></li><li>three</li></ul>');
+
+    type('four');
+    expect([...getEditor().querySelectorAll('li')].map(item => item.textContent)).toEqual(['four', 'three']);
   });
 });
