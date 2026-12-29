@@ -32,6 +32,8 @@ export default defineConfig([
   globalIgnores([
     "**/.next/**",
     "**/.turbo/**",
+    "**/.stryker-tmp/**",
+    "**/reports/**",
     "**/next-env.d.ts",
     // Static files and vendored libraries (e.g. js-dos)
     "**/public/**"
