@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { unwrap } from "result";
-import { FileSystemNode } from "@/apis/FileSystem/FileSystem";
+import { FileSystemDirectory, FileSystemNode } from "@/apis/FileSystem/FileSystem";
 import type { SystemAPIs } from "@/components/OperatingSystem";
 import type { Window } from "@/components/WindowManagement/WindowCompositor";
 import { createDesktop, TestDesktop } from "@/test/desktop";
@@ -18,9 +19,19 @@ type FolderViewProps = {
 
 // The icons are opened based on their position, which isn't available in jsdom. So show a list of links instead
 vi.mock("@/components/Folder/FolderView", () => ({
-  default: ({ directory, apis, onFileOpen }: FolderViewProps) => {
+  default: function FolderView({ directory, apis, onFileOpen }: FolderViewProps) {
     const result = apis.fileSystem.getDirectory(directory);
     const nodes = result.ok ? result.value.children.toArray().map(entry => entry.node) : [];
+
+    // The view follows the directory that is shown when it is relocated
+    useEffect(() => {
+      if (!result.ok) { return; }
+
+      return apis.fileSystem.subscribe(result.value, (event) => {
+        if (event.kind === 'delete') { onFileOpen(event.parent, true); }
+        if (event.kind === 'rename') { onFileOpen(result.value, true); }
+      });
+    });
 
     return nodes.map(node => <a key={node.id} role="link" onClick={() => onFileOpen(node, false)}>{node.name}</a>);
   }
@@ -67,6 +78,17 @@ describe("FinderView", () => {
     return button;
   }
 
+  function breadcrumbs(): (string | null)[] {
+    return getBreadcrumbs().map(button => button.textContent);
+  }
+
+  function getDirectory(path: string): FileSystemDirectory {
+    const directory = unwrap(desktop.fileSystem.getDirectory(path));
+    if (!directory) { throw new Error(`The directory ${path} is missing`); }
+
+    return directory;
+  }
+
   function currentPath(): string {
     return finder.title.replace(' - File Manager', '');
   }
@@ -80,15 +102,41 @@ describe("FinderView", () => {
   it("shows the directory", () => {
     expect(currentPath()).toBe(Home);
     expect(files()).toEqual(['Desktop', 'Documents', 'Trash']);
-    expect(getBreadcrumbs().map(button => button.textContent)).toEqual(['/', 'Users', 'joey']);
+    expect(breadcrumbs()).toEqual(['/', 'Users', 'joey']);
+    expect(screen.getByText("Favorites")).toBeDefined();
+  });
+
+  it("can still be used when it is opened with a directory that doesn't exist", () => {
+    cleanup();
+    finder = openView(desktop, '/Applications/Finder.app /missing/', FinderView);
+
+    expect(files()).toEqual([]);
+    expect(breadcrumbs()).toEqual([]);
+
+    for (const icon of ['icon-prev', 'icon-next', 'icon-create-directory', 'icon-create-file']) {
+      expect(getHeaderButton(icon).disabled).toBe(true);
+    }
+
+    openFavorite('Home');
+    expect(currentPath()).toBe(Home);
+    expect(getHeaderButton('icon-prev').disabled).toBe(true);
+
+    openFavorite('Documents');
+    fireEvent.click(getHeaderButton('icon-prev'));
+    expect(currentPath()).toBe(Home);
   });
 
   describe("navigation", () => {
     it("opens directories in the same window", () => {
+      const onWindowEvent = vi.fn();
+      desktop.compositor.subscribe(onWindowEvent);
+
       open('Documents');
 
       expect(currentPath()).toBe(`${Home}Documents/`);
       expect(files()).toEqual(['libraries']);
+      expect(breadcrumbs()).toEqual(['/', 'Users', 'joey', 'Documents']);
+      expect(onWindowEvent).toHaveBeenCalledWith(expect.objectContaining({ event: 'update_window', windowId: finder.id }));
     });
 
     it("opens files with the matching application", () => {
@@ -104,6 +152,10 @@ describe("FinderView", () => {
 
       expect(currentPath()).toBe('/Users/');
       expect(files()).toEqual(['joey']);
+      expect(breadcrumbs()).toEqual(['/', 'Users']);
+
+      fireEvent.click(getHeaderButton('icon-prev'));
+      expect(currentPath()).toBe(Home);
     });
 
     it.each([
@@ -115,6 +167,21 @@ describe("FinderView", () => {
       openFavorite(name);
 
       expect(currentPath()).toBe(path);
+    });
+
+    it("stays in the same directory when a favorite no longer exists", () => {
+      desktop.fileSystem.deleteNode(getDirectory(`${Home}Documents/`));
+      openFavorite('Documents');
+
+      expect(currentPath()).toBe(Home);
+      expect(breadcrumbs()).toEqual(['/', 'Users', 'joey']);
+    });
+
+    it("can still navigate when its window has just been closed", () => {
+      finder.application.compositor.close(finder.id);
+      open('Documents');
+
+      expect(files()).toEqual(['libraries']);
     });
   });
 
@@ -145,13 +212,47 @@ describe("FinderView", () => {
       open('Desktop');
 
       expect(getHeaderButton('icon-next').disabled).toBe(true);
+
+      fireEvent.click(getHeaderButton('icon-prev'));
+      fireEvent.click(getHeaderButton('icon-next'));
+      expect(currentPath()).toBe(`${Home}Desktop/`);
+    });
+
+    it("keeps the next directories when the breadcrumb of the current directory is clicked", () => {
+      open('Documents');
+      fireEvent.click(getHeaderButton('icon-prev'));
+
+      fireEvent.click(getBreadcrumbs()[2]);
+      expect(currentPath()).toBe(Home);
+
+      fireEvent.click(getHeaderButton('icon-next'));
+      expect(currentPath()).toBe(`${Home}Documents/`);
+    });
+
+    it("keeps the next directories when the current directory is renamed", () => {
+      const directory = desktop.fileSystem.addDirectory(getDirectory(Home), 'temp', true, true);
+      openFavorite('Home');
+      open('temp');
+      openFavorite('Desktop');
+      fireEvent.click(getHeaderButton('icon-prev'));
+
+      act(() => { desktop.fileSystem.renameNode(directory, 'renamed'); });
+      expect(currentPath()).toBe(`${Home}renamed/`);
+
+      fireEvent.click(getHeaderButton('icon-next'));
+      expect(currentPath()).toBe(`${Home}Desktop/`);
+    });
+
+    it("can't go back to the directory that is already shown", () => {
+      open('Documents');
+      act(() => { desktop.fileSystem.deleteNode(getDirectory(`${Home}Documents/`)); });
+
+      expect(currentPath()).toBe(Home);
+      expect(getHeaderButton('icon-prev').disabled).toBe(true);
     });
 
     it("skips directories that have been deleted", () => {
-      const home = unwrap(desktop.fileSystem.getDirectory(Home));
-      if (!home) { throw new Error("The home directory is missing"); }
-
-      const directory = desktop.fileSystem.addDirectory(home, 'temp', true, true);
+      const directory = desktop.fileSystem.addDirectory(getDirectory(Home), 'temp', true, true);
       openFavorite('Desktop');
       openFavorite('Home');
       open('temp');
@@ -167,26 +268,43 @@ describe("FinderView", () => {
   describe("creating files", () => {
     it("creates a directory", async () => {
       fireEvent.click(getHeaderButton('icon-create-directory'));
-      expect(finder.action).toMatchObject({ action: 'prompt', defaultValue: 'untitled folder' });
+      expect(finder.action).toMatchObject({
+        action: 'prompt',
+        prompt: "Enter the name of the new directory",
+        defaultValue: 'untitled folder'
+      });
 
       await answerPrompt('projects');
-      expect(desktop.fileSystem.getDirectory(`${Home}projects/`).ok).toBe(true);
+      expect(getDirectory(`${Home}projects/`)).toMatchObject({ editable: true, editableContent: true });
     });
 
     it("creates a text file", async () => {
       fireEvent.click(getHeaderButton('icon-create-file'));
-      expect(finder.action).toMatchObject({ action: 'prompt', defaultValue: 'untitled file' });
+      expect(finder.action).toMatchObject({
+        action: 'prompt',
+        prompt: "Enter the name of the text file",
+        defaultValue: 'untitled file'
+      });
 
       await answerPrompt('todo');
-      expect(desktop.fileSystem.getNode(`${Home}todo.txt`)).toMatchObject({ ok: true, value: { content: '' } });
+      expect(desktop.fileSystem.getNode(`${Home}todo.txt`)).toMatchObject({ ok: true, value: { content: '', editable: true } });
     });
 
-    it("shows an alert when the name is already taken", async () => {
-      fireEvent.click(getHeaderButton('icon-create-directory'));
-      await answerPrompt('Documents');
+    it.each([
+      ['directory', 'icon-create-directory', Home, 'Documents'],
+      ['text file', 'icon-create-file', `${Home}Documents/`, 'libraries']
+    ])("shows an alert when the name of the %s is already taken", async (_, icon, path, name) => {
+      if (path !== Home) { openFavorite('Documents'); }
+      const existing = files();
 
-      expect(finder.action?.action).toBe('alert');
-      expect(files()).toEqual(['Desktop', 'Documents', 'Trash']);
+      fireEvent.click(getHeaderButton(icon));
+      await answerPrompt(name);
+
+      expect(finder.action).toMatchObject({
+        action: 'alert',
+        alert: "The given name is already taken. Please choose a different name"
+      });
+      expect(getDirectory(path).children.toArray().map(entry => entry.node.name)).toEqual(existing);
     });
 
     it("isn't possible in a read-only directory", () => {

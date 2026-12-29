@@ -53,4 +53,57 @@ describe("mv", () => {
     expect(exists('todo.txt')).toBe(true);
     expect(writeResponse).toHaveBeenCalledExactlyOnceWith('mv: rename todo.txt to Documents/libraries.md: Duplicate filename');
   });
+
+  it.each(['mv projects Documents', 'mv projects/ Documents/'])("moves a directory with '%s'", (command) => {
+    shell.process('mkdir projects');
+    shell.process(command);
+
+    expect(exists('projects/')).toBe(false);
+    expect(exists('Documents/projects/')).toBe(true);
+    expect(writeResponse).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['todo', 'notes', 'notes'],
+    ['todo.txt', 'notes.txt', 'notes.txt'],
+    ['my.todo.txt', 'my.notes.txt', 'my.notes.txt'],
+    ['todo.txt', 'Documents/notes.txt', 'Documents/notes.txt']
+  ])("renames %s to %s", (source, target, expected) => {
+    shell.process(`touch ${source}`);
+    shell.process(`mv ${source} ${target}`);
+
+    expect(exists(source)).toBe(false);
+    expect(exists(expected)).toBe(true);
+    expect(writeResponse).not.toHaveBeenCalled();
+  });
+
+  it("refuses to move a directory to a name that already exists", () => {
+    shell.process('mkdir projects');
+    shell.process('mkdir Documents/projects');
+    shell.process('mv projects Documents/');
+
+    expect(exists('projects/')).toBe(true);
+    expect(writeResponse).toHaveBeenCalledExactlyOnceWith('mv: Documents/projects/: already exists');
+  });
+
+  it.each([
+    ['missing.txt', 'Documents', 'mv: rename missing.txt to Documents/missing.txt: No such file or directory'],
+    ['Desktop/readme.txt', 'missing/readme.txt', 'mv: rename Desktop/readme.txt to missing/readme.txt: No such file or directory'],
+    ['/bin/ls', 'Documents', 'mv: /bin/ls: Read-only file'],
+    ['Desktop/readme.txt', '/bin', 'mv: /bin/readme.txt: Read-only file system']
+  ])("refuses to move %s to %s", (source, target, message) => {
+    shell.process(`mv ${source} ${target}`);
+
+    expect(exists('Desktop/readme.txt')).toBe(true);
+    expect(desktop.fileSystem.getNode('/bin/ls').ok).toBe(true);
+    expect(writeResponse).toHaveBeenCalledExactlyOnceWith(message);
+  });
+
+  it.each(['mv', 'mv todo.txt'])("explains its usage for '%s'", (command) => {
+    shell.process('touch todo.txt');
+    shell.process(command);
+
+    expect(exists('todo.txt')).toBe(true);
+    expect(writeResponse).toHaveBeenCalledExactlyOnceWith('usage: mv source target');
+  });
 });

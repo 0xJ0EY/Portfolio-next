@@ -14,7 +14,8 @@
     "lint": "turbo run lint",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "test:mutation": "turbo run test:mutation --concurrency=1"
   },
   "devDependencies": {
     "eslint": "^10.17.0",

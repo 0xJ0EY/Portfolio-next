@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { fireEvent, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Window } from "@/components/WindowManagement/WindowCompositor";
 import { createDesktop, TestDesktop } from "@/test/desktop";
 import { openView } from "@/test/view";
@@ -45,8 +45,22 @@ describe("CalculatorView", () => {
     return current();
   }
 
+  // An error within an event handler doesn't reach the test, and would be reported as an uncaught error
+  function expectNoErrors(action: () => void): void {
+    const onError = vi.fn((evt: ErrorEvent) => { evt.preventDefault(); });
+    window.addEventListener('error', onError);
+
+    try {
+      action();
+      expect(onError).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener('error', onError);
+    }
+  }
+
   it("can be used with the buttons", () => {
     expect(current()).toBe('0');
+    expect(history()).toBe('');
 
     for (const name of ['1', '2', '+', '3', '.', '5']) { click(name); }
     expect(current()).toBe('12 + 3.5');
@@ -58,6 +72,35 @@ describe("CalculatorView", () => {
     click('AC');
     expect(current()).toBe('0');
     expect(history()).toBe('');
+  });
+
+  it.each(['1', '2', '3', '4', '5', '6', '7', '8', '9'])("enters a %s with its button", (digit) => {
+    click(digit);
+    expect(current()).toBe(digit);
+
+    click('0');
+    expect(current()).toBe(`${digit}0`);
+  });
+
+  it.each([
+    ['+', '8 + 2', '10'],
+    ['-', '8 - 2', '6'],
+    ['×', '8 * 2', '16'],
+    ['÷', '8 / 2', '4']
+  ])("calculates with the %s button", (operator, equation, answer) => {
+    for (const name of ['8', operator, '2']) { click(name); }
+    expect(current()).toBe(equation);
+
+    click('=');
+    expect(current()).toBe(answer);
+  });
+
+  it("can enter a percentage and correct it with the buttons", () => {
+    for (const name of ['5', '%']) { click(name); }
+    expect(current()).toBe('5%');
+
+    click('←');
+    expect(current()).toBe('5');
   });
 
   it("only uses the keyboard when the window is focused", () => {
@@ -76,6 +119,71 @@ describe("CalculatorView", () => {
     fireEvent.keyDown(window, { key: '1', ctrlKey: true });
 
     expect(current()).toBe('0');
+  });
+
+  it("ignores the keyboard after its window has been closed", () => {
+    type('1');
+    desktop.compositor.close(calculator.id);
+
+    expectNoErrors(() => type('2'));
+    expect(current()).toBe('1');
+  });
+
+  it("stops listening to the keyboard when it is removed", () => {
+    cleanup();
+
+    // The event would have been cancelled if it was still handled by the calculator
+    expect(fireEvent.keyDown(window, { key: '1' })).toBe(true);
+  });
+
+  it("only prevents the default action of the keys it uses", () => {
+    // E.g. "/" opens the quick find in Firefox
+    expect(fireEvent.keyDown(window, { key: '/' })).toBe(false);
+    expect(fireEvent.keyDown(window, { key: 'Tab' })).toBe(true);
+  });
+
+  it("ignores keys without a function", () => {
+    type('1 + 2');
+    press('Shift', 'a', 'ArrowLeft');
+
+    expect(current()).toBe('1 + 2');
+    expect(history()).toBe('');
+  });
+
+  it("calculates the answer with the = key", () => {
+    type('1 + 2 =');
+
+    expect(current()).toBe('3');
+  });
+
+  describe("when another element has the focus", () => {
+    let element: HTMLElement;
+
+    afterEach(() => { element.remove(); });
+
+    function pressWithin(tagName: string, properties: Partial<HTMLElement> = {}): void {
+      element = document.body.appendChild(document.createElement(tagName));
+      // jsdom doesn't implement isContentEditable
+      for (const [name, value] of Object.entries(properties)) { Object.defineProperty(element, name, { value }); }
+
+      fireEvent.keyDown(element, { key: '1' });
+    }
+
+    it.each([
+      ['input', {}],
+      ['textarea', {}],
+      ['div', { isContentEditable: true }]
+    ])("doesn't use the keys that are typed into an editable %s", (tagName, properties) => {
+      pressWithin(tagName, properties);
+
+      expect(current()).toBe('0');
+    });
+
+    it("uses the keys that are pressed while a button has the focus", () => {
+      pressWithin('button');
+
+      expect(current()).toBe('1');
+    });
   });
 
   it.each([
@@ -113,12 +221,23 @@ describe("CalculatorView", () => {
   it("supports negative values", () => {
     expect(calculate('-5 + 2')).toBe('-3');
     expect(calculate('-(1 + 2) * 2')).toBe('-6');
+    expect(calculate('-.5 + 2')).toBe('1.5');
   });
 
   it("completes an unfinished equation", () => {
     expect(calculate('5 +')).toBe('5');
     expect(calculate('2 * (3 + 4')).toBe('14');
     expect(history()).toBe('2 * ( 3 + 4 )');
+  });
+
+  it.each([
+    ['5 +', '5', '5'],
+    ['2 * (', '2', '2'],
+    ['2 * (-', '2', '2'],
+    ['2 * (3 + 4) -', '2 * ( 3 + 4 )', '14']
+  ])("removes the unfinished part of %s", (equation, expected, answer) => {
+    expect(calculate(equation)).toBe(answer);
+    expect(history()).toBe(expected);
   });
 
   it("adds a multiplication between a number and a parenthesis", () => {
@@ -131,7 +250,21 @@ describe("CalculatorView", () => {
       ["allows a single decimal separator", '1.2.3', '1.23'],
       ["replaces the operator", '1 + *', '1 *'],
       ["ignores a closing parenthesis that isn't opened", '1)', '1'],
-      ["ignores a second percent sign", '1%%', '1%']
+      ["ignores a second percent sign", '1%%', '1%'],
+      ["ignores a closing parenthesis when all of them are closed", '(1 + 2))', '( 1 + 2 )'],
+      ["ignores a percent sign without a number", '5 + %', '5 +'],
+      ["ignores a number after a percent sign", '10%5', '10%'],
+      ["ignores a number after a closing parenthesis", '(1 + 2)5', '( 1 + 2 )'],
+      ["ignores an operator after an opening parenthesis", '(+', '('],
+      ["adds a multiplication between a percentage and a parenthesis", '10%(', '10% * ('],
+      ["closes a parenthesis after a percentage", '(10%)', '( 10% )'],
+      ["adds a leading zero to a decimal after an operator", '5 + .5', '5 + 0.5'],
+      ["shows a negative number without a space", '-5', '-5'],
+      ["shows a negative number without a space within a group", '2 * (-5', '2 * ( -5'],
+      ["removes the negation when it is entered twice", '--', '0'],
+      ["subtracts from a negative number", '-5 -', '-5 -'],
+      ["subtracts from zero", '0 + -', '0 -'],
+      ["removes the negation within a group", '2 * (- +', '2 * (']
     ])("%s", (_, keys, expected) => {
       type(keys);
 
@@ -146,6 +279,48 @@ describe("CalculatorView", () => {
         press('Backspace');
         expect(current()).toBe(state);
       }
+    });
+
+    it.each([
+      ['Backspace', '10%', '10'],
+      ['Backspace', '2 * (', '2 *'],
+      ['Delete', '12', '1']
+    ])("removes the last character with %s from %s", (key, keys, expected) => {
+      type(keys);
+      press(key);
+
+      expect(current()).toBe(expected);
+    });
+
+    it("removes the digits of an inverted number before its sign", () => {
+      type('12');
+      click('inv');
+
+      for (const state of ['-1', '-', '0']) {
+        press('Backspace');
+        expect(current()).toBe(state);
+      }
+    });
+
+    it.each([
+      ['0', '0'],
+      ['0.0', '0.0'],
+      ['5 +', '5 +'],
+      ['2 * (', '2 * (']
+    ])("has nothing to invert for %s", (keys, expected) => {
+      type(keys);
+
+      expectNoErrors(() => click('inv'));
+      expect(current()).toBe(expected);
+    });
+
+    it("only inverts the last group", () => {
+      type('2 * (1 + 2)');
+      click('inv');
+      expect(current()).toBe('2 * -( 1 + 2 )');
+
+      click('inv');
+      expect(current()).toBe('2 * ( 1 + 2 )');
     });
 
     it("inverts the last number or group", () => {
@@ -187,6 +362,21 @@ describe("CalculatorView", () => {
       press('Enter');
       expect(current()).toBe('1');
       expect(history()).toBe('0.333333 * 3');
+    });
+
+    it.each([
+      ['1000000000000 * 1000000000000', '1000000000000000000000000'],
+      ['1500000000000 * 1000000000000', '1500000000000000000000000']
+    ])("shows every digit of the large answer of %s", (equation, expected) => {
+      expect(calculate(equation)).toBe(expected);
+    });
+
+    it("continues with an answer that is too small to be shown", () => {
+      expect(calculate('1 / 10000000')).toBe('0');
+
+      type('* 25000000');
+      press('Enter');
+      expect(current()).toBe('2.5');
     });
 
     it("stays rounded when the answer is inverted", () => {
@@ -232,6 +422,12 @@ describe("CalculatorView", () => {
       expect(current()).toBe('7');
     });
 
+    it("starts a new equation when a decimal separator is entered", () => {
+      type('.');
+
+      expect(current()).toBe('0.');
+    });
+
     it("can't edit the answer", () => {
       press('Backspace');
 
@@ -245,21 +441,17 @@ describe("CalculatorView", () => {
     type('1 + 1');
     expect(current()).toBe('Math error');
 
+    type('(');
+    expect(current()).toBe('Math error');
+
     press('Escape');
     expect(current()).toBe('0');
   });
 
   it.each(['1 / 0', '0 / 0'])("shows a math error for %s", (equation) => {
-    // An error within an event handler doesn't reach the test, and would be reported as an uncaught error
-    const onError = vi.fn((evt: ErrorEvent) => { evt.preventDefault(); });
-    window.addEventListener('error', onError);
+    expectNoErrors(() => calculate(equation));
 
-    try {
-      expect(calculate(equation)).toBe('Math error');
-      expect(onError).not.toHaveBeenCalled();
-    } finally {
-      window.removeEventListener('error', onError);
-    }
+    expect(current()).toBe('Math error');
   });
 
   it("can subtract from a number below one", () => {
@@ -286,14 +478,14 @@ describe("CalculatorView", () => {
   });
 
   it.each([
-    ['+', '2 +', '7'],
-    ['-', '2 * -', '-10']
+    ['+', '1 + 2 +', '8'],
+    ['-', '1 + 2 * -', '-9']
   ])("handles %s after a negation within an equation", (operator, expected, answer) => {
-    // Only leaves the negation of the second number
-    type('2 * 5');
+    // Only leaves the negation of the last number
+    type('1 + 2 * 5');
     click('inv');
     press('Backspace');
-    expect(current()).toBe('2 * -');
+    expect(current()).toBe('1 + 2 * -');
 
     type(operator);
     expect(current()).toBe(expected);

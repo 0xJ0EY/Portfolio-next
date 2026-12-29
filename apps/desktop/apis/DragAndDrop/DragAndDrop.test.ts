@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { DragAndDropService } from "./DragAndDrop";
+import { DragAndDropListener, DragAndDropService } from "./DragAndDrop";
 
 describe("DragAndDropService", () => {
   const files = { nodes: [] };
@@ -30,6 +30,22 @@ describe("DragAndDropService", () => {
     session.move(1, 1);
 
     expect(listener).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["the returned function", (_service: DragAndDropService, _listener: DragAndDropListener, unsubscribe: () => void) => { unsubscribe(); }],
+    ["unsubscribe", (service: DragAndDropService, listener: DragAndDropListener) => { service.unsubscribe(listener); }]
+  ])("only removes the given listener with %s", (_, remove) => {
+    const service = new DragAndDropService();
+    const [first, second] = [vi.fn(), vi.fn()];
+    service.subscribe(first);
+    const unsubscribe = service.subscribe(second);
+
+    remove(service, second, unsubscribe);
+    service.start(files, 0, 0);
+
+    expect(first).toHaveBeenCalledOnce();
+    expect(second).not.toHaveBeenCalled();
   });
 
   it("still informs the other listeners when one unsubscribes during an event", () => {

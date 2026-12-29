@@ -13,21 +13,25 @@ export function escapeArgument(value: string): string {
     .join('');
 }
 
+type Quote = typeof DoubleQuote | typeof SingleQuote;
+
 // A quoted part only ends at the same type of quote as it started with, so "it's" is a single part
-export function findEndOfQuote(command: string, start: number, quote: typeof DoubleQuote | typeof SingleQuote) {
-  let index = start + 1;
-
-  loop: while (index < command.length) {
+function findClosingQuote(command: string, start: number, quote: Quote): number | null {
+  for (let index = start + 1; index < command.length; index++) {
     const char = command[index];
-    index++;
 
-    switch (char) {
-      case Slash: { index++; continue loop; }
-      case quote: { return index; }
-    }
+    if (char === quote) { return index; }
+    if (char === Slash) { index++; }
   }
 
-  return index;
+  return null;
+}
+
+// Returns the index after the closing quote, or the end of the command when the quote isn't closed
+export function findEndOfQuote(command: string, start: number, quote: Quote): number {
+  const closingQuote = findClosingQuote(command, start, quote);
+
+  return closingQuote !== null ? closingQuote + 1 : command.length;
 }
 
 export function parseCommand(command: string): string[] {
@@ -62,7 +66,7 @@ export function parseCommand(command: string): string[] {
         // Only get the content between the quotes
         // If nothing is in the chars buffer yet, handle it as an escaped command
         const sliceStart = chars.length === 0 ? index + 1 : index;
-        const sliceEnd = chars.length === 0 ? endOfQuote - 1 : endOfQuote;
+        const sliceEnd = chars.length === 0 ? findClosingQuote(command, index, char) ?? endOfQuote : endOfQuote;
 
         const content = command.slice(sliceStart, sliceEnd);
 

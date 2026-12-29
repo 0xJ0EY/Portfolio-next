@@ -15,6 +15,12 @@ function createArea(): Area {
   return new Area(grid, { x: 0, y: 1 }, { x: 3, y: 1 });
 }
 
+function draw(area: Area): string[] {
+  const symbols: Record<AreaTile, string> = { wall: '#', open: ' ', start: 'S', end: 'E' };
+
+  return area.getGrid().map(row => row.map(tile => symbols[tile]).join(''));
+}
+
 function canReachEnd(area: Area): boolean {
   const visited = new Set<string>();
   const points: Point[] = [area.getStart()];
@@ -90,6 +96,76 @@ describe("area generation", () => {
     });
   });
 
+  it("surrounds an open field with walls", () => {
+    vi.spyOn(Math, "random").mockReturnValueOnce(0).mockReturnValueOnce(0.99);
+
+    expect(draw(generateOpenFieldArea(6, 5))).toEqual([
+      '######',
+      'S    #',
+      '#    #',
+      '#    E',
+      '######'
+    ]);
+  });
+
+  it.each([
+    ["on every other column of an uneven width", 7, '# # # #'],
+    ["on every other column of an uneven width", 9, '# # # # #'],
+    ["from both sides of an even width", 10, '# #  # # #'],
+    ["from both sides of an even width", 12, '# # #  # # #']
+  ])("places the pipes %s of %d", (_, width, pipes) => {
+    // The opening of every pipe is halfway the height
+    vi.spyOn(Math, "random").mockReturnValue(0.5);
+
+    const wall = '#'.repeat(width);
+    const middle = `S${' '.repeat(width - 2)}E`;
+
+    expect(draw(generatePipes(width, 5))).toEqual([wall, pipes, middle, pipes, wall]);
+  });
+
+  it("carves a maze in a random direction, until there is no room left", () => {
+    const random = vi.spyOn(Math, "random");
+    random.mockReturnValueOnce(0.3); // The height of the start
+
+    // The order of the directions for every tile, which results in left, down, right and up
+    let calls = 0;
+    random.mockImplementation(() => [0.5, 0.9, 0.7, 0.1][calls++ % 4]);
+
+    expect(draw(generateMaze(7, 7))).toEqual([
+      '#######',
+      '##    #',
+      'S # ###',
+      '# #   #',
+      '# ### E',
+      '#     #',
+      '#######'
+    ]);
+  });
+
+  it.each([[7, 7], [21, 11], [40, 20]])("generates a maze of %d by %d with a single path between every tile", (width, height) => {
+    const rng = new PRNG(`maze-${width}x${height}`);
+    vi.spyOn(Math, "random").mockImplementation(() => unwrap(rng.random()) ?? 0);
+
+    const rows = draw(generateMaze(width, height));
+    const isOpen = (x: number, y: number) => rows[y][x] === ' ';
+
+    let tiles = 0;
+    let connections = 0;
+
+    for (let y = 1; y < height - 1; y++) {
+      for (let x = 1; x < width - 1; x++) {
+        if (!isOpen(x, y)) { continue; }
+
+        tiles++;
+        if (isOpen(x + 1, y)) { connections++; }
+        if (isOpen(x, y + 1)) { connections++; }
+      }
+    }
+
+    // Every additional connection would result in a loop
+    expect(connections).toBe(tiles - 1);
+  });
+
   it("always places the end of a maze next to an open tile", () => {
     // The tile at this height isn't part of the maze
     vi.spyOn(Math, "random").mockReturnValue(0.9);
@@ -117,6 +193,31 @@ describe("AreaView", () => {
     await vi.runAllTimersAsync();
     await visiting;
   }
+
+  it("is empty without any data", () => {
+    const view = new AreaView();
+
+    expect([view.getWidth(), view.getHeight()]).toEqual([0, 0]);
+    expect(view.getTile(0, 0)).toBeNull();
+  });
+
+  it("has the size of the area", () => {
+    expect([view.getWidth(), view.getHeight()]).toEqual([4, 3]);
+  });
+
+  it("hasn't visited the tiles outside of the area", () => {
+    expect(view.hasVisited(-1, 1)).toBe(false);
+    expect(view.hasVisited(1, 3)).toBe(false);
+  });
+
+  it("only shows the exact points of the happy path", () => {
+    view.setData(generateOpenFieldArea(5, 5));
+    view.setHappyPath([{ x: 2, y: 2 }]);
+
+    expect(view.getTile(2, 2)).toBe('happy-path');
+    expect(view.getTile(2, 1)).toBe('open');
+    expect(view.getTile(1, 2)).toBe('open');
+  });
 
   it("shows the visited tiles and the happy path", async () => {
     await visit(1, 1);
@@ -153,5 +254,8 @@ describe("AreaView", () => {
 
     expect(view.rerender()).toBe(true);
     expect(view.rerender()).toBe(false);
+
+    view.clearVisited();
+    expect(view.rerender()).toBe(true);
   });
 });

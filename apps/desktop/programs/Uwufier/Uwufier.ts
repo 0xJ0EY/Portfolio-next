@@ -71,12 +71,12 @@ function passesThreshold(rng: PRNG, threshold: number): boolean {
 
 function replaceWords(words: string[], changeTracker: Set<number>): string[] {
   function formatReplacement(slice: string, replacement: string): string {
-    if (isCapitalized(slice)) {
-      return capitalize(replacement);
-    }
-
     if (isUpperCase(slice)) {
       return replacement.toUpperCase();
+    }
+
+    if (isCapitalized(slice)) {
+      return capitalize(replacement);
     }
 
     if (isLowerCase(slice)) {

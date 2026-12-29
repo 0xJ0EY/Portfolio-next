@@ -1,0 +1,10 @@
+{
+  "$schema": "../../node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "mutate": ["**/*.ts", "!**/*.test.ts"],
+  "ignorePatterns": [".turbo"],
+  "ignoreStatic": true,
+  "cleanTempDir": "always",
+  "reporters": ["clear-text", "html"],
+  "thresholds": { "high": 80, "low": 60, "break": null }
+}

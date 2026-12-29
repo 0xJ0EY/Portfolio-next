@@ -1,0 +1,64 @@
+name: Mutation test
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to the pull request makes the previous run obsolete
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          # Uses the version in "engines"
+          node-version-file: package.json
+          cache: npm
+
+      - run: npm ci
+
+      # Reuses the results of the previous run of this pull request, so only the changes are tested.
+      # Stryker only detects changes in the mutated files and the tests. The key contains the other files that
+      # can influence the results, when one of these changes everything is tested again.
+      - uses: actions/cache/restore@v6
+        id: cache
+        with:
+          path: |
+            apps/*/reports/stryker-incremental.json
+            packages/*/reports/stryker-incremental.json
+          key: mutation-${{ hashFiles('package-lock.json', 'apps/*/stryker.config.*', 'packages/*/stryker.config.*', 'packages/*/*.ts', 'apps/desktop/vitest.config.mts', 'apps/desktop/test/**', 'apps/desktop/public/locales/**') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            mutation-${{ hashFiles('package-lock.json', 'apps/*/stryker.config.*', 'packages/*/stryker.config.*', 'packages/*/*.ts', 'apps/desktop/vitest.config.mts', 'apps/desktop/test/**', 'apps/desktop/public/locales/**') }}-
+
+      # Only fails when the tests or Stryker itself fail, a low mutation score is allowed.
+      # --continue tests every project, instead of stopping at the first one that fails.
+      - run: npm run test:mutation -- --continue -- --incremental
+
+      # Also when cancelled or failed, as the results up to that point can still be reused
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: |
+            apps/*/reports/stryker-incremental.json
+            packages/*/reports/stryker-incremental.json
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: mutation-reports
+          path: |
+            apps/*/reports/mutation
+            packages/*/reports/mutation
+          if-no-files-found: ignore

@@ -35,10 +35,16 @@ describe("rectangle intersection", () => {
 });
 
 describe("point inside rectangle", () => {
-  it("only matches points within the edges", () => {
-    expect(pointInsideRectangle({ x: 5, y: 5 }, rect)).toBe(true);
-    expect(pointInsideRectangle({ x: 0, y: 5 }, rect)).toBe(false);
-    expect(pointInsideRectangle({ x: 5, y: 11 }, rect)).toBe(false);
+  it.each([
+    ["the center", { x: 5, y: 5 }, true],
+    ["the left edge", { x: 0, y: 5 }, false],
+    ["the right edge", { x: 10, y: 5 }, false],
+    ["the top edge", { x: 5, y: 0 }, false],
+    ["the bottom edge", { x: 5, y: 10 }, false],
+    ["a point to the right", { x: 11, y: 5 }, false],
+    ["a point above", { x: 5, y: -1 }, false]
+  ])("only matches points within the edges: %s", (_, point, expected) => {
+    expect(pointInsideRectangle(point, rect)).toBe(expected);
   });
 
   it("can check multiple rectangles", () => {

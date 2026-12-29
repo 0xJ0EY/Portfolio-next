@@ -1,7 +1,6 @@
 import { Shell } from "@/applications/Terminal/Shell";
 import { SystemAPIs } from "@/components/OperatingSystem";
-import { ProgramConfig } from "../Programs";
-import { getAbsolutePath } from "@/apis/FileSystem/FileSystem";
+import { ProgramConfig, getAbsolutePathFromArgs } from "../Programs";
 
 function Open(shell: Shell, args: string[], apis: SystemAPIs): void {
   function openNode(shell: Shell, path: string): boolean {
@@ -14,7 +13,7 @@ function Open(shell: Shell, args: string[], apis: SystemAPIs): void {
   }
 
   const fs = apis.fileSystem;
-  let path = args[1] ?? null;
+  const path = args[1] ?? null;
 
   if (!path) {
     shell.getTerminal().writeResponseLines([
@@ -27,11 +26,7 @@ function Open(shell: Shell, args: string[], apis: SystemAPIs): void {
     return;
   }
 
-  if (!path.startsWith('/')) {
-    path = shell.getPath() + '/' + path;
-  }
-
-  const absolutePath = getAbsolutePath(path);
+  const absolutePath = getAbsolutePathFromArgs(path, shell);
   const isDirectory = absolutePath.endsWith('/');
 
   // If the file path is not a directory, also try attempting opening the directory with the same name

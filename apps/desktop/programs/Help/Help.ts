@@ -23,6 +23,7 @@ function Help(shell: Shell): void {
     command('ls', 'Lists directory content.'),
     command('mkdir', 'Create a new directory.'),
     command('touch', 'Create a new text file.'),
+    command('mv', 'Moves or renames files and directories.'),
     command('rm', 'Removes files or directories.'),
     command('pwd', 'Prints Path of current working directory.'),
     command('clear', 'Clear the terminal screen.'),

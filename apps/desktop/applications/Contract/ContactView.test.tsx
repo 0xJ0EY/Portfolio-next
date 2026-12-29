@@ -52,6 +52,40 @@ describe("ContactView", () => {
     expect(document.activeElement).toBe(getInput('Name'));
   });
 
+  it("starts with an empty form", () => {
+    for (const name of ['Name', 'Email', 'Company', 'Message']) { expect(getInput(name).value).toBe(''); }
+  });
+
+  it("labels the fields", () => {
+    expect(screen.getByLabelText('*Name:')).toBe(getInput('Name'));
+    expect(screen.getByLabelText('*Email:')).toBe(getInput('Email'));
+    expect(screen.getByLabelText('Company (optional):')).toBe(getInput('Company'));
+    expect(screen.getByLabelText('*Message:')).toBe(getInput('Message'));
+  });
+
+  it("explains the form", () => {
+    expect(screen.getByText('All messages will be forwarded straight to my personal inbox')).toBeDefined();
+    expect(screen.getByText((_, element) => element?.textContent === '* = Required')).toBeDefined();
+  });
+
+  it("shows my email address in the selected language", async () => {
+    const getParagraph = () => screen.getByRole("link", { name: "contact@joeyderuiter.me" }).closest("p")?.textContent;
+
+    expect(getParagraph()).toBe('Email:\u00a0contact@joeyderuiter.me');
+    expect(screen.getByText(/^I am currently not contracted/)).toBeDefined();
+
+    await act(async () => { await i18next.changeLanguage('nl'); });
+
+    expect(getParagraph()).toBe('E-mail:\u00a0contact@joeyderuiter.me');
+    expect(screen.getByText(/^Momenteel ben ik niet contract gebonden/)).toBeDefined();
+  });
+
+  it.each(['name', 'email', 'message'])("can't be sent without the %s", (name) => {
+    fillIn({ ...Input, [name]: '' });
+
+    expect(getSubmitButton().disabled).toBe(true);
+  });
+
   it("can only be sent when the required fields are filled in", () => {
     expect(getSubmitButton().disabled).toBe(true);
 
@@ -70,13 +104,48 @@ describe("ContactView", () => {
     fillIn(Input);
     await submit();
 
-    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/contact', expect.objectContaining({ method: 'POST' }));
+    expect(fetch).toHaveBeenCalledExactlyOnceWith('/api/contact', expect.objectContaining({
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' }
+    }));
     expect(JSON.parse(fetch.mock.calls[0][1]?.body as string)).toEqual(Input);
 
     expect(screen.getByText(Processed)).toBeDefined();
     expect(screen.queryByText(Failed)).toBeNull();
-    expect(getInput('Message').value).toBe('');
-    expect(getInput('Message').disabled).toBe(false);
+
+    for (const name of ['Name', 'Email', 'Company', 'Message']) {
+      expect(getInput(name).value).toBe('');
+      expect(getInput(name).disabled).toBe(false);
+    }
+  });
+
+  it("sends the company", async () => {
+    fetch.mockResolvedValue(new Response());
+    fillIn({ ...Input, company: 'Example' });
+    await submit();
+
+    expect(JSON.parse(fetch.mock.calls[0][1]?.body as string)).toEqual({ ...Input, company: 'Example' });
+    expect(getInput('Company').value).toBe('');
+  });
+
+  it("can't be changed or sent again while it is being sent", async () => {
+    const { promise, resolve } = Promise.withResolvers<Response>();
+    fetch.mockReturnValue(promise);
+    fillIn(Input);
+    await submit();
+
+    for (const name of ['Name', 'Email', 'Company', 'Message']) { expect(getInput(name).disabled).toBe(true); }
+    expect(getSubmitButton().disabled).toBe(true);
+
+    await act(async () => { resolve(new Response()); });
+    expect(getInput('Name').disabled).toBe(false);
+  });
+
+  it("doesn't reload the page when it is submitted", async () => {
+    fetch.mockResolvedValue(new Response());
+    fillIn(Input);
+
+    await act(async () => { expect(fireEvent.submit(getSubmitButton())).toBe(false); });
   });
 
   describe.each([
@@ -105,6 +174,15 @@ describe("ContactView", () => {
 
       expect(screen.queryByText(Failed)).toBeNull();
       expect(screen.getByText(Processed)).toBeDefined();
+    });
+
+    it("hides the error while it is sent again", async () => {
+      const { promise, resolve } = Promise.withResolvers<Response>();
+      fetch.mockReturnValue(promise);
+      await submit();
+      expect(screen.queryByRole("alert")).toBeNull();
+
+      await act(async () => { resolve(new Response()); });
     });
   });
 

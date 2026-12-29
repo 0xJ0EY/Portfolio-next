@@ -13,6 +13,21 @@ describe("PRNG", () => {
     expect(generate("seed", 10)).toEqual(generate("seed", 10));
   });
 
+  // The output has to stay the same between releases, not just within a single run
+  it.each([
+    ["", [0.961405191803351, 0.21966408262960613, 0.6460839887149632]],
+    ["seed", [0.9367527104914188, 0.0679422018583864, 0.9853161729406565]],
+    ["Hello world", [0.3148252982646227, 0.593010620214045, 0.889115137513727]]
+  ])("generates a known sequence for the seed '%s'", (seed, expected) => {
+    expect(generate(seed, 3)).toEqual(expected);
+  });
+
+  it("scales the values to the range", () => {
+    const expected = generate("seed", 10).map(value => 10 + (value ?? 0) * 20);
+
+    expect(generate("seed", 10, 10, 30)).toEqual(expected);
+  });
+
   it("generates another sequence for another seed", () => {
     expect(generate("seed", 10)).not.toEqual(generate("other", 10));
   });
@@ -28,7 +43,10 @@ describe("PRNG", () => {
     }
   });
 
-  it.each([[2, 1], [1, 1]])("returns an error for the range %d to %d", (min, max) => {
-    expect(new PRNG("seed").random(min, max).ok).toBe(false);
+  it.each([
+    [2, 1, "The minimum value must be below the maximum value"],
+    [1, 1, "The minimum value cannot equal the maximum value"]
+  ])("returns an error for the range %d to %d", (min, max, message) => {
+    expect(new PRNG("seed").random(min, max)).toEqual({ ok: false, value: new Error(message) });
   });
 });

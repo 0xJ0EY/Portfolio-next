@@ -49,7 +49,7 @@ function Touch(shell: Shell, args: string[], apis: SystemAPIs): void {
     return;
   }
 
-  const absolutePath = getAbsolutePathFromArgs(path, shell, true);
+  const absolutePath = getAbsolutePathFromArgs(path, shell);
 
   createSequentialDirectory(shell, fs, absolutePath);
 }
