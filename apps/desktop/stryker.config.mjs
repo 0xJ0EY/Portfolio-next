@@ -19,6 +19,10 @@ const config = {
   ignorePatterns: [".next", ".turbo", "/public/**", "!/public/locales/**"],
   // Mutants that only run while loading a file would each require the full test suite
   ignoreStatic: true,
+  // A timeout counts as a detected mutant. With the defaults, mutants that are covered by most of the tests
+  // (e.g. in the file system) time out because the tests are slow, instead of because of an infinite loop
+  timeoutMS: 60000,
+  timeoutFactor: 4,
   cleanTempDir: "always",
   reporters: ["clear-text", "html"],
   // A low score doesn't fail the run, set "break" once there is a baseline to compare against
