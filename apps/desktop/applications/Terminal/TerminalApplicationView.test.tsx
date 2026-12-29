@@ -50,6 +50,49 @@ describe("TerminalApplicationView", () => {
     expect(terminal.focus).toHaveBeenCalledOnce();
   });
 
+  it("only focuses the terminal once when the focus changes multiple times", () => {
+    const [terminal] = vi.mocked(Terminal).mock.instances;
+    vi.mocked(terminal.focus).mockClear();
+
+    desktop.compositor.focus(window.id, true);
+    desktop.compositor.focus(window.id, true);
+    vi.runAllTimers();
+
+    expect(terminal.focus).toHaveBeenCalledOnce();
+  });
+
+  it("doesn't take the focus when something else happens to the window", () => {
+    const [terminal] = vi.mocked(Terminal).mock.instances;
+    vi.mocked(terminal.focus).mockClear();
+
+    desktop.compositor.setBounds(window.id, { x: 0 });
+    vi.runAllTimers();
+
+    expect(terminal.focus).not.toHaveBeenCalled();
+  });
+
+  it("doesn't focus the terminal anymore when the window is closed right after it was focused", () => {
+    const [terminal] = vi.mocked(Terminal).mock.instances;
+    vi.mocked(terminal.focus).mockClear();
+
+    desktop.compositor.focus(window.id, true);
+    cleanup();
+    vi.runAllTimers();
+
+    expect(terminal.focus).not.toHaveBeenCalled();
+  });
+
+  it("doesn't respond to the window anymore after it is closed", () => {
+    const [terminal] = vi.mocked(Terminal).mock.instances;
+    vi.mocked(terminal.focus).mockClear();
+
+    cleanup();
+    desktop.compositor.focus(window.id, true);
+    vi.runAllTimers();
+
+    expect(terminal.focus).not.toHaveBeenCalled();
+  });
+
   it("disposes the terminal when the window is closed", () => {
     const [manager] = vi.mocked(TerminalManager).mock.instances;
     cleanup();

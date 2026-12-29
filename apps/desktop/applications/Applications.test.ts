@@ -45,10 +45,28 @@ describe("Applications", () => {
 
     const { application } = window;
     expect(application.config().appName).toBe(appName);
-    expect(application.menuEntries()[0].name).toBe(application.config().displayName);
+    expect(application.menuEntries()).toEqual([
+      { displayOptions: { boldText: true }, name: application.config().displayName, items: [] }
+    ]);
 
     desktop.compositor.close(window.id);
     expect(desktop.manager.listApplications()).not.toContain(application);
+  });
+
+  it.each([
+    ['About.app', { x: 160, y: 100, width: 960, height: 668 }],
+    ['Algorithms.app', { x: 290, y: 70, width: 700, height: 650 }],
+    ['Calculator.app', { x: 490, y: 90, width: 300, height: 400 }],
+    ['Contact.app', { x: 256, y: 90, width: 768, height: 600 }],
+    ['Doom.app', { x: 200, y: 200, width: 580, height: 398 }],
+    ['Image.app', { x: 200, y: 200, width: 400, height: 400 }],
+    ['Notes.app', { x: 200, y: 200, width: 400, height: 400 }],
+    ['Skills.app', { x: 290, y: 95, width: 700, height: 600 }],
+    ['Terminal.app', { x: 150, y: 150, width: 600, height: 450 }]
+  ])("%s opens at its own position and size", (appName, bounds) => {
+    desktop.manager.open(`/Applications/${appName}`);
+
+    expect(desktop.windows()).toMatchObject([bounds]);
   });
 
   it.each(multipleWindows)("%s opens another window when it is already running", (appName) => {
@@ -87,12 +105,19 @@ describe("Applications", () => {
       desktop.manager.open('/Applications/Finder.app');
       desktop.manager.open('/Applications/Finder.app /Applications/');
 
-      expect(desktop.windows().map(window => window.args)).toEqual(['/Users/joey/', '/Applications/']);
+      expect(desktop.windows()).toMatchObject([
+        { title: 'Finder', args: '/Users/joey/' },
+        { title: 'Finder', args: '/Applications/' }
+      ]);
     });
 
     it("can open a window from the menu bar", () => {
       const [finder] = desktop.manager.listApplications();
-      const [item] = finder.menuEntries()[0].items;
+      const [menu] = finder.menuEntries();
+      expect(menu).toMatchObject({ displayOptions: { boldText: true }, name: 'Finder' });
+
+      const [item] = menu.items;
+      expect(item).toMatchObject({ kind: 'action', value: 'Open window' });
 
       if (item.kind === 'action') { item.action(); }
 
@@ -120,6 +145,13 @@ describe("Applications", () => {
       openFile('my notes');
 
       expect(desktop.windows()).toMatchObject([{ title: 'Notes', args: '/Users/joey/Documents/my notes.txt' }]);
+    });
+
+    it("only opens files on behalf of one of its windows", () => {
+      const [finder] = desktop.manager.listApplications();
+      finder.on({ kind: 'finder-open-file-event', path: '/Users/joey/Documents/libraries.txt' });
+
+      expect(desktop.windows()).toEqual([]);
     });
 
     it("opens files with double quotes in their name", () => {

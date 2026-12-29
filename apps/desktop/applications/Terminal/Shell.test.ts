@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { unwrap } from "result";
 import { FileSystemDirectory, FileSystemTextFile } from "@/apis/FileSystem/FileSystem";
 import { Program } from "@/programs/Programs";
 import { createDesktop, TestDesktop } from "@/test/desktop";
@@ -82,6 +83,25 @@ describe("Shell", () => {
       expect(run('PWD')).toEqual([Home]);
     });
 
+    it.each(['"pwd"', "'pwd'", '\\p\\w\\d'])("runs a program when its whole name is quoted or escaped, with %s", (command) => {
+      expect(run(command)).toEqual([Home]);
+    });
+
+    it("only runs the programs within /bin", () => {
+      desktop.fileSystem.addTextFile(getDirectory('/bin'), 'notes', '', true, '');
+
+      expect(run('notes')).toEqual(['jsh: command not found: notes']);
+    });
+
+    it("doesn't pass the output of the previous command to the program", () => {
+      const program = vi.fn();
+      addProgram('test', program);
+      run('pwd');
+      run('test');
+
+      expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test'], desktop.apis);
+    });
+
     it("passes the arguments to the program", () => {
       const program = vi.fn();
       addProgram('test', program);
@@ -110,9 +130,10 @@ describe("Shell", () => {
 
       run('ps {hostname} in {path}');
       shell.changeHostname('test');
+      expect(shell.getHostname()).toBe('test');
       expect(shell.getPromptString()).toBe('test in ~ ');
 
-      expect(run('ps')).not.toEqual([]);
+      expect(run('ps')).toEqual(['jsh: ps requires a value to be set', 'possible variables: {hostname}, {path}']);
       expect(shell.getPromptString()).toBe('test in ~ ');
     });
 
@@ -142,7 +163,9 @@ describe("Shell", () => {
       [`${Home}a/b/c/`, 'a/b/c/'],
       ['/', '/'],
       ['/Users/', '/Users/'],
-      ['/Applications/', '/Applications/']
+      ['/Applications/', '/Applications/'],
+      ['/Users/other/', '/Users/other/'],
+      ['/other/joey/', '/other/joey/']
     ])("shows %s as %s", (path, expected) => {
       shell.changeDirectory(path);
 
@@ -174,6 +197,22 @@ describe("Shell", () => {
 
       expect(shell.getPath()).toBe(`${Home}new/`);
       expect(terminal.refreshPrompt).toHaveBeenCalled();
+    });
+
+    it("follows the home directory from the start", () => {
+      desktop.fileSystem.renameNode(getDirectory(Home), 'new');
+
+      expect(shell.getPath()).toBe('/Users/new/');
+      expect(shell.getRelativePath()).toBe('/Users/new/');
+      expect(terminal.refreshPrompt).toHaveBeenCalled();
+    });
+
+    it("can be a directory that doesn't exist", () => {
+      expect(() => shell.changeDirectory('/unknown/')).not.toThrow();
+      expect(shell.getPath()).toBe('/unknown/');
+
+      // There is no directory to unsubscribe from
+      expect(() => shell.dispose()).not.toThrow();
     });
 
     it("moves to the parent when the directory is deleted", () => {
@@ -222,7 +261,43 @@ describe("Shell", () => {
       expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test', 'she said "hi there"'], desktop.apis);
     });
 
-    it.each(['test "a | b > c"', 'test a\\ \\|\\ b\\ \\>\\ c'])("doesn't handle the symbols in '%s' as a pipe or redirection", (command) => {
+    it("passes every line of the output", () => {
+      const program = vi.fn();
+      addProgram('lines', (shell) => { shell.getTerminal().writeResponseLines(['one', 'two']); });
+      addProgram('test', program);
+      run('lines | test');
+
+      expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test', 'one\r\ntwo'], desktop.apis);
+    });
+
+    it("doesn't pass an argument when there is no output", () => {
+      const program = vi.fn();
+      addProgram('silent', () => {});
+      addProgram('test', program);
+      run('silent | test');
+
+      expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test'], desktop.apis);
+    });
+
+    it("doesn't pass output that has been written to a file", () => {
+      const program = vi.fn();
+      addProgram('test', program);
+      run('pwd > output.txt | test');
+
+      expect(readFile(`${Home}output.txt`)).toBe(Home);
+      expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test'], desktop.apis);
+    });
+
+    it("still handles a pipe that is after an escaped symbol", () => {
+      const program = vi.fn();
+      addProgram('test', program);
+      addTextFile('my notes', 'content');
+      run('cat my\\ notes.txt | test');
+
+      expect(program).toHaveBeenCalledExactlyOnceWith(shell, ['test', 'content'], desktop.apis);
+    });
+
+    it.each(['test "a | b > c"', "test 'a | b > c'", 'test a\\ \\|\\ b\\ \\>\\ c'])("doesn't handle the symbols in '%s' as a pipe or redirection", (command) => {
       const program = vi.fn();
       addProgram('test', program);
 
@@ -259,6 +334,21 @@ describe("Shell", () => {
 
       // The output of the next command should be shown again
       expect(run('pwd')).toEqual([Home]);
+    });
+
+    it("writes every line to a file that can be edited", () => {
+      addProgram('lines', (shell) => { shell.getTerminal().writeResponseLines(['one', 'two']); });
+      run('lines > output.txt');
+
+      expect(readFile(`${Home}output.txt`)).toBe('one\r\ntwo');
+      expect(unwrap(desktop.fileSystem.getNode(`${Home}output.txt`))).toMatchObject({ editable: true });
+    });
+
+    it("doesn't create a file when there is another symbol instead of a file name", () => {
+      const addTextFile = vi.spyOn(desktop.fileSystem, "addTextFile");
+      run('pwd > | pwd');
+
+      expect(addTextFile).not.toHaveBeenCalled();
     });
 
     it("strips the colors from the output", () => {

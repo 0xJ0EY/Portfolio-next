@@ -106,6 +106,37 @@ describe("path finding algorithms", () => {
       expect(new Set(visited)).toEqual(new Set(['0,0', '1,0', '0,1', '1,1']));
     });
 
+    it("stops as soon as the end is reached", async () => {
+      const view = createView([
+        '     ',
+        '  E  ',
+        '     ',
+        'S    '
+      ]);
+      const visit = vi.spyOn(view, "visit");
+
+      await findPath(algorithm, view);
+
+      const ends = visit.mock.calls.filter(([x, y]) => x === 2 && y === 1);
+      expect(ends).toHaveLength(1);
+      expect(visit.mock.lastCall).toEqual([2, 1]);
+    });
+
+    it("visits every tile only once", async () => {
+      const view = createView([
+        'S    #E',
+        '     # ',
+        '     # ',
+      ]);
+      const visit = vi.spyOn(view, "visit");
+
+      await findPath(algorithm, view);
+
+      const visited = visit.mock.calls.map(([x, y]) => `${x},${y}`);
+      expect(visited).toHaveLength(15);
+      expect(new Set(visited).size).toBe(15);
+    });
+
     it("stops when it is aborted", async () => {
       const view = createView([
         '#######',
@@ -135,5 +166,21 @@ describe("path finding algorithms", () => {
     ]);
 
     expect(await findPath(getAlgorithm(Bfs), view)).toHaveLength(7);
+  });
+
+  // The end is in every direction, to make sure that the distance isn't only correct for one of them
+  it.each([
+    ["bottom right", ['S      ', '       ', '       ', '      E']],
+    ["top left", ['E      ', '       ', '       ', '      S']],
+    ["top right", ['      E', '       ', '       ', 'S      ']]
+  ])("A* search goes straight to an end at the %s", async (_, rows) => {
+    const view = createView(rows);
+    const visit = vi.spyOn(view, "visit");
+
+    const path = await findPath(getAlgorithm(Astar), view);
+
+    // The end is six columns and three rows away, so there are no visits besides the shortest path
+    expect(path).toHaveLength(10);
+    expect(visit).toHaveBeenCalledTimes(10);
   });
 });

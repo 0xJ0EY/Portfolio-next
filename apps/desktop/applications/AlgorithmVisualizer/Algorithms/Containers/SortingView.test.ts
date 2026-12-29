@@ -46,6 +46,29 @@ describe("SortView", () => {
 
     expect(getValues(view)).toEqual([5, 2]);
     expect(getColors(view)).toEqual(['green', 'white']);
+    expect(view.accessIndicesList).toEqual([0]);
+  });
+
+  it("marks a replaced entry as red by default", async () => {
+    const view = createView(1, 2);
+    await finish(view.set(1, { value: 5, color: 'white' }));
+
+    expect(getColors(view)).toEqual(['white', 'red']);
+  });
+
+  it("can change the time that it takes to access an entry", async () => {
+    const view = createView(1, 2);
+    view.setDelay(20);
+    expect(view.getDelay()).toBe(20);
+
+    const callback = vi.fn();
+    void view.set(0, { value: 5, color: 'white' }).then(callback);
+
+    await vi.advanceTimersByTimeAsync(19);
+    expect(callback).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    expect(callback).toHaveBeenCalledOnce();
   });
 
   it("only has to be rendered again after a change", () => {
@@ -67,6 +90,18 @@ describe("SortView", () => {
 
       expect(await finish(verifySort(view, new AbortController().signal))).toBe(true);
       expect(getColors(view)).toEqual(['green', 'green', 'green', 'green']);
+      expect(view.accessIndicesList).toEqual([1, 2, 3, 3]);
+    });
+
+    it("shows which entry is being verified", async () => {
+      const view = createView(1, 2, 3);
+      const verifying = verifySort(view, new AbortController().signal);
+      expect(getColors(view)).toEqual(['green', 'red', 'white']);
+
+      await vi.advanceTimersByTimeAsync(4);
+      expect(getColors(view)).toEqual(['green', 'green', 'red']);
+
+      await finish(verifying);
     });
 
     it("fails when the entries aren't sorted", async () => {
