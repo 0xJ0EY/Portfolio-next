@@ -37,8 +37,7 @@ describe("parseRequestFromChild", () => {
   ])("returns an error for %s", (_, data) => {
     const result = parseRequestFromChild(new MessageEvent("message", { data }));
 
-    expect(result.ok).toBe(false);
-    expect(result.value).toBeInstanceOf(Error);
+    expect(result).toEqual({ ok: false, value: new Error("Not a deserializable data structure") });
   });
 });
 

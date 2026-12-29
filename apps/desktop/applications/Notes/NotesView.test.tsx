@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { unwrap } from "result";
 import { FileSystemTextFile } from "@/apis/FileSystem/FileSystem";
 import type { Window } from "@/components/WindowManagement/WindowCompositor";
@@ -62,10 +62,41 @@ describe("NotesView", () => {
       expect(file.content).toBe('changed');
     });
 
+    it("lets others know when the file is saved", () => {
+      const onFileEvent = vi.fn();
+      desktop.fileSystem.subscribe(file, onFileEvent);
+
+      write('changed');
+      expect(onFileEvent).not.toHaveBeenCalled();
+
+      save();
+      expect(onFileEvent.mock.calls).toEqual([[{ kind: 'update' }]]);
+    });
+
     it("updates the title when the file is renamed", () => {
+      const onWindowEvent = vi.fn();
+      desktop.compositor.subscribe(onWindowEvent);
+
       act(() => { desktop.fileSystem.renameNode(file, 'renamed'); });
 
       expect(window.title).toBe(`${Documents}renamed.txt - Notes`);
+      expect(onWindowEvent).toHaveBeenCalledWith(expect.objectContaining({ event: 'update_window', windowId: window.id }));
+    });
+
+    it("stops following the file once it is no longer shown", () => {
+      cleanup();
+      desktop.fileSystem.renameNode(file, 'renamed');
+
+      expect(window.title).toBe(`${Documents}libraries.txt - Notes`);
+    });
+
+    it("ignores a renamed file when its window has just been closed", () => {
+      act(() => {
+        window.application.compositor.close(window.id);
+        desktop.fileSystem.renameNode(file, 'renamed');
+      });
+
+      expect(window.title).toBe(`${Documents}libraries.txt - Notes`);
     });
   });
 
@@ -74,16 +105,22 @@ describe("NotesView", () => {
 
     beforeEach(() => {
       window = openView(desktop, '/Applications/Notes.app', NotesView);
+      expect(screen.getByRole<HTMLTextAreaElement>("textbox").value).toBe('');
+
       write('new content');
       save();
     });
 
     it("asks for a name and creates the file", async () => {
-      expect(window.action).toMatchObject({ action: 'prompt', defaultValue: 'untitled file' });
+      expect(window.action).toMatchObject({
+        action: 'prompt',
+        prompt: "Enter the name of the new text file",
+        defaultValue: 'untitled file'
+      });
       await answerPrompt(window, 'todo');
 
       const file = getTextFile(`${Documents}todo.txt`);
-      expect(file.content).toBe('new content');
+      expect(file).toMatchObject({ content: 'new content', editable: true });
       expect(window.title).toBe(`${Documents}todo.txt - Notes`);
 
       // It shouldn't ask for the name again
@@ -97,7 +134,10 @@ describe("NotesView", () => {
       const { content } = getTextFile(`${Documents}libraries.txt`);
       await answerPrompt(window, 'libraries');
 
-      expect(window.action?.action).toBe('alert');
+      expect(window.action).toMatchObject({
+        action: 'alert',
+        alert: "The given name is already taken. Please choose a different name"
+      });
       expect(getTextFile(`${Documents}libraries.txt`).content).toBe(content);
     });
 
@@ -106,6 +146,25 @@ describe("NotesView", () => {
 
       expect(window.action).toBeNull();
       expect(desktop.fileSystem.getNode(`${Documents}untitled file.txt`).ok).toBe(false);
+    });
+
+    it("doesn't ask for a name when there is no directory to save it in", async () => {
+      await act(async () => { window.action?.reject('cancelled'); });
+
+      const directory = unwrap(desktop.fileSystem.getDirectory(Documents));
+      if (directory) { desktop.fileSystem.deleteNode(directory); }
+
+      // An error within an event handler doesn't reach the test, and would be reported as an uncaught error
+      const onError = vi.fn((evt: ErrorEvent) => { evt.preventDefault(); });
+      globalThis.addEventListener('error', onError);
+
+      try {
+        save();
+        expect(window.action).toBeNull();
+        expect(onError).not.toHaveBeenCalled();
+      } finally {
+        globalThis.removeEventListener('error', onError);
+      }
     });
 
     it("updates the title when the created file is renamed", async () => {

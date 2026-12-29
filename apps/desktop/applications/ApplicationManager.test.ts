@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { unwrap } from "result";
 import { escapeArgument } from "@/apis/FileSystem/CommandEncoding";
 import { createDesktop, TestDesktop } from "@/test/desktop";
+import { createApplicationKillEvent } from "./ApplicationEvents";
 import { Application } from "./ApplicationManager";
 
 const Finder = '/Applications/Finder.app';
@@ -51,7 +52,7 @@ describe("ApplicationManager", () => {
   });
 
   it("fails on files that don't exist, or can't be opened", () => {
-    expect(desktop.manager.open('/Applications/Unknown.app').ok).toBe(false);
+    expect(desktop.manager.open('/Applications/Unknown.app')).toEqual({ ok: false, value: Error('File not found') });
     expect(desktop.manager.open('/bin/ls').ok).toBe(false);
   });
 
@@ -81,6 +82,30 @@ describe("ApplicationManager", () => {
     desktop.manager.open(escapeArgument(`${Documents}${name}.txt`));
 
     expect(desktop.windows()[0].args).toBe(`${Documents}${name}.txt`);
+  });
+
+  it("passes all the arguments to the application", () => {
+    desktop.manager.open(`${Notes} first second`);
+
+    expect(desktop.windows()[0].args).toBe('first second');
+  });
+
+  it("still opens applications after another one has been killed", () => {
+    desktop.manager.kill(unwrap(desktop.manager.open(Notes)) ?? -1);
+
+    expect(desktop.manager.open(Skills).ok).toBe(true);
+    expect(desktop.manager.open(Notes).ok).toBe(true);
+    expect(runningApplications()).toEqual(['Finder.app', 'Skills.app', 'Notes.app']);
+  });
+
+  it("quits an application that receives a kill event", () => {
+    desktop.manager.open(Notes);
+    const [{ application }] = desktop.windows();
+
+    application.on(createApplicationKillEvent());
+
+    expect(runningApplications()).toEqual(['Finder.app']);
+    expect(desktop.windows()).toEqual([]);
   });
 
   it("closes the windows of an application when it is killed", () => {
@@ -160,6 +185,18 @@ describe("ApplicationManager", () => {
       expect(listener).not.toHaveBeenCalled();
     });
 
+    it("only stops informing the listener that unsubscribes", () => {
+      const [first, second] = [vi.fn(), vi.fn()];
+      desktop.manager.subscribe(first);
+      const unsubscribe = desktop.manager.subscribe(second);
+
+      unsubscribe();
+      desktop.manager.focus(desktop.manager.listApplications()[0]);
+
+      expect(first).toHaveBeenCalledOnce();
+      expect(second).not.toHaveBeenCalled();
+    });
+
     it("still informs the other listeners when one unsubscribes during an event", () => {
       const second = vi.fn();
       const unsubscribe = desktop.manager.subscribe(() => { unsubscribe(); });
@@ -188,6 +225,19 @@ describe("ApplicationManager", () => {
 
       expect(first).toHaveBeenCalledExactlyOnceWith(event);
       expect(second).not.toHaveBeenCalled();
+    });
+
+    it("are sent to every listener of a window, until it unsubscribes", () => {
+      const [first, second] = [vi.fn(), vi.fn()];
+      application.subscribeToWindowEvents(1, first);
+      const unsubscribe = application.subscribeToWindowEvents(1, second);
+
+      application.sendEventToView(1, event);
+      unsubscribe();
+      application.sendEventToView(1, event);
+
+      expect(first).toHaveBeenCalledTimes(2);
+      expect(second).toHaveBeenCalledTimes(1);
     });
 
     it("can be sent to all windows", () => {

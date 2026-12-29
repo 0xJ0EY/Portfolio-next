@@ -31,6 +31,15 @@ describe("Chain", () => {
     expectChain(chain, [1, 2, 3]);
   });
 
+  it("can prepend to an empty chain", () => {
+    const chain = new Chain<number>();
+    chain.prepend(2);
+    expectChain(chain, [2]);
+
+    chain.prepend(1);
+    expectChain(chain, [1, 2]);
+  });
+
   it("inserts an element after the given node", () => {
     const { chain, nodes } = createChain(1, 3);
     chain.insert(nodes[0], 2);

@@ -37,6 +37,9 @@
       ],
       "outputs": []
     },
+    "test:mutation": {
+      "cache": false
+    },
     "dev": {
       "cache": false
     },

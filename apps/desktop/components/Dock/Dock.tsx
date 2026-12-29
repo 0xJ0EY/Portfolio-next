@@ -98,6 +98,9 @@ function DockItemDirectory(item: DirectoryDockItem, fileSystem: FileSystem) {
     if (!parent.ok) { return; }
 
     nodes.forEach(node => { fileSystem.moveNode(node.item, parent.value); });
+
+    // Moving a node only informs its previous directory
+    fileSystem.propagateNodeEvent(parent.value, { kind: 'update' });
   });
 
   useEffect(() => {
