@@ -60,7 +60,7 @@ describe("touch", () => {
     shell.process('touch /bin/todo.txt');
 
     expect(desktop.fileSystem.getNode('/bin/todo.txt').ok).toBe(false);
-    expect(writeResponse).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Read-only file system'));
+    expect(writeResponse).toHaveBeenCalledExactlyOnceWith('touch: /bin/todo.txt: Read-only file system');
   });
 
   it("reports a missing directory", () => {

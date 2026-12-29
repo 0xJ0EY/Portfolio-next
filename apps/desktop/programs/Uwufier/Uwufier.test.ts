@@ -41,6 +41,8 @@ describe("uwu", () => {
   it.each([
     ["small", "smol"],
     ["Small", "Smol"],
+    ["SMALL", "SMOL"],
+    ["SMALLER", "SMOLER"],
     ["smaller", "smoler"],
     ["somewhat", "somenani"],
     ["someWhat", "someNani"],
