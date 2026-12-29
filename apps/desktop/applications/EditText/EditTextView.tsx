@@ -344,15 +344,20 @@ export default function EditTextView(props: WindowProps) {
     pendingFormatsRef.current = null;
 
     const node = insertText(editor, range, text.replace(/^ | $/g, '\u00A0'));
+    // Select the node itself, as selecting its contents would split it up while applying the formats
     let selection = document.createRange();
-    selection.selectNodeContents(node);
+    selection.selectNode(node);
 
     for (const [tag, enabled] of pending.formats) {
       selection = enabled ? applyInline(editor, selection, tag) : removeInline(editor, selection, tag);
     }
 
-    selection.collapse(false);
-    restoreRange(selection);
+    // Continue in the text, as the end of the selection is outside of the elements with the formats
+    const caret = document.createRange();
+    caret.setStart(node, node.length);
+    caret.collapse(true);
+
+    restoreRange(caret);
     recordHistory('insert');
     updateToolbar();
 
@@ -467,7 +472,13 @@ export default function EditTextView(props: WindowProps) {
 
   function placeFigures(figures: HTMLElement[], range: Range | null): void {
     const editor = editorRef.current;
-    if (!editor || insertAtEditorLevel(range, figures)) { return; }
+    if (!editor) { return; }
+
+    // A selection that starts inside of a figure is its caption, which should be left untouched
+    const isCaption = topLevelBlock(range?.startContainer ?? null)?.tagName.toLowerCase() === 'figure';
+    if (range && !range.collapsed && !isCaption) { range = deleteRange(editor, range); }
+
+    if (insertAtEditorLevel(range, figures)) { return; }
 
     const block = topLevelBlock(range?.startContainer ?? null);
 
@@ -480,8 +491,6 @@ export default function EditTextView(props: WindowProps) {
       block.after(...figures);
       return;
     }
-
-    if (!range.collapsed) { range.deleteContents(); }
 
     const tail = document.createRange();
     tail.setStart(range.startContainer, range.startOffset);
@@ -919,14 +928,15 @@ export default function EditTextView(props: WindowProps) {
     const fragment = document.createDocumentFragment();
     fragment.append(...Array.from(container.childNodes), marker);
 
-    if (range) {
+    if (range && range.startContainer !== editor) {
       range.insertNode(fragment);
       return;
     }
 
     const paragraph = document.createElement('p');
     paragraph.appendChild(fragment);
-    editor.appendChild(paragraph);
+
+    if (!insertAtEditorLevel(range, [paragraph])) { editor.appendChild(paragraph); }
   }
 
   function insertPastedBlocks(container: HTMLElement, range: Range | null, marker: HTMLElement): Element | null {

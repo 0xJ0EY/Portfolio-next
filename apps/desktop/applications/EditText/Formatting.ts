@@ -23,6 +23,10 @@ function isWhitespaceText(node: Node): boolean {
   return node.nodeType === Node.TEXT_NODE && (node.textContent ?? '').trim().length === 0;
 }
 
+function isEmptyText(node: Node): node is Text {
+  return node instanceof Text && node.length === 0;
+}
+
 function isBlankElement(element: Element): boolean {
   return (element.textContent ?? '').trim().length === 0 && !element.querySelector('img, video');
 }
@@ -157,6 +161,14 @@ function mergeAdjacentInline(root: HTMLElement, tag: InlineTag): void {
       if (isMarker(next)) {
         between.push(next);
         next = next.nextSibling;
+        continue;
+      }
+
+      // Placing the markers splits the text, which can leave empty nodes in between the elements
+      if (isEmptyText(next)) {
+        const empty = next;
+        next = next.nextSibling;
+        empty.remove();
         continue;
       }
 
