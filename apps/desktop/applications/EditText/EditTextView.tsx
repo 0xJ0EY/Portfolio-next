@@ -10,7 +10,7 @@ import { HomeDirectory } from "@/applications/Terminal/Shell";
 import { EditorHistory, EditorSnapshot, captureSnapshot, restoreSelection } from "./History";
 import { isPrimaryShortcut } from "@/components/util";
 import { usePressFeedback } from "@/components/usePressFeedback";
-import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, deleteRange, insertHorizontalLine, insertText, isInlineNode, isRangeFormatted, normalizeTopLevelBlocks, removeInline, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
+import { BlockTag, InlineTag, ListTag, SplittableBlocks, applyInline, blockTypeAt, cloneFormattedContents, deleteRange, insertHorizontalLine, insertText, isInlineNode, isRangeFormatted, normalizeTopLevelBlocks, removeInline, removeNestedFormats, setBlockType, setLink, toggleInline, toggleList, topLevelBlockOf } from "./Formatting";
 
 type PendingFormats = {
   formats: Map<InlineTag, boolean>,
@@ -914,6 +914,8 @@ export default function EditTextView(props: WindowProps) {
     const editor = editorRef.current;
     if (!editor) { return; }
 
+    if (range) { removeNestedFormats(editor, range.startContainer, container); }
+
     const fragment = document.createDocumentFragment();
     fragment.append(...Array.from(container.childNodes), marker);
 
@@ -1026,11 +1028,12 @@ export default function EditTextView(props: WindowProps) {
   }
 
   function writeSelectionToClipboard(evt: ClipboardEvent<HTMLDivElement>): boolean {
+    const editor = editorRef.current;
     const range = editorRange();
-    if (!range || range.collapsed || captionAtSelection()) { return false; }
+    if (!editor || !range || range.collapsed || captionAtSelection()) { return false; }
 
     const container = document.createElement('div');
-    container.appendChild(range.cloneContents());
+    container.appendChild(cloneFormattedContents(editor, range));
 
     const html = sanitizeDocument(container.innerHTML);
 

@@ -39,7 +39,8 @@ function canUseDom(): boolean {
 }
 
 function parse(html: string): HTMLElement {
-  return new DOMParser().parseFromString(html, 'text/html').body;
+  // Without the body tag, the parser drops the whitespace at the start of the content
+  return new DOMParser().parseFromString(`<body>${html}`, 'text/html').body;
 }
 
 function sanitizeChildren(source: Node, target: Node, inline: boolean = false): void {

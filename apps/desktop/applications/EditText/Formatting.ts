@@ -4,6 +4,7 @@ export type ListTag = 'ul' | 'ol';
 
 export const SplittableBlocks = ['p', 'h1', 'h2', 'h3'];
 const ListTags = ['ul', 'ol'];
+const FormatTags: InlineTag[] = ['b', 'i', 'u', 'a'];
 const InlineTagNames = ['b', 'i', 'u', 'a', 'br', 'span', 'font'];
 
 type Markers = { start: HTMLElement, end: HTMLElement };
@@ -228,6 +229,34 @@ export function setLink(root: HTMLElement, range: Range, href: string): Range {
   return applyInline(root, removeInline(root, range, 'a'), 'a', { href });
 }
 
+// The contents of a range don't include the elements around it, so add the list and the formatting that apply to the whole range
+export function cloneFormattedContents(root: HTMLElement, range: Range): DocumentFragment {
+  const container = range.commonAncestorContainer;
+  const contents = range.cloneContents();
+
+  function wrapContents(element: Element): void {
+    const wrapper = element.cloneNode(false) as Element;
+    wrapper.appendChild(contents);
+    contents.appendChild(wrapper);
+  }
+
+  if (container instanceof Element && ListTags.includes(tagName(container))) { wrapContents(container); }
+
+  for (const tag of FormatTags) {
+    const [element] = formatAncestors(container, tag, root);
+    if (element) { wrapContents(element); }
+  }
+
+  return contents;
+}
+
+// Formats that already apply to the node are removed from the content, so they won't be nested when it's inserted there
+export function removeNestedFormats(root: HTMLElement, node: Node, content: HTMLElement): void {
+  for (const tag of FormatTags) {
+    if (formatAncestors(node, tag, root).length > 0) { content.querySelectorAll(tag).forEach(unwrap); }
+  }
+}
+
 function selectedBlocks(root: HTMLElement, range: Range): Element[] {
   return Array.from(root.children).filter(child => range.intersectsNode(child));
 }
@@ -358,21 +387,54 @@ export function blockTypeAt(root: HTMLElement, range: Range): string {
   return block ? tagName(block) : '';
 }
 
+// The block that directly contains the text, which is the item when the text is in a list
+function textBlockOf(root: HTMLElement, node: Node): Element | null {
+  const block = topLevelBlockOf(root, node);
+  if (!block) { return null; }
+
+  if (ListTags.includes(tagName(block))) {
+    const element = node instanceof Element ? node : node.parentElement;
+    return element?.closest('li') ?? null;
+  }
+
+  return SplittableBlocks.includes(tagName(block)) ? block : null;
+}
+
+// Complete items can be selected from the list itself, so move the range into those items
+function moveRangeIntoListItems(range: Range): void {
+  const first = range.startContainer.childNodes[range.startOffset];
+  const last = range.endContainer.childNodes[range.endOffset - 1];
+
+  if (first && tagName(first) === 'li') { range.setStart(first, 0); }
+  if (last && tagName(last) === 'li') { range.setEnd(last, last.childNodes.length); }
+}
+
+function mergeTextBlocks(target: Element, source: Element): void {
+  const list = source.parentElement;
+
+  target.append(...Array.from(source.childNodes));
+  source.remove();
+
+  if (list && ListTags.includes(tagName(list)) && list.children.length === 0) { list.remove(); }
+}
+
 export function deleteRange(root: HTMLElement, range: Range): Range {
-  const startBlock = topLevelBlockOf(root, range.startContainer);
-  const endBlock = topLevelBlockOf(root, range.endContainer);
+  if (!range.collapsed) { moveRangeIntoListItems(range); }
+
+  const { startContainer, startOffset } = range;
+  const startBlock = textBlockOf(root, range.startContainer);
+  const endBlock = textBlockOf(root, range.endContainer);
 
   range.deleteContents();
 
-  const canMerge = startBlock && endBlock && startBlock !== endBlock && endBlock.isConnected
-    && SplittableBlocks.includes(tagName(startBlock)) && SplittableBlocks.includes(tagName(endBlock));
+  const canMerge = startBlock && endBlock && endBlock.isConnected && !startBlock.contains(endBlock) && !endBlock.contains(startBlock);
+  if (canMerge) { mergeTextBlocks(startBlock, endBlock); }
 
-  if (canMerge) {
-    startBlock.append(...Array.from(endBlock.childNodes));
-    endBlock.remove();
-  }
+  if (startBlock?.isConnected) { ensureLineBox(startBlock); }
 
-  if (startBlock?.isConnected && SplittableBlocks.includes(tagName(startBlock))) { ensureLineBox(startBlock); }
+  // Deleting content from multiple blocks moves the range in between those blocks, instead of where the selection started
+  range.setStart(startContainer, startOffset);
+  range.collapse(true);
 
   return range;
 }
